@@ -1,0 +1,46 @@
+_name: green-ism-ntv3-gm-alltss-all
+_protocol: unified-t1
+_comment: 'NTv3 in silico mutagenesis on the astrocyte screen (Green et al., 2026); gene readout: CAGE summed over
+  every annotated TSS (CAGE@every TSS), astrocytes tracks; linear readout; normalization across genes: none; 10
+  shuffles of 2000 bp, statistic abs_mean_diff. Used in: Supplementary Fig. 10; Supplementary Tables 2h-6a, 2h-6b,
+  2h-6c.'
+model: ntv3
+replicates: 1
+replicate_abs_order: before
+screen: green
+anchor: gene-midpoint
+tss_major: false
+tss_major_assay: null
+tss_major_cell_type: null
+pair_filters:
+  require_gene_in_annotation: true
+assay: cage
+cell_type: astrocytes
+strand_mask: 'off'
+region: all-tss
+tss_width: 384
+readout_anchor: window-centre
+bin_overlap: any
+track_agg: mean
+log_scalar: false
+inverse_transform: false
+method: ism
+bin_abs_order: after
+track_abs_order: before
+abs_map: true
+enh_agg: point
+enh_span: null
+gaussian_sigma: null
+gaussian_truncate: null
+normalise: none
+anchor_agg: null
+tta: none
+tta_shift_bp: null
+tta_abs_order: before
+ism_window: 2000
+ism_mode: eulerian-dinuc-shuffle
+ism_shuffles: 10
+ism_statistic: abs_mean_diff
+ism_inner_mean: []
+seed: 0
+readout_tss_set: all-transcripts

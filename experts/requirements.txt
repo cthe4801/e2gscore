@@ -1,0 +1,7 @@
+# Expert models (experts/): refit and write their score tables on a CPU, about 20 CPU-minutes. Python 3.9-3.12, the
+# versions the pinned NumPy and SciPy ship wheels for.
+#   python3.12 -m venv .venv-experts && . .venv-experts/bin/activate && pip install -r experts/requirements.txt
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.13.1
+scikit-learn==1.6.1

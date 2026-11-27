@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recompute ABC's Hi-C contact, paper/data/baselines/hic_contact.tsv.gz, from the ENCODE .hic file.
+"""Recompute ABC's Hi-C contact, data/baselines/hic_contact.tsv.gz, from the ENCODE .hic file.
 
     python3 scripts/baselines/abc_contact_from_hic.py ENCFF621AIY.hic             # compare with the shipped table
     python3 scripts/baselines/abc_contact_from_hic.py ENCFF621AIY.hic --out FILE  # also write a recomputed table
@@ -32,7 +32,7 @@ import sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DATA = os.path.join(ROOT, "paper", "data", "baselines")
+DATA = os.path.join(ROOT, "data", "baselines")
 RES = 5_000
 WINDOW = 5_000_000
 BAND = 8_000                  # rows per query when summing whole rows, as the ABC repository walks the matrix

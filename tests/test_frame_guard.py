@@ -5,7 +5,8 @@ Run with:
     python3 tests/test_frame_guard.py
 
 Needs only numpy and PyYAML, like `score_eg.py --self-test`: the probe runs on each model's real geometry
-with invented weights, so no model, weights or genome are loaded.
+with invented weights, so no model, weights or genome are loaded. The probes that must pass run in up to
+eight worker processes, one CPU each.
 
 Under a reverse-complement augmentation the model sees the reverse-complemented input, so its output bin b is
 genomic bin (n_bins - 1 - b) and its '+' tracks carry the '-' strand. The readout must be read in that frame.
@@ -24,10 +25,15 @@ is introduced:
   * every shipped config with a reverse-complement augmentation passes the contract and the probe.
 """
 
+import contextlib
 import csv
 import glob
+import multiprocessing
 import os
 import sys
+import threading
+import time
+from concurrent.futures import ProcessPoolExecutor
 from types import SimpleNamespace
 
 import numpy as np
@@ -66,61 +72,92 @@ def _fresh():
     S._FRAME_SELFTEST_DONE.clear()
 
 
-def _expect_frame_error(fn, what):
+def _probe(job):
+    """One uncached probe; a worker's entry point, so it takes the model by name."""
+    model, th = job
+    _fresh()
+    return S.frame_selftest(S.MODEL_META[model], th)
+
+
+def _exit_with(parent):
+    """Pool initializer: a worker whose test process was killed exits, instead of waiting for work forever."""
+    def watch():
+        while os.getppid() == parent:
+            time.sleep(1)
+        os._exit(1)
+    threading.Thread(target=watch, daemon=True).start()
+
+
+def _probe_all(jobs):
+    """_probe over (model, theta) jobs, reports in job order. The probes are independent, and each is up to
+    tens of seconds of single-threaded numpy, so they share out over processes, the longest first: the largest input
+    (AlphaGenome's 1 Mb at 1 bp) and, within a model, gradients before ISM. Eight workers at most: each holds a
+    few hundred MB, and eight already cut a pool's run time to its longest probe."""
+    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+    n = min(8, cpus, len(jobs))                      # the CPUs this process may use, not the host's
+    if n < 2:
+        return [_probe(j) for j in jobs]
+    order = sorted(range(len(jobs)),
+                   key=lambda i: (-S.MODEL_META[jobs[i][0]].seq_len, jobs[i][1]["method"] != "gradient"))
+    for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[v] = "1"                          # one BLAS thread per worker, read as each one starts
+    with ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("spawn"), initializer=_exit_with,
+                             initargs=(os.getpid(),)) as pool:
+        reports = dict(zip(order, pool.map(_probe, [jobs[i] for i in order])))
+    return [reports[i] for i in range(len(jobs))]
+
+
+@contextlib.contextmanager
+def _frame_error(what):
+    """The block must raise FrameError."""
     try:
-        fn()
+        yield
     except S.FrameError:
         return
     raise AssertionError(f"the frame guard did not catch: {what}")
 
 
-def _with_patched(name, repl, fn):
+@contextlib.contextmanager
+def _patched(name, repl):
     orig = getattr(S, name)
     setattr(S, name, repl)
     try:
-        return fn()
+        yield
     finally:
         setattr(S, name, orig)
 
 
 def test_probe_passes_every_model_readout_tta_and_method():
-    n = 0
-    for key in CONFIGS:
-        for tta, k in TTAS:
-            for method in ("gradient", "ism"):
-                _fresh()
-                th = _theta(key, tta=tta, tta_shift_bp=k, method=method)
-                rep = S.frame_selftest(S.MODEL_META[key[0]], th)
-                assert rep["status"] == "passed" and rep["checks"] > 0, (key, tta, method, rep)
-                n += 1
+    cases = [(key, dict(tta=tta, tta_shift_bp=k, method=method))
+             for key in CONFIGS for tta, k in TTAS for method in ("gradient", "ism")]
     # attention: Enformer's token grid is the only one the probe materialises
-    _fresh()
-    th = _theta(("enformer", "tss"), tta="rc", method="attention")
-    assert S.frame_selftest(S.MODEL_META["enformer"], th)["status"] == "passed"
-    print(f"    probe passed on {n + 1} model x readout x tta x method combinations")
+    cases.append((("enformer", "tss"), dict(tta="rc", method="attention")))
+    reports = _probe_all([(key[0], _theta(key, **over)) for key, over in cases])
+    for (key, over), rep in zip(cases, reports):
+        assert rep["status"] == "passed" and rep["checks"] > 0, (key, over, rep)
+    print(f"    probe passed on {len(cases)} model x readout x tta x method combinations")
 
 
 def test_probe_catches_the_forward_frame_readout_on_every_model():
     """The readout left in the forward frame on the rc pass."""
+    forward_frame = lambda gene, aug, meta: S.ReadoutFrame(gene.strand, 0, False)       # noqa: E731
     for key in CONFIGS:
         _fresh()
         th = _theta(key, tta="rc")
-        meta = S.MODEL_META[key[0]]
-        forward_frame = lambda gene, aug, meta: S.ReadoutFrame(gene.strand, 0, False)   # noqa: E731
-        _with_patched("frame_for", forward_frame, lambda: _expect_frame_error(
-            lambda: S.frame_selftest(meta, th), f"{key}: forward-frame readout on the rc pass"))
+        with _patched("frame_for", forward_frame), _frame_error(f"{key}: forward-frame readout on the rc pass"):
+            S.frame_selftest(S.MODEL_META[key[0]], th)
 
 
 def test_probe_catches_a_mirror_without_the_strand_swap():
+    half = lambda gene, aug, meta: S.ReadoutFrame(gene.strand, 0, bool(aug and aug.rc))  # noqa: E731
     for key in CONFIGS:
         th = _theta(key, tta="rc")
         rho = S.resolve(th, S.MODEL_META[key[0]])
         if not any(s in ("+", "-") for s in rho.track_strands):
             continue                                                  # unstranded: nothing to swap
         _fresh()
-        half = lambda gene, aug, meta: S.ReadoutFrame(gene.strand, 0, bool(aug and aug.rc))  # noqa: E731
-        _with_patched("frame_for", half, lambda: _expect_frame_error(
-            lambda: S.frame_selftest(S.MODEL_META[key[0]], th), f"{key}: mirrored bins, unswapped strand"))
+        with _patched("frame_for", half), _frame_error(f"{key}: mirrored bins, unswapped strand"):
+            S.frame_selftest(S.MODEL_META[key[0]], th)
 
 
 def test_probe_catches_a_one_bin_offset():
@@ -133,26 +170,26 @@ def test_probe_catches_a_one_bin_offset():
     for key in CONFIGS:
         _fresh()
         th = _theta(key, tta="rc")
-        _with_patched("frame_for", off_by_one, lambda: _expect_frame_error(
-            lambda: S.frame_selftest(S.MODEL_META[key[0]], th), f"{key}: one-bin offset"))
+        with _patched("frame_for", off_by_one), _frame_error(f"{key}: one-bin offset"):
+            S.frame_selftest(S.MODEL_META[key[0]], th)
 
 
 def test_probe_catches_an_unreversed_map():
+    bad = lambda m, a: np.roll(m, -a.shift, axis=0)                     # noqa: E731  forgets the reversal
     for key in (("enformer", "tss"), ("borzoi", "exons"), ("alphagenome", "tss")):
         _fresh()
         th = _theta(key, tta="rc", method="gradient")
-        bad = lambda m, a: np.roll(m, -a.shift, axis=0)                 # noqa: E731  forgets the reversal
-        _with_patched("unaugment", bad, lambda: _expect_frame_error(
-            lambda: S.frame_selftest(S.MODEL_META[key[0]], th), f"{key}: map not un-reversed"))
+        with _patched("unaugment", bad), _frame_error(f"{key}: map not un-reversed"):
+            S.frame_selftest(S.MODEL_META[key[0]], th)
 
 
 def test_probe_catches_a_misplaced_ism_lesion():
+    bad = lambda i, j, a, length: (i, j)                                # noqa: E731  forgets the augmentation
     for key in (("enformer", "tss"), ("borzoi", "exons"), ("alphagenome", "tss")):
         _fresh()
         th = _theta(key, tta="rc", method="ism")
-        bad = lambda i, j, a, length: (i, j)                            # noqa: E731  forgets the augmentation
-        _with_patched("augment_interval", bad, lambda: _expect_frame_error(
-            lambda: S.frame_selftest(S.MODEL_META[key[0]], th), f"{key}: ISM lesion in the forward frame"))
+        with _patched("augment_interval", bad), _frame_error(f"{key}: ISM lesion in the forward frame"):
+            S.frame_selftest(S.MODEL_META[key[0]], th)
 
 
 def test_a_forgotten_aug_raises_inside_a_model_pass():
@@ -165,9 +202,10 @@ def test_a_forgotten_aug_raises_inside_a_model_pass():
     rc = S.Aug(0, True)
     with S.augmented_frame(rc):
         S.gene_scalar_fn(g, w, th, rho, aug=rc)                        # the pass's own frame: fine
-        _expect_frame_error(lambda: S.gene_scalar_fn(g, w, th, rho), "aug omitted inside an rc pass")
-        _expect_frame_error(lambda: S.gene_scalar_fn(g, w, th, rho, aug=S.Aug(3, True)),
-                            "a different augmentation inside an rc pass")
+        with _frame_error("aug omitted inside an rc pass"):
+            S.gene_scalar_fn(g, w, th, rho)
+        with _frame_error("a different augmentation inside an rc pass"):
+            S.gene_scalar_fn(g, w, th, rho, aug=S.Aug(3, True))
     with S.augmented_frame(S.Aug(0, False)):
         S.gene_scalar_fn(g, w, th, rho, aug=None)                      # None is the identity
 
@@ -179,19 +217,21 @@ def test_shift_rule():
     assert S.shift_bins(3, brz) == 0 and S.shift_bins(32, brz) == 1
     assert S.shift_bins(3, ag) == 3 and S.shift_bins(-5, ag) == -5
     for sh, meta in ((64, enf), (100, enf), (16, brz), (43, brz)):
-        _expect_frame_error(lambda: S.shift_bins(sh, meta), f"ambiguous {sh} bp shift on {meta.name}")
+        with _frame_error(f"ambiguous {sh} bp shift on {meta.name}"):
+            S.shift_bins(sh, meta)
 
 
 def test_contract_refusals():
     def stub(model):
         return SimpleNamespace(meta=S.MODEL_META[model])
     # a 43 bp shift on Borzoi's 32 bp bins
-    _expect_frame_error(lambda: S.check_frame_contract(_theta(("borzoi", "exons"), tta="shift", tta_shift_bp=43),
-                                                       stub("borzoi")), "43 bp shift on Borzoi")
+    with _frame_error("43 bp shift on Borzoi"):
+        S.check_frame_contract(_theta(("borzoi", "exons"), tta="shift", tta_shift_bp=43), stub("borzoi"))
     S.check_frame_contract(_theta(("enformer", "tss"), tta="rc+shift", tta_shift_bp=43), stub("enformer"))
     # per-track ISM on stranded tracks under rc
     th = _theta(("borzoi", "exons"), tta="rc", method="ism", track_abs_order="before")
-    _expect_frame_error(lambda: S.check_frame_contract(th, stub("borzoi")), "per-track stranded ISM under rc")
+    with _frame_error("per-track stranded ISM under rc"):
+        S.check_frame_contract(th, stub("borzoi"))
     S.check_frame_contract(_theta(("enformer", "tss"), tta="rc", method="ism", track_abs_order="before"),
                            stub("enformer"))
 
@@ -208,12 +248,10 @@ def test_agreement_gate():
     ok.check()
     assert ok.report()["status"] == "passed"
     bad = S.FrameAgreementGate(th)
-
-    def feed():
+    with _frame_error("an rc readout 16x off the forward readout"):
         for i in range(40):
             t = float(rng.lognormal(5, 1))
             bad.observe(f"g{i}", augs, {(0, 0, 0): t, (0, 0, 1): t / 16.0}, meta)   # a 16-fold rc disagreement
-    _expect_frame_error(feed, "an rc readout 16x off the forward readout")
     assert S.FrameAgreementGate(_theta(("borzoi", "exons"), tta="none")).report()["status"] == "inactive"
 
 
@@ -224,23 +262,16 @@ def test_aug_has_only_mapped_fields():
 def test_every_shipped_rc_config_passes_contract_and_probe():
     """Every protocol that reverse-complements must be certified, not refused: each shipped config, and each
     ledger row whose overrides add a reverse-complement augmentation to a config."""
-    def certify(th, what):
-        meta = S.MODEL_META[th["model"]]
-        S.check_frame_contract(th, SimpleNamespace(meta=meta))
-        _fresh()
-        assert S.frame_selftest(meta, th)["status"] == "passed", what
-
     def has_rc(th):
         return th.get("tta") not in (None, "none") and ("rc" in th["tta"] or th["tta"] == "avsec8")
 
-    n = 0
+    certify = []                                                       # (config or result, theta)
     for f in sorted(glob.glob(os.path.join(ROOT, "configs", "*.yaml"))):
         th = S.fill_defaults(S.load_config(f))
         if has_rc(th):
-            certify(th, f)
-            n += 1
+            certify.append((f, th))
+    n = len(certify)
     assert n >= 6, n
-    m = 0
     with open(os.path.join(ROOT, "reproducing.tsv")) as fh:
         for row in csv.DictReader(fh, delimiter="\t"):
             if not row["config"].endswith(".yaml") or "tta=" not in row["overrides"]:
@@ -248,9 +279,13 @@ def test_every_shipped_rc_config_passes_contract_and_probe():
             th = S.fill_defaults(S.apply_overrides(S.load_config(os.path.join(ROOT, row["config"])),
                                                    row["overrides"].split()))
             if has_rc(th):
-                certify(th, row["result"])
-                m += 1
+                certify.append((row["result"], th))
+    m = len(certify) - n
     assert m >= 4, m
+    for _, th in certify:
+        S.check_frame_contract(th, SimpleNamespace(meta=S.MODEL_META[th["model"]]))
+    for (what, _), rep in zip(certify, _probe_all([(th["model"], th) for _, th in certify])):
+        assert rep["status"] == "passed", what
     print(f"    {n} shipped rc-augmented configs and {m} rc-augmented ledger rows certified")
 
 

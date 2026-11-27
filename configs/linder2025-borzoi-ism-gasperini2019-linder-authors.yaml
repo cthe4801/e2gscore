@@ -18,8 +18,8 @@ _comment: >-
   4 replicates = 128 passes; signed averaging over shuffles and strand,
   absolute value, then the replicate mean.
 
-  linder2025-borzoi-ism-flowfish-plus differs from this file only in the screen
-  and this file's extra minimum-elements-per-gene filter.
+  linder2025-borzoi-ism-flowfish-plus-authors differs from this file only in
+  the screen.
 
 cell_type: k562
 strand_mask: auto

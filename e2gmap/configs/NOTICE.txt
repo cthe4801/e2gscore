@@ -1,0 +1,27 @@
+By using this information, you agree to AlphaGenome Output Terms of Use found at http://deepmind.google.com/science/alphagenome/output-terms
+
+E2GMap, the genome-wide enhancer-gene map: notice
+
+This resource holds predictions of Google DeepMind's AlphaGenome (run through the alphagenome-pytorch port with
+locally converted weights) and values computed from them. These are AlphaGenome Output Derivatives, provided under and
+subject to the AlphaGenome Output Terms of Use (http://deepmind.google.com/science/alphagenome/output-terms, a copy in
+AlphaGenome-Output-Terms-of-Use.pdf), not under the licence of the code that made them. Among other things, the terms
+permit non-commercial use only and restrict training machine-learning models on them (see the terms); do not release
+them under terms that conflict with the terms, for example CC BY.
+
+Modifications made to the Output. No file holds AlphaGenome's predicted tracks as the model outputs them. The data
+files hold each gene's RNA-seq and CAGE readouts (the predicted signal summed over the gene's exons or over its annotated
+transcription start sites, also per exon or TSS piece), input-gradient attributions of those readouts pooled over
+each candidate element and over a 128 bp grid, and each element's predicted DNase and ATAC signal averaged over
+384 bp; the link files call links from those attributions. e2gmap/README.md of the E2GScore repository says how.
+
+Other sources. Some values are not AlphaGenome outputs and come from their sources: the elements' coordinates,
+accessions and classes (the element registry and the screens' tested elements; for the published map, ENCODE SCREEN v4),
+the EncodeRE2G and ABC columns of the link files (the comparator tables catalog.json names; for the published map,
+ENCODE-rE2G predictions from the ENCODE portal and the ABC predictions of Nasser et al. 2021) and the CRISPRi columns
+(the screens of the configuration; for the published map, the K562 CRISPRi benchmark of Gschwind et al.
+(EngreitzLab/CRISPR_comparison) and the astrocyte screen of Green et al. 2026). These values keep their sources' terms;
+cite the original studies.
+
+The resource contains no model weights. The code that made it, the E2GScore repository, is released under the MIT
+License.

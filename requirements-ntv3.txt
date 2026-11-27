@@ -1,0 +1,17 @@
+# NTv3 backend (InstaDeepAI NTv3_tracks_1mb): scoring from sequence. Python 3.10 or newer; the preprint's NTv3 runs
+# used torch 2.13.0.
+#   python3 -m venv .venv-ntv3 && . .venv-ntv3/bin/activate
+#   pip install -r requirements-ntv3.txt
+#
+# WEIGHTS ARE GATED. Accept the model's licence (InstaDeep non-commercial) on the Hugging Face Hub with your account,
+# log in (`hf auth login`), then fetch the pinned revisions (about 2.9 GB) and point the backend at them:
+#   python3 scripts/fetch_ntv3.py --root <dir>
+#   export NTV3_WEIGHTS=<dir>
+# NTv3 was trained on soft-masked sequence: use a soft-masked hg38 FASTA (UCSC's hg38.fa is soft-masked); the backend
+# refuses a FASTA without lowercase bases. Scores computed with NTv3 are NTv3 outputs: see NOTICE-NTv3.md.
+numpy==2.4.6
+PyYAML==6.0.3
+pyfaidx==0.9.0.4
+torch==2.13.0
+safetensors==0.8.0
+huggingface_hub==0.36.2

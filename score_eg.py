@@ -6,18 +6,15 @@ An enhancer-gene score is not a number a trunk emits: it is an algorithm
 with 42 parameters wrapped around a sequence-to-function model, and this
 file is that algorithm. Every procedure carries the name it has in the
 paper's pseudocode, and a `# A.<n>` comment marks the pseudocode line a
-statement implements.
-
-This module emits per-pair scores. It does not evaluate them;
-`scripts/evaluate.py` does.
+statement implements. It emits per-pair scores; `scripts/evaluate.py`
+evaluates them.
 
     python3 score_eg.py --self-test
     python3 score_eg.py --config <cfg> --print-config
     python3 score_eg.py --config <cfg> --out scores.tsv
 
-One process scores exactly one (screen, model, method) combination: a
-trunk occupies the whole accelerator, so experiments are queued rather
-than interleaved.
+One process scores one (screen, model, method): a trunk occupies the
+whole accelerator, so experiments are queued rather than interleaved.
 """
 
 from __future__ import annotations
@@ -28,6 +25,7 @@ import gzip
 import hashlib
 import json
 import math
+import numbers
 import os
 import sys
 import time
@@ -46,37 +44,33 @@ LOG_EPS = 1e-6     # guards log(0) in log(total + pseudocount + eps)
 
 #: (shard_index, n_shards), set by `--shard i/n`. Deliberately not a
 #: Param and not part of the cache key: which device computed a row is a
-#: runtime fact rather than a scientific choice, and not a property of
-#: the score. `n = 1` is the unsharded path, and is byte-identical to
-#: having no sharding code at all.
+#: runtime fact, not a property of the score. (0, 1) is the unsharded run.
 SHARD: Tuple[int, int] = (0, 1)
 
 #: Gene IDs to score, set by `--only-genes A,B`; `None` scores the whole
-#: cohort. It exists so that scoring part of a cohort costs only those
-#: genes rather than a whole arm: a score is a pure function of (gene,
-#: enhancer, theta), because `normalise = global` divides by the mean of
-#: the gene's OWN map and never by a cohort-wide statistic, and
-#: `distance_to_tss` reads the screen's own TSS column. Scoring one gene
-#: on its own and splicing its rows into an existing table is therefore
-#: exact rather than an approximation. `i` stays the GLOBAL gene rank, so
-#: a restricted run's rows sort into the unsharded order.
+#: cohort. A gene scored on its own gets the rows a full run gives it: a
+#: score is a pure function of (gene, enhancer, theta), because
+#: `normalise = global` divides by the mean of the gene's OWN map, never
+#: by a cohort-wide statistic, and `distance_to_tss` reads the screen's
+#: own TSS column. `i` stays the GLOBAL gene rank, so the rows keep the
+#: full run's order.
 ONLY_GENES: Optional[FrozenSet[str]] = None
 
 #: With `--ism-draws PATH`, the raw per-shuffle signed differences
 #: accumulate here and are written at the end of the run; `None` records
-#: nothing. Keeping them leaves every `ism_statistic` and every
-#: `ism_inner_mean` subset recoverable after the fact, where recomputing
-#: any one of them would cost another full ISM wave.
+#: nothing. They let every `ism_statistic` and `ism_inner_mean` be
+#: recomputed without another ISM run.
 ISM_DRAWS: Optional[List[Dict[str, Any]]] = None
 
-#: THE READOUT UNDER A REVERSE-COMPLEMENT AUGMENTATION. `attribution_map` and `ism_map` reverse-complement
-#: the INPUT, so on that pass the model's output bin b is genomic bin (n_bins - 1 - b) and its '+' tracks
-#: carry the '-' strand. The gene's readout must be read in that frame: the mirrored bins, on the opposite
-#: strand's tracks (calico's `gene_slice = target_length - gene_slice - 1` plus the swapped strand mask).
-#: Read in the forward frame instead, an rc pass would read the gene's mirror image on the antisense
-#: tracks: severe for a stranded readout (Borzoi RNA-seq@exons), mild for an unstranded one (Enformer
-#: CAGE@TSS: the 3-bin readout would sit one 128 bp bin off). `frame_for` is the only place an
-#: augmentation becomes a readout frame, and the frame guard below makes any other reading impossible.
+#: The add-ons a launcher imported beyond its own (`score.py --addon`), in
+#: order. A fact about the run, like SHARD, not a Param: the manifest
+#: records them as runtime.addons, so the run can be repeated with them.
+ADDONS: List[str] = []
+
+# Under a reverse-complement augmentation, output bin b is genomic bin (n_bins - 1 - b) and the '+' tracks
+# carry the '-' strand: the gene's readout is read mirrored, on the opposite strand's tracks (calico's
+# `gene_slice = target_length - gene_slice - 1` plus the swapped strand mask). `frame_for` is the only
+# place an augmentation becomes a readout frame, and the frame guard enforces it.
 
 
 # ============================================================================
@@ -89,15 +83,13 @@ class Param:
     choices: Optional[Tuple[Any, ...]]  # None => free-form; see kind
     default: Any
     kind: str = "choice"                # choice int float bool set dict
-    members: Tuple[str, ...] = ()       # for kind == "set"
+    members: Tuple[str, ...] = ()       # kind set: members; kind dict: keys
     note: str = ""                      # prose for the reader
 
 
-#: Quantities the algorithm admits but no reported run varied, pinned
-#: here rather than exposed as parameters. Each carries the value those
-#: runs used, which is not always the nominal default: no config sets
-#: `precision_policy`, whose nominal default is `native`, and pinning
-#: it there would hard-error against the backend guards.
+#: Quantities the algorithm admits but no reported run varied, pinned at
+#: the value those runs used, which is not always the nominal default:
+#: pinning `precision_policy` at `native` would fail the backend guards.
 FROZEN_BIN_AGG = "sum"                       # every paper sums them
 FROZEN_ATTENTION_AGGREGATION = "mean-heads-layers"  # Avsec 2021's mean
 FROZEN_ATTENTION_QUERY_WIDTH = None          # follows tss_width
@@ -121,10 +113,9 @@ PARAMS: Dict[str, Param] = {
                      "flowfish-plus-authors", "gasperini2019-linder-authors"),
                     "gschwind"),
     # `linder2025` is not a GENCODE release: it is the gene annotation the
-    # Linder et al. (2025) authors supplied with their tables, the file their
-    # gradient script reads. It is registered as its own release because it
-    # is not a subset of v41. Only the *-authors screens are meant to run
-    # under it.
+    # Linder et al. (2025) authors supplied with their tables, registered as
+    # its own release because it is not a subset of v41. Only the *-authors
+    # screens are meant to run under it.
     "gencode": Param(("v32", "v41", "v46", "v50", "linder2025"), "v50"),
     "anchor": Param(("single-tss", "each-tss", "gene-midpoint",
                      "enhancer", "enhancer-tss-midpoint"), "single-tss"),
@@ -150,30 +141,25 @@ PARAMS: Dict[str, Param] = {
              "no-read-through subset that the Borzoi release fetches "
              "for gene scoring, which is about half the exon records "
              "of the release."),
-    "pair_filters": Param(None, {}, kind="dict"),
+    "pair_filters": Param(None, {}, kind="dict",
+                          members=("require_gene_in_annotation",
+                                   "max_tss_distance", "min_tss_distance",
+                                   "min_elements_per_gene")),
     "out_of_window": Param(("zero", "drop"), "zero"),
 
     # ---- gene readout ------------------------------------------------------
     "inverse_transform": Param((True, False), False, kind="bool"),
     # `multi` is the four-assay K562 promoter readout: CAGE, DNase,
-    # H3K4me3 and RNAPII. H3K27ac, the canonical active-promoter mark,
-    # has no K562 track in Enformer, so the readout is four assays and
-    # not five. The per-assay grouping is ENFORMER_MULTI_GROUPS.
+    # H3K4me3 and RNAPII (see ENFORMER_MULTI_GROUPS).
     "assay": Param(("cage", "rnaseq", "procap", "multi"), "cage"),
     "cell_type": Param(
         ("k562", "all", "not-k562",
          "k562-cnhs11250", "k562-encode",
-         # The ten random-2-sample draws, for Enformer and Borzoi. The
-         # names resolve per model, exactly as `k562` does, and the
-         # Borzoi draws are the same FANTOM samples as the Enformer
-         # ones by design; see BORZOI_CAGE_RAND2_ORDINALS.
+         # The ten random-2-sample draws, for Enformer and Borzoi: the same
+         # FANTOM samples on both (BORZOI_CAGE_RAND2_ORDINALS).
          *(f"rand2-s{i}" for i in range(10)),
-         # The ten random-1-sample draws, AlphaGenome only. Size 1 and
-         # not 2 because AlphaGenome's K562 CAGE is one biological
-         # sample where Enformer's and Borzoi's is two: the draw is
-         # pinned to the K562 anchor it is contrasted against, so a
-         # size-2 draw would compare 2-sample noise against a 1-sample
-         # anchor. See ALPHAGENOME_CAGE_RAND1_ORDINALS.
+         # The ten random-1-sample draws, AlphaGenome only; one sample for the
+         # reason given at ALPHAGENOME_CAGE_RAND1_ORDINALS.
          *(f"rand1-s{i}" for i in range(10))), "k562",
         note="names a TRACK SET, not a biological sample: the resolver "
              "looks up (assay, cell_type) in ModelMeta.tracks. The two "
@@ -221,8 +207,8 @@ PARAMS: Dict[str, Param] = {
              "`fractional` is phase-independent by interpolating "
              "15.625 tokens rather than by fixing a count. `fixed` is "
              "the fourth reading -- whole token values AND a constant "
-             "count -- taking round(width / grid) tokens centred on "
-             "the element."),
+             "count -- taking round(width / grid) tokens around the "
+             "token that holds the element's midpoint."),
     "track_agg": Param(("sum", "mean", "max"), "mean"),
     "log_scalar": Param((True, False), True, kind="bool"),
     "method": Param(("gradient", "ism", "attention"), "gradient"),
@@ -286,29 +272,25 @@ PARAMS: Dict[str, Param] = {
              "cached either way."),
     "abs_map": Param((True, False), True, kind="bool"),
     # `global`, the map mean, is the only divisor any published protocol
-    # uses. The rest are the DIVISOR_KINDS ladder: legal, so that an arm
-    # can be run at one directly, though the `nu_*` output columns
-    # already make every one of them recoverable after the fact at every
-    # pooling width.
+    # uses. The rest are the DIVISOR_KINDS ladder, legal so that an arm can
+    # be run at one directly.
     "normalise": Param(("global", "none", "median", "trim99", "rms", "std",
                         "p90", "p95", "p99", "p999", "max"), "global"),
     "enh_agg": Param(("sum", "mean", "max", "gaussian", "point"), "sum"),
     # The gaussian and the flat-window families are matched on width, so
-    # that `enh_agg` tests kernel SHAPE rather than confounding shape
-    # with width. A flat window of full width W has standard deviation
-    # W/sqrt(12); a gaussian truncated at t*sigma has sigma*c(t), with
-    # c(2) = 0.880. Equating the two at t = 2 gives sigma = W/3.047,
-    # which is where the sigmas paired with W = 500, 1000, 2000 and 3000
-    # come from: four widths spanning 6x.
+    # that `enh_agg` tests kernel SHAPE rather than width. A flat window of
+    # full width W has standard deviation W/sqrt(12); a gaussian truncated
+    # at t*sigma has sigma*c(t), with c(2) = 0.880. Equating the two at
+    # t = 2 gives sigma = W/3.047, the sigmas paired with W = 500, 1000,
+    # 2000 and 3000.
     "enh_span": Param((500, 1000, 2000, 3000), None, kind="int"),
     "gaussian_sigma": Param((147, 164, 250, 268, 293, 300, 329, 375, 535, 586,
                              657, 878, 985, 1070, 1605), None, kind="int"),
     "gaussian_truncate": Param((1, 2, 3, 4), None, kind="int"),
 
     # ---- in silico mutagenesis --------------------------------------------
-    # 2048, not 2000, is what Linder 2025 ran: the released ISM runners
-    # pass `--window_size 2048`. The paper says "a 2 kb window"; the
-    # code uses the neighbouring power of two.
+    # 2048 is what Linder 2025 ran (its ISM runners pass
+    # `--window_size 2048`); the paper says "a 2 kb window".
     "ism_window": Param((500, 1000, 2000, 2048, 3000, 4000), 2000, kind="int"),
     "ism_mode": Param(
         ("random-probs", "zero-replace", "random-replace",
@@ -321,12 +303,11 @@ PARAMS: Dict[str, Param] = {
              "off-manifold. The modes differ mainly in draw noise "
              "rather than in which one is right. See PERTURB."),
     # The draws NEST: `stable_seed` keys on (gene, enhancer) and not on
-    # the draw index, so the first four draws of P = 10 are
-    # byte-identical to P = 4. A ladder therefore measures the lift-vs-P
-    # curve without recomputing anything, which is why it is enumerated
-    # here rather than left free. The ladder is the powers of two plus
-    # the published 10 and its half, so that topping a five-draw run up
-    # by five more lands on 10 rather than on 8 or 12.
+    # the draw index, so the first four draws of P = 10 are byte-identical
+    # to P = 4, and a ladder measures lift against P without recomputing
+    # anything; hence a ladder rather than a free value. Powers of two plus
+    # the published 10 and its half, so that topping a five-draw run up by
+    # five more lands on 10.
     "ism_shuffles": Param((1, 2, 4, 5, 8, 10, 16, 32, 64), 10, kind="int"),
     "ism_statistic": Param(("abs_mean_diff", "abs_diff", "abs_mean_rel_diff",
                             "rel_abs_diff"), "abs_mean_diff"),
@@ -349,17 +330,9 @@ PARAMS: Dict[str, Param] = {
              "streamed."),
     "seed": Param(None, 0, kind="int"),
 
-    # 43 is NOT a published value, and its provenance matters because
-    # the sources disagree. Avsec 2021 states eight randomly augmented
-    # sequences with shifts of at most 3 bp. Karollus 2023 uses a
-    # deterministic six instead, "for both strands and with small
-    # offsets respectively", and never states the magnitude. The
-    # (-43, 0, +43) reading is a downstream reconstruction: Enformer's
-    # bin is 128 bp, and 128/3 ~ 43 samples that bin at even thirds. It
-    # is a legal value because that rationale holds on its own terms --
-    # 3 bp is 2.3% of a 128 bp bin, too little to average over bin
-    # phase, which is the stated purpose -- but an arm using it tests a
-    # proposal rather than reproducing a protocol.
+    # 43 = 128/3 samples Enformer's 128 bp bin at even thirds. Legal because
+    # averaging over bin phase, the shifts' stated purpose, needs more than
+    # Avsec's 3 bp (2.3% of a bin); an arm using it tests a proposal.
     "tta_shift_bp": Param(
         (1, 2, 3, 43), None, kind="int",
         note="1-3 are Avsec 2021's stated TTA range; 43 = 128/3 is the "
@@ -370,23 +343,15 @@ PARAMS: Dict[str, Param] = {
 RELATIVE_STATISTICS = ("abs_mean_rel_diff", "rel_abs_diff")
 
 #: Readout scheme: assay and region are ONE axis, not two independent
-#: ones. Their cross product spans four cells and two are biologically
-#: meaningless: CAGE@exons measures 5'-cap initiation over a body that
-#: has no cap, and RNA-seq@TSS measures steady-state abundance in a
-#: 384 bp window that is mostly first exon by accident. Sweeping the two
-#: as independent axes would spend compute on those cells and, worse,
-#: report them as though they were interpretable protocol variants.
+#: ones. Two of their four cells are biologically meaningless:
+#: CAGE@exons measures 5'-cap initiation over a body that has no cap,
+#: and RNA-seq@TSS measures steady-state abundance in a 384 bp window
+#: that is mostly first exon by accident. All three reproduced papers
+#: keep the pairing (Avsec 2021 cage@tss; Linder 2025 and Avsec 2026
+#: rnaseq@exons).
 #:
-#: All three reproduced papers obey the pairing independently:
-#:     Avsec 2021  (Enformer)     cage   @ tss
-#:     Linder 2025 (Borzoi)       rnaseq @ exons
-#:     Avsec 2026  (AlphaGenome)  rnaseq @ exons
-#: so enforcing it removes only combinations nobody has argued for.
-#:
-#: Enforced only under `_protocol: unified-t1`. The reproduction
-#: protocols must stay free to be wrong: their job is to mirror a paper,
-#: and a future paper is entitled to a readout this table calls
-#: incoherent.
+#: Enforced only under `_protocol: unified-t1`: a reproduction protocol
+#: must stay free to mirror its paper, whatever that paper read.
 READOUT_SCHEMES: Dict[str, str] = {
     "cage": "tss",       # 5' cap initiation -> the TSS window
     "procap": "tss",     # nascent 5' initiation -> the TSS window
@@ -394,11 +359,9 @@ READOUT_SCHEMES: Dict[str, str] = {
     "multi": "tss",      # four promoter-proximal assays -> TSS window
 }
 
-#: Regions that are a TSS readout, so `READOUT_SCHEMES` treats them
-#: interchangeably. `all-tss` is `tss` evaluated at every annotated TSS
-#: instead of one, which changes HOW MUCH of the promoter region is
-#: summed, not WHICH biology is read: a CAGE arm may use either, and the
-#: assay/region pairing must not reject it as if it were CAGE@exons.
+#: Regions that are a TSS readout, interchangeable under
+#: `READOUT_SCHEMES`: `all-tss` is `tss` at every annotated TSS, which
+#: changes HOW MUCH of the promoter is summed, not WHICH biology is read.
 TSS_REGIONS = ("tss", "all-tss")
 
 
@@ -408,11 +371,8 @@ TSS_REGIONS = ("tss", "all-tss")
 
 @dataclass(frozen=True)
 class ModelMeta:
-    """One trunk's fixed geometry and its track inventory.
-
-    Everything here is a property of the released model rather than of
-    a configuration: `resolve` reads it, nothing writes it.
-    """
+    """One trunk's fixed geometry and its track inventory: properties of
+    the released model, not of a configuration. `resolve` reads them."""
     name: str
     seq_len: int
     bin_size: int
@@ -425,41 +385,57 @@ class ModelMeta:
     # (assay, cell_type) -> the tracks that readout reads
     tracks: Dict[Tuple[str, str], Tuple[int, ...]]
     #: Strand per track, keyed by the SAME integers that appear in
-    #: `tracks`. Safe only while those integers are globally unique,
-    #: which holds for Enformer and Borzoi because theirs are absolute
-    #: head indices: BORZOI_META carries ("cage", "k562") and
-    #: ("rnaseq", "k562") in one dict with no collision. It does NOT
-    #: hold for a backend that returns a positional SUBSET of columns,
-    #: where every track set is numbered 0..n-1 and position 1 names a
-    #: different track in each. Use `track_strand_by_set` there.
+    #: `tracks`. Safe only while those are absolute head indices (Enformer,
+    #: Borzoi); a backend that numbers each set's columns 0..n-1 needs
+    #: `track_strand_by_set`.
     track_strand: Dict[int, str] = field(default_factory=dict)
     #: (assay, cell_type) -> {track -> strand}, taking precedence over
-    #: `track_strand` for that set. AlphaGenome needs it:
-    #: `backend_alphagenome._check_track_contract` requires
-    #: `tracks[key] == range(len(absolute_tracks))`, so its CAGE set is
-    #: forced to positions (0, 1) -- the same positions its RNA-seq set
-    #: uses, where 1 means "+". Under the flat dict a '-' gene would
-    #: keep CAGE position 1 and silently read the '+' track.
+    #: `track_strand` for that set. AlphaGenome needs it: its sets are
+    #: positional, so position 1 is '-' in its CAGE set and '+' in its
+    #: RNA-seq set, and one flat map cannot hold both.
     track_strand_by_set: Dict[Tuple[str, str], Dict[int, str]] = field(
         default_factory=dict)
     # (assay, cell_type) -> (scale, exponent, clip_soft)
     transform_constants: Dict[
         Tuple[str, str], Tuple[float, float, Optional[float]]] = field(
             default_factory=dict)
+    #: bp per attention token, where it is not the output bin (None).
+    #: `attention_map` reads a token as an output bin, so `validate`
+    #: refuses method=attention on any other grid.
+    attention_bp: Optional[int] = None
+
+    def __post_init__(self) -> None:
+        # A wrong geometry or a misspelt formula name would otherwise
+        # select another grid or the other un-squash formula, silently.
+        n_in = self.seq_len // self.bin_size
+        if not 0 < self.n_bins <= n_in or (n_in - self.n_bins) % 2:
+            raise ValueError(
+                f"{self.name}: {self.n_bins} output bins cannot sit centred "
+                f"in {n_in} input bins of {self.bin_size} bp")
+        if self.transform_generation not in ("old", "new", "none"):
+            raise ValueError(f"{self.name}: transform_generation "
+                             f"{self.transform_generation!r} is not old, new or none")
+        if self.log_base not in ("e", "2", "none"):
+            raise ValueError(f"{self.name}: log_base {self.log_base!r} is "
+                             "not 'e', '2' or 'none'")
+        # '.' marks an unstranded track; stored as None, which the strand
+        # mask keeps for a gene on either strand (a '.' would keep it for none)
+        for strands in (self.track_strand, *self.track_strand_by_set.values()):
+            bad = {t: s for t, s in strands.items()
+                   if s not in ("+", "-", ".", None)}
+            if bad:
+                raise ValueError(f"{self.name}: a track's strand is '+', '-' "
+                                 f"or '.' (unstranded), got {bad}")
+            strands.update({t: None for t, s in strands.items() if s == "."})
 
     @property
     def crop_bins(self) -> int:
-        """Bins trimmed from each side of the prediction.
-
-        This is the offset between the input-bin grid and the
-        output-bin grid, because these models predict only the CENTRE
-        of their input. Enformer takes 196,608 bp = 1,536 input bins
-        and emits 896 bins = 114,688 bp, so it discards
+        """Bins trimmed from each side of the prediction: the offset
+        between the input-bin and the output-bin grid, because these
+        models predict only the CENTRE of their input. Enformer discards
         (1536-896)/2 = 320 bins = 40,960 bp per side; Borzoi's crop
-        depends on which parameter file a run used, as BORZOI_META
-        records; AlphaGenome discards nothing. Derived rather than
-        stored, so it cannot drift out of step with seq_len, bin_size
-        and n_bins.
+        depends on its parameter file (BORZOI_META); AlphaGenome
+        discards nothing.
 
         Confusing the two grids reads the target signal a crop width
         away from where it belongs, silently, because the wrong index
@@ -471,8 +447,7 @@ class ModelMeta:
 # Enformer: 196,608 bp in, 896 x 128 bp bins out, 5,313 human tracks.
 # CAGE:K562 is two unstranded outputs: 4828 is the library CNhs11250,
 # and 5111 is the ENCODE replicate group CNhs12334 + 12335 + 12336
-# collapsed into one output. Basenji2 targets carry no strand column, so
-# the strand-mask question is void here.
+# collapsed into one output. Basenji2 targets carry no strand column.
 ENFORMER_META = ModelMeta(
     name="enformer", seq_len=196_608, bin_size=128, n_bins=896,
     has_attention=True, scalar_is_squashed=True, transform_generation="none",
@@ -480,51 +455,36 @@ ENFORMER_META = ModelMeta(
     tracks={("cage", "k562"): (4828, 5111),
             ("cage", "all"): tuple(range(4675, 5313)),
             # The CAGE block minus K562's own two: every other cell
-            # type, 636 tracks. `cell_type: all` averages K562 in with
-            # the rest and costs auPRC; this set contrasts against the
-            # same tracks instead, which is what separates cell-type
-            # specificity from track count. Same exclusion the rand2-s*
-            # draws use, so the three sets are comparable.
+            # type, 636 tracks, the pool the rand2-s* draws come from.
+            # Unlike `all`, it does not average K562 in with the rest.
             ("cage", "not-k562"): tuple(
                 i for i in range(4675, 5313) if i not in (4828, 5111)),
             # ---- the multi-assay K562 promoter readout -----------------
             # Four assays, 26 tracks, declared as ONE set so `resolve`
-            # hands the backend every index it must compute. The
-            # per-assay grouping lives in ENFORMER_MULTI_GROUPS, because
-            # the readout logs each assay separately before summing and
-            # so needs the split.
-            #
-            # K562 H3K27ac does not exist: Enformer carries 229 H3K27ac
-            # tracks across other cell types and none for K562, under
-            # any spelling of the name. The canonical active-promoter
-            # mark is unavailable for the cell line this benchmark is
-            # built on, so the arm runs four assays rather than five.
-            # That is a gap in the model's coverage, not a choice.
+            # hands the backend every index it must compute; the
+            # per-assay split is ENFORMER_MULTI_GROUPS. No H3K27ac:
+            # Enformer carries 229 H3K27ac tracks and none for K562, so
+            # the canonical active-promoter mark is a gap in the
+            # model's coverage, not a choice.
             ("multi", "k562"): (
                 4828, 5111,                                    # CAGE     x2
                 33, 34, 35, 121, 122, 123, 625,                # DNase    x7
                 701, 1210, 1387, 3507,                         # H3K4me3  x4
                 952, 979, 1341, 1364, 1367, 1427, 1428, 1429,  # RNAPII  x13
                 1542, 2331, 2442, 2631, 2664),
-            # The two K562 libraries read separately. Summing both is
+            # The two K562 outputs read separately. Summing both is
             # the correct reading of Avsec 2021; these keys exist to
-            # measure that choice, not to replace it -- 4828 alone gives
-            # Gasperini bin 1 = 0.378 against the paper's 0.377, where
-            # the two-track sum gives 0.392. They are named for what
-            # they are, because "the two K562 CAGE tracks" reads as two
-            # replicates of one thing and they are not: one is a
-            # library, the other is three collapsed into a single
-            # output.
+            # measure that choice. Named for what they are: one
+            # library, and three libraries collapsed into a single
+            # output, not two replicates of one thing.
             ("cage", "k562-cnhs11250"): (4828,),
             ("cage", "k562-encode"): (5111,),
-            # The random-2-track cell-type-agnostic control. Moving
-            # `cell_type` from k562 to all is the largest effect in the
-            # free-parameter sweep, but it moves two things at once: 2
-            # K562-specific tracks become 638 tracks of every cell type.
-            # These draws hold the COUNT at 2 and vary only specificity,
-            # so the pair of arms separates the two. Ten draws give a
-            # null BAND rather than a point, which matters because one
-            # random pair could land on a K562-like cell by luck.
+            # The random-2-track cell-type-agnostic control.
+            # `cell_type: all` moves two things at once: 2 K562-specific
+            # tracks become 638 tracks of every cell type. These draws
+            # hold the COUNT at 2 and vary only specificity. Ten draws
+            # give a null BAND rather than a point, because one random
+            # pair could land on a K562-like cell by luck.
             #
             # Drawn once with numpy default_rng(20260816) over
             # range(4675, 5313), excluding K562's own 4828 and 5111,
@@ -547,71 +507,43 @@ ENFORMER_META = ModelMeta(
 # tracks. Manuscript weights, hence the OLD transform: y^0.75, residual
 # sqrt above 384, then a scale factor.
 #
-# n_bins is 16,352, not the 6,144 usually quoted, and the difference is
-# 5,104 bins of crop. Borzoi TRAINS with `Cropping1D(5120)`, giving
-# 6,144 output bins = 196,608 bp, which is the number in the paper and
-# the default of every PyTorch port. But both CRISPRi runners pass
+# n_bins is 16,352, not the 6,144 usually quoted. Borzoi TRAINS with
+# `Cropping1D(5120)`, giving 6,144 output bins, the number in the paper
+# and the default of every PyTorch port; but both CRISPRi runners pass
 # `params_pred.json`, whose trunk crops 16 bins, giving 16,384 - 32 =
-# 16,352 bins = 523,264 bp; the runners then derive the output start and
-# length from that. So the released benchmark read a gene's exon bins
-# across nearly the whole input, and `crop_bins` here is 16 (512 bp),
-# not 5,120 (163,840 bp).
+# 16,352 bins = 523,264 bp. So the benchmark reads a gene's exon bins
+# across nearly the whole input, and `crop_bins` is 16 (512 bp), not
+# 5,120.
 #
 # ("rnaseq", "k562") is the 20 STRANDED RNA:K562 tracks, 10 +/- pairs,
-# and not the 23 tracks whose description is `RNA:K562`. The target file
-# the runners pass is pinned by `--aggregate_tracks 10`: baskerville's
-# `targets_prep_strand()` writes strand '.' for a self-paired row and
-# collapses on `strand != '-'`, so the 23-row reading leaves
-# 3 unstranded + 10 sense = 13 targets and the reshape to
-# (batch, bins, 13 // 10, 10) cannot run. Dropping the 3 unstranded rows
-# collapses to exactly 10, the flag's value. With the strand mask on a
-# `+` gene therefore reads the 10 sense tracks, and `track_agg = mean`
-# over them is exactly `--aggregate_tracks 10`.
+# and not the 23 tracks whose description is `RNA:K562`: the runners'
+# `--aggregate_tracks 10` cannot reshape the 3 unstranded + 10 sense =
+# 13 targets baskerville's `targets_prep_strand()` makes of the 23,
+# while the 20 collapse to exactly 10. A `+` gene therefore reads the 10
+# sense tracks, and `track_agg = mean` over them is exactly
+# `--aggregate_tracks 10`.
 
 # ---- Borzoi's CAGE block: 1,276 tracks = 638 FANTOM samples x {+, -} ---
 #
-# These sets are the Borzoi twins of Enformer's three cell-type arms:
-# two K562 CAGE tracks, two random non-K562 tracks, all 638 samples.
-# Without them, splitting the cell-type effect into specificity and
-# track count would rest on one trunk, and could not be called a
-# property of the protocol rather than of Enformer.
+# The Borzoi twins of Enformer's three cell-type arms (two K562 CAGE
+# samples, two random non-K562 samples, all 638), so splitting the
+# cell-type effect into specificity and track count does not rest on
+# one trunk. From the released targets table: CAGE is indices 0..1275,
+# 638 stranded PAIRS laid out (2k, 2k+1) = (+, -), which the self-test
+# asserts; all 1,276 share ONE transform (clip 768, clip_soft 384,
+# scale 1.0, sum_stat sum), so ("cage", "k562")'s (1.0, 1.0, 384.0) is
+# correct for EVERY CAGE set.
 #
-# Read off the released targets table:
-#   * CAGE occupies indices 0..1275 contiguously, 1,276 of the head's
-#     7,611 human tracks.
-#   * The block is 638 stranded PAIRS laid out (2k, 2k+1) = (+, -).
-#     Checked exhaustively: every even index's identifier ends '+',
-#     every odd one '-', and `strand_pair` is involutive with
-#     |partner - i| == 1 across all 1,276. That is why the strand map
-#     below can be a rule rather than 1,276 literals, and the self-test
-#     asserts the invariant rather than trusting it.
-#   * All 1,276 share ONE transform: clip 768, clip_soft 384, scale 1.0,
-#     sum_stat sum. So ("cage", "k562")'s (1.0, 1.0, 384.0) is correct
-#     for EVERY CAGE set, and `inverse_transform: true` -- which the
-#     Borzoi backbone sets and Enformer's does not -- un-squashes all
-#     638 samples identically. No per-sample constants are needed.
-#
-# Declaring the strands is load-bearing, not bookkeeping. GENE-SCALAR
-# keeps a track when its strand is `None` or matches the gene, so an
-# undeclared track is kept for BOTH strands. Declaring 1,276 tracks
-# without their strands would not raise: it would silently make
-# `strand_mask=auto` inert and average 1,276 tracks where the arm is
-# specified to read 638, and nothing in the score table would show it.
-#
-# Borzoi has `has_strand_column=True`, so `strand_mask: auto` resolves
-# on and the declared sets read:
-#       ("cage", "k562")       4 tracks (2 samples)   -> 2
-#       ("cage", "rand2-s*")   4 tracks (2 samples)   -> 2
-#       ("cage", "all")    1,276 tracks (638 samples) -> 638
-# i.e. 2 / 2 / 638 EFFECTIVE tracks, exactly Enformer's 2 / 2 / 638. The
-# three-point comparison is therefore matched on effective track count
-# across the two models, and the only thing that differs is the model.
+# Declaring the strands is load-bearing. GENE-SCALAR keeps a track
+# whose strand is `None` for BOTH gene strands, so 1,276 tracks without
+# their strands would silently make `strand_mask=auto` inert and average
+# 1,276 tracks where the arm reads 638. With the mask on, k562 /
+# rand2-s* / all read 2 / 2 / 638 tracks, exactly Enformer's counts.
 BORZOI_CAGE_BLOCK: Tuple[int, ...] = tuple(range(1276))
 
 #: Absolute track -> strand for the whole CAGE block, from the
-#: (even, odd) = (+, -) invariant above. Merged UNDER the hand-written
-#: literals in `track_strand` so those stay the authority; they agree,
-#: and the self-test asserts the agreement rather than trusting it.
+#: (even, odd) = (+, -) rule. Merged UNDER the hand-written literals in
+#: `track_strand`, so those stay the authority.
 BORZOI_CAGE_STRAND: Dict[int, str] = {
     i: ("+" if i % 2 == 0 else "-") for i in BORZOI_CAGE_BLOCK}
 
@@ -619,33 +551,18 @@ BORZOI_CAGE_STRAND: Dict[int, str] = {
 #: 153 = CNhs11250, 436 = CNhs12336.
 BORZOI_CAGE_K562_ORDINALS: Tuple[int, int] = (153, 436)
 
-#: The ten random-2-sample draws: the SAME ten draws Enformer uses, not
-#: an independent redraw, and that is the whole design.
+#: The ten random-2-sample draws: the SAME ten samples Enformer uses, not
+#: an independent redraw, so the two bands are paired by cell type and a
+#: difference between them is a model difference.
 #:
-#: The two target files are index-aligned by biological sample: their
-#: `description` strings are byte-identical and in the same order for
-#: all 638, so Enformer index 4675 + k and Borzoi tracks (2k, 2k+1) are
-#: the same FANTOM sample, and both K562 anchors confirm it. The
-#: alignment is by description and NOT by identifier -- 112 of the 638
-#: `identifier` strings differ, because the two files picked different
-#: FANTOM libraries of the same described sample.
-#:
-#: Drawn by the same procedure and seed as ENFORMER_META's rand2-s*:
-#: `default_rng(20260816)`, then ten times
+#: The two target files list the 638 samples in the same order by
+#: `description` (not by `identifier`: 112 of those differ), so Enformer
+#: index 4675 + k and Borzoi tracks (2k, 2k+1) are the same FANTOM
+#: sample. The procedure and seed of ENFORMER_META's rand2-s*
+#: (`default_rng(20260816)`, then ten times
 #: `sorted(rng.choice(pool, 2, replace=False))` over the 636 non-K562
-#: samples. The two pools are order-isomorphic -- Enformer's is Borzoi's
-#: ordinals shifted by 4675 -- so the generator selects the same
-#: positions and therefore the same samples, and mapping these ordinals
-#: through 4675 + k reproduces ENFORMER_META's ten literals exactly, as
-#: the self-test asserts.
-#:
-#: Ten independent draws would instead give Borzoi a band whose position
-#: confounds "which cell types were drawn" with "which model read them".
-#: Reusing them pairs the two bands at the level of the cell type, so a
-#: difference between bands is a model difference; that pairing cannot
-#: be recovered after the fact. Ordinals rather than tracks, because an
-#: ordinal is what is shared with Enformer; literals rather than a live
-#: `rng.choice`, for ENFORMER_META's stated reason.
+#: samples) therefore select these ordinals, and the self-test checks
+#: that 4675 + k reproduces Enformer's ten literals.
 BORZOI_CAGE_RAND2_ORDINALS: Dict[str, Tuple[int, int]] = {
     "rand2-s0": (36, 87), "rand2-s1": (70, 510), "rand2-s2": (469, 576),
     "rand2-s3": (343, 437), "rand2-s4": (252, 398), "rand2-s5": (125, 273),
@@ -657,12 +574,9 @@ BORZOI_CAGE_RAND2_ORDINALS: Dict[str, Tuple[int, int]] = {
 def _borzoi_cage_tracks(ordinals: Sequence[int]) -> Tuple[int, ...]:
     """CAGE sample ordinals -> absolute tracks, both strands, ascending.
 
-    One sample k is the pair (2k, 2k+1) = (+, -). BOTH strands are
-    declared even though `strand_mask=auto` reads only one: the mask
-    is a readout choice that has to stay live, and declaring only the
-    sense strand would hard-code the '+' answer and then silently
-    mis-serve every '-' gene, whose own strand's track would not be in
-    the set at all.
+    Sample k is the pair (2k, 2k+1) = (+, -). BOTH strands are declared
+    though `strand_mask=auto` reads one: a set holding only the sense
+    strand would leave every '-' gene without its own strand's track.
     """
     out: List[int] = []
     for k in ordinals:
@@ -675,21 +589,17 @@ def _borzoi_cage_tracks(ordinals: Sequence[int]) -> Tuple[int, ...]:
 BORZOI_META = ModelMeta(
     name="borzoi", seq_len=524_288, bin_size=32, n_bins=16_352,
     has_attention=True, scalar_is_squashed=True, transform_generation="old",
-    log_base="e", has_strand_column=True,
+    log_base="e", has_strand_column=True, attention_bp=128,
     tracks={("cage", "k562"): (306, 307, 872, 873),
-            # 638 samples x 2 strands. `strand_mask=auto` reads 638 of
-            # them: the same 638 CAGE readouts that Enformer's
-            # ("cage", "all") averages, one strand each.
+            # 638 samples x 2 strands; `strand_mask=auto` reads the 638 that
+            # Enformer's ("cage", "all") averages, one strand each.
             ("cage", "all"): BORZOI_CAGE_BLOCK,
-            # The CAGE block minus K562's own two samples: 636 samples,
-            # 1,272 tracks. This is the pool the rand2-s* draws come
-            # from, so naming it keeps the three sets provably
-            # consistent rather than consistent by inspection.
+            # The CAGE block minus K562's own two samples: 636 samples, 1,272
+            # tracks, the pool the rand2-s* draws come from.
             ("cage", "not-k562"): _borzoi_cage_tracks(
                 [k for k in range(638) if k not in BORZOI_CAGE_K562_ORDINALS]),
-            # The ten random-2-sample draws: 4 tracks each, 2 read under
-            # the strand mask. Same ten FANTOM samples as
-            # ENFORMER_META's rand2-s*; see BORZOI_CAGE_RAND2_ORDINALS.
+            # The ten random-2-sample draws: 4 tracks each, 2 read under the
+            # strand mask; see BORZOI_CAGE_RAND2_ORDINALS.
             **{("cage", name): _borzoi_cage_tracks(ords)
                for name, ords in BORZOI_CAGE_RAND2_ORDINALS.items()},
             ("rnaseq", "k562"): (
@@ -699,43 +609,33 @@ BORZOI_META = ModelMeta(
     track_strand={
         **BORZOI_CAGE_STRAND,                 # by the (even, odd) rule
         306: "+", 307: "-", 872: "+", 873: "-",
-        # RNA-seq, from the identifier suffix in the released targets
-        # table
+        # RNA-seq, from the identifier suffix in the released targets table
         6122: "+", 6123: "-", 6124: "+", 6125: "-", 6126: "+",
         6127: "-", 6128: "+", 6129: "-", 6230: "+", 6231: "-",
         6464: "+", 6465: "-", 7044: "+", 7045: "-", 7077: "+",
         7078: "-", 7263: "+", 7264: "-", 7390: "+", 7391: "-"},
     transform_constants={("rnaseq", "k562"): (0.3, 0.75, 384.0),
-                         # Every CAGE set gets K562's constants, because
-                         # all 1,276 CAGE tracks carry the same
-                         # clip_soft, scale and sum_stat. Checked over
-                         # the whole block, not assumed.
+                         # all 1,276 CAGE tracks share this transform
                          **{("cage", name): (1.0, 1.0, 384.0)
                             for name in ("k562", "all", "not-k562",
                                          *BORZOI_CAGE_RAND2_ORDINALS)}},
 )
 
-#: The per-assay split of ("multi", "k562"). The readout is
-#: u = sum_a log(E_a + eps) -- each assay logged SEPARATELY, then summed
-#: -- so the grouping is load-bearing and cannot be recovered from the
-#: flat track tuple. The order is fixed, and is the order the manifest
-#: records.
+#: The per-assay split of ("multi", "k562"), in the order the manifest
+#: records. The readout is u = sum_a log(E_a + eps) -- each assay logged
+#: SEPARATELY, then summed -- so the grouping cannot be recovered from
+#: the flat track tuple.
 #:
-#: The sum is over logs because the four assays sit on genuinely
-#: different scales: CAGE is clip 384, scale 1, sum_stat sum, while
-#: DNase, H3K4me3 and RNAPII are all clip 32, scale 2, sum_stat mean. A
-#: raw sum or mean over the 26 tracks is dominated by whichever assay
-#: happens to be numerically largest, the same failure that pins a raw
-#: linear mixture at its dominant endpoint. Summing logs makes the
-#: readout scale-free:
+#: The sum is over logs because the four assays sit on different
+#: scales: CAGE is clip 384, scale 1, sum_stat sum, while DNase, H3K4me3
+#: and RNAPII are clip 32, scale 2, sum_stat mean, and a raw sum or mean
+#: over the 26 tracks follows whichever assay is numerically largest.
+#: Summing logs makes the readout scale-free:
 #:     du/dx = sum_a (dE_a/dx) / E_a
-#: so each assay contributes its gradient normalised by its own level,
-#: and the score measures whether the modalities AGREE about an enhancer
-#: rather than which one carries the biggest numbers. In linear space
-#: this is the geometric mean of the four readouts, and it is the direct
-#: generalisation of `log_scalar`. Being one scalar it costs one
-#: backward pass, where giving each assay its own map channels, and so
-#: leaving the weighting free afterwards, would cost one pass per assay.
+#: so each assay's gradient is normalised by its own level, and the score
+#: measures whether the modalities AGREE about an enhancer. In linear
+#: space it is the geometric mean of the four readouts; as one scalar it
+#: costs one backward pass, not one per assay.
 ENFORMER_MULTI_GROUPS: Tuple[Tuple[str, Tuple[int, ...]], ...] = (
     ("cage", (4828, 5111)),
     ("dnase", (33, 34, 35, 121, 122, 123, 625)),
@@ -747,19 +647,14 @@ ENFORMER_MULTI_GROUPS: Tuple[Tuple[str, Tuple[int, ...]], ...] = (
 #: (model, assay, cell_type) -> ((assay_name, n_tracks), ...), as
 #: CONTIGUOUS SLICES of the declared track tuple, which is the
 #: concatenation of the groups above in that order. Keyed on the model
-#: as well, because the indices above are Enformer head positions and
-#: would silently address unrelated tracks on another trunk.
+#: as well, because the indices above are Enformer head positions.
 #:
-#: Groups are sizes rather than absolute indices, because a backend is
-#: free to hand back a renumbered subset of columns: `SyntheticBackend`
-#: remaps every index as `i % n_tracks`, and a lookup keyed on Enformer
-#: head indices then matches nothing and the readout fails with
-#: "resolved no assay group" while looking correct on paper. Slicing is
-#: valid only because nothing removes tracks between declaration and
-#: readout -- Enformer has `has_strand_column=False`, so
-#: `strand_mask_on` is always False, and `assay=multi` is refused on
-#: other trunks. The size assertion in the readout enforces that rather
-#: than trusting it.
+#: Sizes rather than absolute indices, because a backend may hand back
+#: renumbered columns (`SyntheticBackend` maps every index to
+#: `i % n_tracks`). Slicing is valid only while nothing removes tracks
+#: between declaration and readout (Enformer has no strand column, and
+#: `assay=multi` is refused on other trunks); the readout asserts the
+#: sizes.
 MULTI_GROUPS: Dict[Tuple[str, str, str], Tuple[Tuple[str, int], ...]] = {
     ("enformer", "multi", "k562"): tuple(
         (n, len(v)) for n, v in ENFORMER_MULTI_GROUPS),
@@ -769,19 +664,14 @@ MULTI_GROUPS: Dict[Tuple[str, str, str], Tuple[Tuple[str, int], ...]] = {
 # scaled.
 #
 # The indices here are POSITIONAL, not absolute, unlike Enformer's and
-# Borzoi's. Enformer's backend returns all 5,313 output tracks, so
-# (4828, 5111) can be absolute head indices. AlphaGenome cannot afford
-# that: its RNA_SEQ head is 768 tracks at 1 bp over 1 Mb, which is
-# 3.2 GB of output for a single forward pass, and ISM needs one forward
-# pass per shuffled draw. So `backend_alphagenome.forward` returns ONLY
-# the columns named here, in this order, and these indices are positions
-# in that array. The absolute head indices live in the backend's
-# ABSOLUTE_TRACKS, and the two are asserted to agree in length at
-# construction.
+# Borzoi's: the RNA_SEQ head is 768 tracks at 1 bp over 1 Mb, 3.2 GB of
+# output for a single forward pass, and ISM needs one pass per shuffled
+# draw. So `backend_alphagenome.forward` returns ONLY the columns named
+# here, in this order; the absolute head indices are the backend's
+# ABSOLUTE_TRACKS, asserted to agree in length at construction.
 #
 # The five K562 RNA-seq tracks are the rows of AlphaGenome's own
-# output metadata whose biosample_name is K562, absolute
-# [119, 120, 390, 391, 571]:
+# output metadata whose biosample_name is K562:
 #
 #   positional  absolute  assay               strand
 #   0           119       polyA plus RNA-seq  +
@@ -790,73 +680,44 @@ MULTI_GROUPS: Dict[Tuple[str, str, str], Tuple[Tuple[str, int], ...]] = {
 #   3           391       total RNA-seq       -
 #   4           571       polyA plus RNA-seq  .
 #
-# Position 4 is unstranded, and is deliberately absent from the strand
-# map so that `.get(t, None)` returns None and GENE-SCALAR keeps it for
-# genes of either strand. That is what AlphaGenome's own recommended
-# workflow does: `tidy_anndata(match_gene_strand=True)` drops only
-# (+ gene, - track) and (- gene, + track), so a '.' track survives both.
-# The strand mask therefore leaves THREE tracks per gene, not one, and
-# `track_agg: mean` is a mean over three, which is what "the average
-# predicted gene expression ... across K562 tracks" asks for. A
-# two-track set would leave one.
+# Position 4 is unstranded and absent from the strand map, so
+# GENE-SCALAR keeps it for genes of either strand, as AlphaGenome's own
+# `tidy_anndata(match_gene_strand=True)` does. A gene therefore reads
+# THREE tracks, and `track_agg: mean` over them is what "the average
+# predicted gene expression ... across K562 tracks" asks for.
 #
-# The absolute head indices for the other two K562 assays, confirmed
-# against AlphaGenome's released metadata (`metadata_lib` is not part of
-# the public `alphagenome` package), are CAGE 150 (+) / 423 (-) and
-# PROCAP 2 (+) / 8 (-). Each pair is corroborated three ways: the
-# metadata strand column; being the only K562 rows in its table, of 640
-# CAGE and 128 PROCAP; and AlphaGenome's own `strand_reindexing` map,
-# which sends 150 <-> 423 and 2 <-> 8, with the RNA-seq block reproduced
-# as a control. The +/- offset is NOT constant across heads -- 273 for
-# CAGE, 271 for RNA_SEQ -- because each head has a different track count
-# and a different number of interleaved '.' rows, which is why the
-# strands had to be read rather than inferred.
+# The other two K562 assays, from AlphaGenome's released metadata: CAGE
+# 150 (+) / 423 (-) and PROCAP 2 (+) / 8 (-), each the only K562 rows of
+# its head (640 CAGE, 128 PROCAP) and swapped by AlphaGenome's own
+# `strand_reindexing` map. The +/- offset differs between heads (273
+# for CAGE, 271 for RNA_SEQ), so strands are read, never inferred.
 
 #: AlphaGenome's CAGE head is 640 channels of which 546 are real:
-#: 273 (+) at 0-272 and their 273 (-) mirrors at 273-545. The remaining
-#: 94 carry strand '.' and no `data_source` -- organism padding shared
-#: with the mouse head. They are emitted and they are meaningless, so
-#: every set below is built from ordinals and never from a raw slice.
-#:
-#: The expansion rule is a CONSTANT OFFSET, not Borzoi's interleave.
-#: Sample k is the pair (k, k+273); Borzoi's is (2k, 2k+1). Copying
-#: Borzoi's rule here would silently read a different sample's plus
-#: strand as this sample's minus strand. Checked against AlphaGenome's
-#: released metadata: the set of (minus - plus) offsets over all 273
-#: pairs is exactly {273}, where an interleave would give {1}.
+#: 273 (+) at 0-272 and their 273 (-) mirrors at 273-545. The other 94
+#: are organism padding shared with the mouse head, so every set below
+#: is built from ordinals, never from a raw slice. Sample k is the pair
+#: (k, k+273), a CONSTANT OFFSET (checked over all 273 pairs of the
+#: released metadata); Borzoi's (2k, 2k+1) would silently pair one
+#: sample's '+' with another sample's '-'.
 ALPHAGENOME_CAGE_N_SAMPLES: int = 273
 
-#: K562's single CAGE sample as an ordinal: 150 (+), mirror 423 (-). One
-#: biological sample -- `biosample_name == 'K562'` matches exactly these
-#: two rows. Enformer and Borzoi each have two K562 CAGE samples;
-#: AlphaGenome has one, which is what fixes the draw size at 1.
+#: K562's single CAGE sample as an ordinal: 150 (+), mirror 423 (-).
 ALPHAGENOME_CAGE_K562_ORDINAL: int = 150
 
-#: The ten random-1-sample draws, as ordinals into the 273.
+#: The ten random-1-sample draws, as ordinals into the 273. Size 1, not
+#: 2, because AlphaGenome's K562 CAGE is one biological sample where
+#: Enformer's and Borzoi's is two, and a draw must match the size of the
+#: K562 anchor it is contrasted against.
 #:
-#: Drawn by the same procedure and seed as ENFORMER_META's and
-#: BORZOI_META's rand2-s* -- `default_rng(20260816)`, then ten times
-#: `sorted(rng.choice(pool, 1, replace=False))` over the 272 non-K562
-#: sample ordinals -- but they are NOT, and cannot be, the same cell
-#: types.
+#: Same procedure and seed as the rand2-s* draws (size 1, over the 272
+#: non-K562 ordinals), but NOT the same cell types: AlphaGenome's CAGE
+#: panel is a different 273-sample FANTOM set, joinable to the other
+#: panel only by name, and only 4 of the twenty samples Enformer and
+#: Borzoi drew are in it. A gap between its band and theirs therefore
+#: confounds "which cells were drawn" with "which trunk read them".
 #:
-#: Enformer and Borzoi share one 638-sample FANTOM panel, which is why
-#: BORZOI_CAGE_RAND2_ORDINALS reuses Enformer's draws and their two
-#: bands are paired sample for sample. AlphaGenome's CAGE panel is a
-#: different 273-sample set: same consortium (`data_source == 'fantom'`)
-#: but with the FANTOM library IDs stripped, no `CNhs` string anywhere
-#: in the table, so the panels can be joined only by name. Of the 273,
-#: 76 join exactly and 120 at token-Jaccard >= 0.90; of the twenty
-#: samples Enformer and Borzoi drew, only 4 are present at all, the
-#: misses being specific cancer lines an ontology-canonical panel does
-#: not carry. So a figure putting the three bands side by side has to
-#: say that these draws are independent: a gap between bands confounds
-#: "which cells were drawn" with "which trunk read them".
-#:
-#: Literals rather than a live `rng.choice`, for ENFORMER_META's stated
-#: reason. Distinctness is checked in the self-test rather than
-#: guaranteed: ten size-1 draws from 272 collide with about 15%
-#: probability, so a re-roll must re-check rather than assume.
+#: Distinctness is checked in the self-test rather than guaranteed: ten
+#: size-1 draws from 272 collide with about 15% probability.
 ALPHAGENOME_CAGE_RAND1_ORDINALS: Dict[str, int] = {
     "rand1-s0": 15, "rand1-s1": 37, "rand1-s2": 41, "rand1-s3": 218,
     "rand1-s4": 30, "rand1-s5": 163, "rand1-s6": 247, "rand1-s7": 201,
@@ -865,18 +726,10 @@ ALPHAGENOME_CAGE_RAND1_ORDINALS: Dict[str, int] = {
 
 
 def _alphagenome_cage_tracks(ordinals: Sequence[int]) -> Tuple[int, ...]:
-    """CAGE ordinals -> absolute tracks, all '+' then all '-'.
-
-    Sample k is the pair (k, k+273). BOTH strands are declared even
-    though `strand_mask=auto` reads only one: the mask is a readout
-    choice that must stay live, and declaring only the sense strand
-    would hard-code the '+' answer and then silently mis-serve every
-    '-' gene.
-
-    The order is every '+' ascending, then every '-' ascending, which is
-    also plain ascending order because every '+' index is < 273 and
-    every '-' index is >= 273. `_alphagenome_cage_strands` depends on
-    exactly that split, so the two must not drift apart.
+    """CAGE ordinals -> absolute tracks: every k ascending, then every
+    k + 273 (sample k is (k, k+273); both strands, as in
+    `_borzoi_cage_tracks`). That is also plain ascending order, and
+    `_alphagenome_cage_strands` depends on the '+'-then-'-' split.
     """
     ks = sorted(ordinals)
     for k in ks:
@@ -890,20 +743,13 @@ def _alphagenome_cage_tracks(ordinals: Sequence[int]) -> Tuple[int, ...]:
 
 
 def _alphagenome_cage_strands(n_samples: int) -> Dict[int, str]:
-    """Position -> strand, matching `_alphagenome_cage_tracks`.
-
-    Positions, not absolute indices: AlphaGenome is addressed
-    positionally, and backend_alphagenome forces the metadata block to
-    be `range(len(absolute_tracks))`, so several sets share the same
-    block and their strands cannot live in the flat `track_strand`.
-    """
+    """Position -> strand, matching `_alphagenome_cage_tracks`. Positions,
+    because AlphaGenome's sets are positional and share their blocks."""
     return {**{i: "+" for i in range(n_samples)},
             **{n_samples + i: "-" for i in range(n_samples)}}
 
 
 #: Every non-K562 CAGE sample: the pool the rand1-s* draws come from.
-#: Named rather than left implicit, so the three sets are provably
-#: consistent instead of consistent by inspection.
 ALPHAGENOME_CAGE_NOT_K562_ORDINALS: Tuple[int, ...] = tuple(
     k for k in range(ALPHAGENOME_CAGE_N_SAMPLES)
     if k != ALPHAGENOME_CAGE_K562_ORDINAL)
@@ -911,43 +757,31 @@ ALPHAGENOME_CAGE_NOT_K562_ORDINALS: Tuple[int, ...] = tuple(
 ALPHAGENOME_META = ModelMeta(
     name="alphagenome", seq_len=1_048_576, bin_size=1, n_bins=1_048_576,
     has_attention=True, scalar_is_squashed=False, transform_generation="none",
-    log_base="2", has_strand_column=True,
+    log_base="2", has_strand_column=True, attention_bp=128,
     # POSITIONAL blocks. backend_alphagenome refuses anything but
     # range(len(absolute_tracks)), so these say only HOW MANY columns
-    # the backend returns; the absolute head indices live in
-    # backend_alphagenome.ABSOLUTE_TRACKS.
+    # the backend returns; the head indices are its ABSOLUTE_TRACKS.
     tracks={("rnaseq", "k562"): (0, 1, 2, 3, 4),
             ("cage", "k562"): (0, 1),
             ("procap", "k562"): (0, 1),
-            # 273 samples x 2 strands = 546. `strand_mask=auto`
-            # reads 273 of them.
+            # 273 samples x 2 strands = 546; `strand_mask=auto` reads 273.
             ("cage", "all"): tuple(range(2 * ALPHAGENOME_CAGE_N_SAMPLES)),
-            # 272 samples x 2 strands = 544: the CAGE block minus
-            # K562's own sample.
+            # 272 samples x 2 strands = 544: without K562's own sample.
             ("cage", "not-k562"): tuple(
                 range(2 * len(ALPHAGENOME_CAGE_NOT_K562_ORDINALS))),
-            # The ten random-1-SAMPLE draws: 2 tracks each, 1 read
-            # under the strand mask.
+            # The ten random-1-SAMPLE draws: 2 tracks, 1 read under the mask.
             **{("cage", name): (0, 1)
                for name in ALPHAGENOME_CAGE_RAND1_ORDINALS}},
-    # Empty: several AlphaGenome sets share the same positional block,
-    # so one flat index -> strand map cannot serve them all.
+    # Empty: the sets share positional blocks, so strands are per set.
     track_strand={},
     track_strand_by_set={
-        # Positions -> strands. The rnaseq absolutes are 119 + / 120 + /
-        # 390 - / 391 - / 571 '.'; position 4 is deliberately absent so
-        # `.get` returns None and the '.' track survives both strand
-        # filters.
+        # Position 4, the '.' track, has no entry: both strands keep it.
         ("rnaseq", "k562"): {0: "+", 1: "+", 2: "-", 3: "-"},
         # cage: 150 + / 423 -
         ("cage", "k562"): {0: "+", 1: "-"},
-        # procap: 2 + / 8 - (ENCSR740IPL). Same positional block (0, 1)
-        # as cage, which is precisely why these strands cannot live in
-        # the flat `track_strand`: three sets share (0, 1), and a flat
-        # map has room for only one of them.
+        # procap: 2 + / 8 - (ENCSR740IPL)
         ("procap", "k562"): {0: "+", 1: "-"},
-        # The CAGE cell-type sets, built by the same helper that orders
-        # the absolute indices, so the two cannot drift.
+        # The CAGE cell-type sets, from the helper that orders their tracks.
         ("cage", "all"): _alphagenome_cage_strands(ALPHAGENOME_CAGE_N_SAMPLES),
         ("cage", "not-k562"): _alphagenome_cage_strands(
             len(ALPHAGENOME_CAGE_NOT_K562_ORDINALS)),
@@ -973,10 +807,9 @@ class Resolved:
     """What resolution derives from metadata, not from the user."""
     meta: ModelMeta
     tracks: Tuple[int, ...]
-    #: Strand of each entry of `tracks`, same order, None where a track
-    #: is unstranded. Resolved once here rather than looked up at score
-    #: time: resolution is the only place that knows which track SET is
-    #: in play, and a lookup made anywhere else can read a wrong strand.
+    #: Strand of each entry of `tracks`, same order, None where a track is
+    #: unstranded. Resolved here, the only place that knows which track SET
+    #: is in play; a lookup by index elsewhere can read a wrong strand.
     track_strands: Tuple[Optional[str], ...]
     scale: float
     exponent: float
@@ -1003,20 +836,13 @@ def load_config(path: str) -> Dict[str, Any]:
 
 
 #: THE PROTOCOL TABLE. These parameters are a pure function of which
-#: paper a config reproduces: one value per protocol, no exceptions.
-#: Hoisting them out of the individual configs keeps the study's own
-#: independent variable -- the exact ways in which the protocols
-#: differ -- readable as one table, with Linder 2025 the outlier on
-#: three of the four. A config that states one of them still wins.
-#:
-#: `ism_window` and `ism_inner_mean` are deliberately absent. Linder
-#: 2025 sets 2048 / {strand} on its ISM arm and leaves the schema
-#: defaults on its GRADIENT arm, so they are a function of
-#: (protocol, method) and belong in the configs that use them; hoisted
-#: here they make the linder gradient configs fail validation.
-#:
-#: PRECEDENCE, lowest to highest: Param.default ->
+#: paper a config reproduces, hoisted out of the configs so that the ways
+#: the protocols differ read as one table. A config that states one still
+#: wins: precedence, lowest to highest, is Param.default ->
 #: PROTOCOL_DEFAULTS[_protocol] -> the config.
+#:
+#: `ism_window` and `ism_inner_mean` are absent: Linder 2025 sets them on
+#: its ISM arm only, so hoisted here they would fail its gradient configs.
 PROTOCOL_DEFAULTS: Dict[str, Dict[str, Any]] = {
     "avsec2021": dict(gencode="v32", exon_source="all-transcripts",
                       out_of_window="zero", mean_subtract=False),
@@ -1026,19 +852,34 @@ PROTOCOL_DEFAULTS: Dict[str, Dict[str, Any]] = {
                       out_of_window="zero", mean_subtract=True),
     "unified-t1": dict(gencode="v50", exon_source="all-transcripts",
                        out_of_window="zero", mean_subtract=True),
+    # Named protocols that hoist nothing: their configs state every value.
+    "preprint": {},
+    "map-registry": {},
 }
 
 
 def fill_defaults(raw: Dict[str, Any]) -> Dict[str, Any]:
-    """Reject unknown keys; fill unset parameters from the defaults."""
+    """Reject unknown keys and protocols; fill unset parameters from the
+    defaults. A null is the same as leaving the setting out."""
     unknown = sorted(set(raw) - set(PARAMS)
                      - {"_comment", "_name", "_protocol", "_overrides"})
     if unknown:
         raise ConfigError(f"unknown parameter(s): {', '.join(unknown)}")
-    # A protocol name with no entry is not an error: an ad-hoc config
-    # simply gets the plain schema defaults.
-    proto = PROTOCOL_DEFAULTS.get(raw.get("_protocol"), {})
-    theta = {name: raw.get(name, proto.get(name, p.default))
+    # A misspelt protocol would silently drop its defaults and checks.
+    protocol = raw.get("_protocol")
+    if protocol is not None and protocol not in PROTOCOL_DEFAULTS:
+        raise ConfigError(
+            f"_protocol={protocol!r} is unknown; known: "
+            f"{sorted(PROTOCOL_DEFAULTS)}. Omit _protocol for an ad-hoc "
+            "config, or add its defaults to PROTOCOL_DEFAULTS.")
+    for name, p in PARAMS.items():
+        # Where `none` is a value, a null could mean it or the default.
+        refuse(name in raw and raw[name] is None and "none" in (p.choices or ()),
+               f"{name}: null is ambiguous, since none is one of its values; "
+               f"write none, or leave {name} out for its default {p.default!r}")
+    proto = PROTOCOL_DEFAULTS.get(protocol, {})
+    theta = {name: (proto.get(name, p.default) if raw.get(name) is None
+                    else raw[name])
              for name, p in PARAMS.items()}
     for key in ("_name", "_protocol", "_comment", "_overrides"):
         if key in raw:
@@ -1051,26 +892,44 @@ def fill_defaults(raw: Dict[str, Any]) -> Dict[str, Any]:
 def coerce_value(key: str, val: str) -> Any:
     """Turn a `--set` string into the type a YAML config would produce.
 
-    The coercion has to be exact, not lenient. `validate` tests
-    membership in the declared domain, so `ism_shuffles=4` arriving as
-    the string "4" is not in `(1, 2, 4, ...)`, and a legal override
-    would be rejected with a domain error pointing at the value rather
-    than at the parsing.
+    Exactly, not leniently: `validate` tests membership in the declared
+    domain, and `ism_shuffles` given as the string "4" is not in
+    `(1, 2, 4, ...)`.
     """
     p = PARAMS[key]
     if p.kind == "dict":
-        return json.loads(val) if val else {}
+        if not val:
+            return {}
+        try:
+            return json.loads(val)
+        except ValueError:
+            pass
+        # The YAML flow form the configs write, {key: value}.
+        try:
+            import yaml
+        except ImportError:
+            raise ConfigError(f"--set {key}: {val!r} is not JSON, and PyYAML "
+                              "is needed to read it as YAML") from None
+        try:
+            return yaml.safe_load(val)
+        except yaml.YAMLError:
+            raise ConfigError(f"--set {key}: {val!r} is neither JSON nor "
+                              "YAML") from None
     if p.kind == "set":
+        if val in ("null", "none", "None"):
+            return None
         return tuple(x for x in (s.strip() for s in val.split(",")) if x)
     if val == "none" and p.choices and "none" in p.choices:
         # `none` is a value of its own for `normalise` and `tta`
         return "none"
     if val in ("", "null", "none", "None"):
         return None
-    if p.kind == "int":
-        return int(val)
-    if p.kind == "float":
-        return float(val)
+    if p.kind in ("int", "float"):
+        try:
+            return int(val) if p.kind == "int" else float(val)
+        except ValueError:
+            want = "an integer" if p.kind == "int" else "a number"
+            raise ConfigError(f"--set {key}: expected {want}, got {val!r}") from None
     if p.kind == "bool":
         low = val.lower()
         if low in ("true", "1", "yes"):
@@ -1085,11 +944,8 @@ def apply_overrides(raw: Dict[str, Any],
                     settings: Sequence[str]) -> Dict[str, Any]:
     """Apply `--set KEY=VALUE` on top of a loaded config, in order.
 
-    Overrides go in BEFORE `fill_defaults`, so an override is
-    indistinguishable from having written the value into the YAML: it
-    passes through the same unknown-key rejection and the same
-    validator. There is deliberately no way to bypass validation from
-    the command line.
+    Before `fill_defaults`, so an override meets the same unknown-key
+    rejection and validator as a value written into the YAML.
     """
     out = dict(raw)
     for item in settings:
@@ -1108,13 +964,8 @@ def apply_overrides(raw: Dict[str, Any],
 
 
 def major_tss_cell_type(theta: Dict[str, Any]) -> Any:
-    """Which cell type defines the MAJOR TSS.
-
-    Not always the cell type being read out. Null follows `cell_type`,
-    so a config that leaves it unset picks the major TSS in the cell
-    type it reads out. Only the cell-type-agnostic arms set it, and they
-    set it to k562.
-    """
+    """Which cell type defines the MAJOR TSS: `tss_major_cell_type`, or
+    by default the `cell_type` read out (see the parameter's note)."""
     return theta.get("tss_major_cell_type") or theta["cell_type"]
 
 
@@ -1127,21 +978,14 @@ def refuse(cond: bool, msg: str) -> None:
 def check_readout_scheme(theta: Dict[str, Any]) -> None:
     """Refuse an incoherent assay/region pairing under `unified-t1`.
 
-    Every other check asks whether the run is REPRESENTABLE: does the
-    model own these tracks, is the width a whole number of bins. None
-    of them can catch CAGE@exons, because that combination is perfectly
-    representable -- Borzoi has CAGE tracks, exon intervals exist, and
-    the map computes. It is meaningless rather than illegal, which is a
-    claim about biology and so has to be asserted rather than derived.
-    Hence a separate rule, scoped to the sweep.
+    The other checks ask whether a run is REPRESENTABLE, and CAGE@exons
+    is: it is meaningless rather than illegal, a claim about biology
+    (READOUT_SCHEMES) that has to be asserted rather than derived.
     """
     if theta.get("_protocol") != "unified-t1":
         return
     want = READOUT_SCHEMES.get(theta["assay"])
-    # `all-tss` satisfies a `tss` pairing: it is the same biology read
-    # over more of the promoter region, not a different readout scheme.
-    # Without this the rule would reject cage@all-tss as if it were the
-    # meaningless cage@exons cell.
+    # `all-tss` satisfies a `tss` pairing (TSS_REGIONS).
     paired = (theta["region"] == want
               or (want == "tss" and theta["region"] in TSS_REGIONS))
     refuse(want is not None and not paired,
@@ -1155,24 +999,54 @@ def check_readout_scheme(theta: Dict[str, Any]) -> None:
            "deliberately want an unpaired readout.")
 
 
+def _no_track_set(meta: ModelMeta, key: Tuple[str, str]) -> str:
+    """The refusal for a readout the model declares no tracks for, naming
+    what to declare."""
+    return (f"{meta.name} has no track set for assay={key[0]!r} "
+            f"cell_type={key[1]!r}. Declared: {sorted(meta.tracks)}. Register "
+            "the set from an add-on: registry.register_track_set(score_eg."
+            f"MODEL_META[{meta.name!r}], {key!r}, tracks, strands) "
+            "(docs/extending.md#add-a-cell-type).")
+
+
 def validate(theta: Dict[str, Any]) -> List[str]:
     """Refuse illegal parameter combinations; return the warnings."""
-    meta = MODEL_META[theta["model"]]
     warnings: List[str] = []
 
     # ---- every argument is in its declared domain -----------------
     for name, p in PARAMS.items():
         v = theta[name]
-        if v is None or p.choices is None:
+        if v is None:
+            # fill_defaults turns a null into the default; a theta built
+            # in code can still carry one.
+            refuse(p.default is not None,
+                   f"{name} is null, which is not one of its values")
             continue
-        if p.kind == "set":
+        if p.kind == "int":
+            refuse(isinstance(v, bool) or not isinstance(v, numbers.Integral),
+                   f"{name}={v!r} is not an integer")
+        elif p.kind == "float":
+            refuse(isinstance(v, bool) or not isinstance(v, numbers.Real),
+                   f"{name}={v!r} is not a number")
+        elif p.kind == "bool":
+            refuse(not isinstance(v, (bool, np.bool_)),
+                   f"{name}={v!r} is not true or false")
+        elif p.kind == "set":
+            refuse(not isinstance(v, (list, tuple)), f"{name}={v!r} is not a list")
+            for member in v:
+                refuse(member not in p.members,
+                       f"{name} member {member!r} unknown; allowed: {p.members}")
             continue
-        refuse(v not in p.choices,
-               f"{name}={v!r} is not one of {p.choices}")
-    for member in theta["ism_inner_mean"]:
-        refuse(member not in PARAMS["ism_inner_mean"].members,
-               f"ism_inner_mean member {member!r} unknown; "
-               f"allowed: {PARAMS['ism_inner_mean'].members}")
+        elif p.kind == "dict":
+            # A misspelt key would otherwise be ignored and the setting
+            # silently not applied.
+            refuse(not isinstance(v, dict)
+                   or bool(p.members) and not set(v) <= set(p.members),
+                   f"{name}={v!r} is not a mapping with keys among {p.members}")
+            continue
+        if p.choices is not None:
+            refuse(v not in p.choices, f"{name}={v!r} is not one of {p.choices}")
+    meta = MODEL_META[theta["model"]]
 
     refuse(theta["method"] == "ism"
            and theta["ism_statistic"] in RELATIVE_STATISTICS
@@ -1189,10 +1063,8 @@ def validate(theta: Dict[str, Any]) -> List[str]:
            "carries Enformer head indices, which would address "
            "unrelated tracks on another trunk.")
 
-    # `all-tss` needs a TSS width for the same reason `tss` does: it is
-    # the width of the window placed at each TSS. So both TSS_REGIONS
-    # require it, and only `exons`, whose extent comes from the
-    # annotation, refuses it.
+    # Both TSS_REGIONS place a tss_width window; only `exons`, whose
+    # extent comes from the annotation, refuses one.
     refuse(theta["region"] in TSS_REGIONS and theta["tss_width"] is None,
            f"region={theta['region']} requires tss_width")
     refuse(theta["region"] not in TSS_REGIONS
@@ -1227,9 +1099,27 @@ def validate(theta: Dict[str, Any]) -> List[str]:
            "tss_major=true requires tss_major_assay")
     refuse(theta["tss_major_cell_type"] is not None and not theta["tss_major"],
            "tss_major_cell_type is only meaningful when tss_major=true")
+    # A warning, not a refusal: scripts/tss_piece_cache.py sets tss_major,
+    # whatever the anchor, to widen Borzoi's narrow forward.
+    if theta["tss_major"] and theta["anchor"] != "single-tss":
+        warnings.append(
+            "tss_major picks the window's TSS only under anchor=single-tss; "
+            f"under anchor={theta['anchor']} it changes no score")
     refuse(theta["method"] == "attention" and not meta.has_attention,
            f"method=attention is not available for {meta.name}; "
            f"{meta.name}'s attention is not readable on a genomic token grid")
+    refuse(theta["method"] == "attention"
+           and meta.attention_bp not in (None, meta.bin_size),
+           f"method=attention reads a query token as an output bin, and "
+           f"{meta.name} attends on {meta.attention_bp} bp tokens over "
+           f"{meta.bin_size} bp bins; mapping one grid onto the other is not "
+           "implemented, so attention runs only where the token is the "
+           "output bin (Enformer)")
+    refuse(theta["readout_anchor"] == "gene-tss"
+           and theta["anchor"] == "each-tss",
+           "readout_anchor=gene-tss with anchor=each-tss is not supported: "
+           "a window centred on another TSS need not predict the gene's own "
+           "TSS, and that window's readout would be empty")
     refuse(bool(theta["ism_inner_mean"]) and theta["method"] != "ism",
            "ism_inner_mean is only meaningful when method=ism")
     refuse(theta["track_abs_order"] == "before" and theta["method"] != "ism",
@@ -1237,7 +1127,6 @@ def validate(theta: Dict[str, Any]) -> List[str]:
            "The per-track readout returns a vector, which the gradient "
            "arm cannot differentiate to a scalar and the attention arm "
            "never reads; both would need their own per-track path")
-    # tta_abs_order places |.| before or after the augmentation mean.
     refuse(theta["tta_abs_order"] == "after" and theta["method"] == "ism",
            "tta_abs_order is the gradient/attention form of the "
            "question ism_inner_mean already answers on the ISM path: "
@@ -1248,24 +1137,21 @@ def validate(theta: Dict[str, Any]) -> List[str]:
            "tta_abs_order=after with tta=none is inert -- there is one "
            "augmentation to average. Set tta=rc (Linder 2025's --rc) or "
            "leave tta_abs_order at before")
-    # A warning, not a refusal: the ISM branch returns at `ism_combine`,
-    # before `merge_maps`, which is this parameter's only reader, so on
-    # that path the setting is UNREAD rather than wrong.
+    # A warning, not a refusal: on the ISM path the setting is unread,
+    # not wrong.
     if theta["replicate_abs_order"] == "after" and theta["method"] == "ism":
         warnings.append(
             "replicate_abs_order is not read on the ISM path -- it is "
             "decided in merge_maps, which ism_combine returns before "
             "reaching. To average the signed replicate maps under ISM, "
             "put 'replicate' in ism_inner_mean instead.")
-    # A warning, not a refusal: at replicates=1 the replicate mean is
-    # the identity, so `before` and `after` reduce to |M| exactly, not
-    # approximately. The setting is inert rather than wrong, and a
-    # default has to be legal everywhere it is reached.
+    # A warning, not a refusal: at replicates=1 both orders give |M|
+    # exactly, and a default has to be legal everywhere it is reached.
     if theta["replicate_abs_order"] == "after" and theta["replicates"] == 1:
         warnings.append(
             "replicate_abs_order=after is inert at replicates=1 -- "
             "there is one map to average, so it reduces to `before`. "
-            "Live only on the Borzoi arm (replicates=4).")
+            "Live only where replicates > 1.")
     refuse("shuffles" in theta["ism_inner_mean"],
            "the shuffle axis P is placed by ism_statistic, not by "
            "ism_inner_mean")
@@ -1290,44 +1176,47 @@ def validate(theta: Dict[str, Any]) -> List[str]:
            "method=ism requires normalise=none; ISM-COMBINE does not "
            "apply a global normaliser (the statistic is already "
            "cross-gene calibrated)")
-    # `avsec8` needs tta_shift_bp too: it is the k of Avsec's "<=3 bp
-    # shifts", the support of the uniform draw, so an arm's shift range
-    # stays in the config and the manifest instead of becoming a
-    # constant in the code.
+    # `avsec8` needs tta_shift_bp too, as the support of its uniform
+    # draw, so an arm's shift range stays in the config and the manifest.
     refuse((("shift" in theta["tta"]) or theta["tta"] == "avsec8")
            != (theta["tta_shift_bp"] is not None),
            "tta_shift_bp is required by, and only by, a tta that "
            "includes shift (avsec8 included -- it is the support of "
            "Avsec 2021's uniform shift draw)")
-    # 43 bp is the bin-thirds proposal, larger than Avsec's stated
-    # maximum. Averaging eight random 43 bp shifts is neither Avsec's
-    # protocol nor Karollus's deterministic six, so refuse the
-    # combination rather than let an arm claim Avsec's name for it; arms
-    # Z1/Z2 are where 43 bp belongs.
+    # Eight random 43 bp shifts are neither Avsec's protocol nor
+    # Karollus's deterministic six, so avsec8 refuses them.
     refuse(theta["tta"] == "avsec8" and theta["tta_shift_bp"] not in (1, 2, 3),
            "tta=avsec8 reproduces Avsec 2021's stated test-time "
            "augmentation, which is '<=3 bp shifts'. For the 43 bp "
            "bin-thirds proposal use tta=shift or rc+shift (arms Z1/Z2)")
     key = (theta["assay"], theta["cell_type"])
-    refuse(key not in meta.tracks,
-           f"{meta.name} has no track set for "
-           f"assay={key[0]}, cell_type={key[1]}")
+    refuse(key not in meta.tracks, _no_track_set(meta, key))
+    if theta["tss_major"]:
+        major = (theta["tss_major_assay"], major_tss_cell_type(theta))
+        refuse(major not in meta.tracks,
+               "tss_major: " + _no_track_set(meta, major))
     refuse(theta["inverse_transform"] and not meta.scalar_is_squashed,
            f"inverse_transform=true but {meta.name} does not predict "
            "in a squashed space")
+    # Without constants `resolve` falls back to the identity, which is
+    # the un-squash only for a model whose transform is none.
+    refuse(theta["inverse_transform"] and meta.transform_generation != "none"
+           and key not in meta.transform_constants,
+           f"inverse_transform=true but {meta.name} declares no transform "
+           f"constants for assay={key[0]!r} cell_type={key[1]!r}; register "
+           "the set with transform=(scale, exponent, clip_soft)")
 
+    # Borzoi's and Cerberus's code (calico); Enformer's transform is none.
     if (theta["log_scalar"] and not theta["inverse_transform"]
-            and meta.scalar_is_squashed):
+            and meta.scalar_is_squashed
+            and meta.transform_generation != "none"):
         warnings.append(
             "log_scalar=true with inverse_transform=false is "
             "unreachable in calico (seqnn.py:726 applies the log only "
             "on the un-transformed branch)")
-    # Linder 2025 is exempt from this warning: its own gradient
-    # invocations pass `--rc`, and its saturation-gradient script loops
-    # over both orientations on the GRADIENT path, accumulating them
-    # into one map. Avsec 2021's gradient arms are undocumented on the
-    # point, so the warning stands for them and is withdrawn only where
-    # a paper's own invocation settles it.
+    # Linder 2025 is exempt: its gradient invocations pass `--rc`, and its
+    # saturation-gradient script accumulates both orientations into one
+    # map. No paper settles the point for the other gradient arms.
     if (theta["method"] == "gradient" and theta["tta"] != "none"
             and theta.get("_protocol") != "linder2025"):
         warnings.append(
@@ -1350,36 +1239,21 @@ def validate(theta: Dict[str, Any]) -> List[str]:
 def resolve(theta: Dict[str, Any],
             meta: Optional[ModelMeta] = None) -> Resolved:
     """Derive everything that comes from metadata, not from user choice.
-
-    `meta` defaults to the real model's metadata; a backend passes its
-    own so that a reduced-geometry stand-in resolves to its own track
-    indices and bin size.
-    """
+    `meta` defaults to the real model's; a reduced-geometry stand-in
+    backend passes its own."""
     meta = meta if meta is not None else MODEL_META[theta["model"]]
     key = (theta["assay"], theta["cell_type"])
     if key not in meta.tracks:
-        # A bare KeyError(('cage', 'k562')) three frames deep does not
-        # say what to do about it. The path is reachable: a model
-        # declares only the track sets someone has checked, so adding
-        # an arm means stating its block rather than inheriting indices
-        # that could resolve to the wrong strand.
-        raise ConfigError(
-            f"{meta.name} has no track set for assay={theta['assay']!r} "
-            f"cell_type={theta['cell_type']!r}. Declared: "
-            f"{sorted(meta.tracks)}. Add the entry to "
-            f"{meta.name.upper()}_META.tracks (and its strands to "
-            "track_strand, or to track_strand_by_set when the backend "
-            "numbers each set positionally) before running this "
-            "configuration.")
+        # Reachable: a model declares only the track sets someone has
+        # checked, so say what to declare rather than raise a bare KeyError.
+        raise ConfigError(_no_track_set(meta, key))
     scale, exponent, clip_soft = meta.transform_constants.get(
         key, (1.0, 1.0, None))
     if theta["strand_mask"] == "auto":
         strand_on = meta.has_strand_column
     else:
         strand_on = theta["strand_mask"] == "on"
-    # The per-set map wins over the flat one, and only for the set it
-    # names, so Enformer and Borzoi, which declare no per-set map, are
-    # unaffected.
+    # The per-set map wins over the flat one, for its own set only.
     by_set = meta.track_strand_by_set.get(key, {})
     tracks = meta.tracks[key]
     strands = tuple(by_set.get(t, meta.track_strand.get(t)) for t in tracks)
@@ -1416,23 +1290,17 @@ class Gene:
     provided_tss: int
     gencode_tss: Tuple[int, ...]
     exons: Tuple[Tuple[int, int], ...]        # half-open [begin, end)
-    # A precomputed MAJOR-TSS, filled by --anchors. It depends only on
-    # (model, gencode, tss_major_assay, cell_type), so it is computed
-    # once and cached rather than recomputed for every pair.
-    #
-    # It stays separate from `provided_tss`, which must keep meaning
-    # "the TSS the screen shipped": provided_tss is also the distance
-    # reference for `distance_to_tss` and for pair_filters, so
-    # overwriting it would silently redefine the distance bins the pair
-    # tables were built against.
+    # A precomputed MAJOR-TSS, filled by --anchors; it depends only on
+    # (model, gencode, tss_major_assay, cell_type), so it is computed once.
+    # Kept apart from `provided_tss`, the TSS the screen shipped, which is
+    # also the distance reference for `distance_to_tss` and pair_filters:
+    # overwriting it would redefine the distance bins.
     anchor_tss: Optional[int] = None
-    # Which GENCODE release `gencode_tss` and `exons` came from.
-    # Building the pair table refuses a mismatch against the configured
-    # release: v32 and v41 disagree on the 5' TSS of 7.2% of shared
-    # genes, and an annotation swap is invisible in every downstream
-    # number. `None` means "this gene makes no claim", which is what
-    # synthetic test fixtures are; the guard fires only on genes that
-    # came from a loader, and every loader sets it.
+    # Which GENCODE release `gencode_tss` and `exons` came from. Building
+    # the pair table refuses a mismatch with the configured release: v32
+    # and v41 disagree on the 5' TSS of 7.2% of shared genes, and a swap is
+    # invisible downstream. `None` (synthetic genes) makes no claim; every
+    # loader sets it.
     gencode: Optional[str] = None
 
 
@@ -1456,11 +1324,8 @@ def window_at(centre: int, length: int) -> Window:
 
 
 def exon_centroid(gene: Gene) -> int:
-    """The mean of every exonic base position, introns excluded.
-
-    This reproduces the Borzoi reference gene midpoint: accumulate
-    `range(begin, end)` for every exon, take the mean, truncate.
-    """
+    """The mean of every exonic base position, introns excluded,
+    truncated: the Borzoi reference gene midpoint."""
     twice_total = 0          # 2 * sum of exonic positions, so this stays exact
     count = 0
     for begin, end in gene.exons:
@@ -1478,22 +1343,17 @@ def exon_centroid(gene: Gene) -> int:
 # 4b. Eulerian dinucleotide shuffle
 #
 # The Altschul-Erickson algorithm, as implemented in kundajelab/deeplift
-# (deeplift/dinuc_shuffle.py, commit 0201a21). It is reproduced rather
-# than reimplemented because a hand-rolled Eulerian shuffle that omits
-# the last-edge arborescence still runs and still looks plausible, but
-# does not sample a valid Eulerian path, so the null would be wrong in
-# a way nothing downstream would catch.
-#
-# An all-zero one-hot column round-trips as token D, so an ambiguous
-# base stays ambiguous rather than being silently called.
+# (deeplift/dinuc_shuffle.py, commit 0201a21). Reproduced rather than
+# reimplemented: a hand-rolled Eulerian shuffle that omits the last-edge
+# arborescence still runs and looks plausible but does not sample a
+# valid Eulerian path, an error nothing downstream would catch. An
+# all-zero one-hot position round-trips as token D, so an ambiguous base
+# stays ambiguous.
 # ============================================================================
 
 def one_hot_to_tokens(one_hot):
-    """Turn an L x D one-hot array into L integers in [0, D].
-
-    The token D marks a column that is all 0. The encoding is assumed
-    well formed: at most one 1 per column, 0s elsewhere.
-    """
+    """Turn an L x D one-hot array into L integers in [0, D], the token D
+    marking an all-zero position. Assumes at most one 1 per position."""
     tokens = np.tile(one_hot.shape[1], one_hot.shape[0])  # Vector of all D
     seq_inds, dim_inds = np.where(one_hot)
     tokens[seq_inds] = dim_inds
@@ -1501,10 +1361,8 @@ def one_hot_to_tokens(one_hot):
 
 
 def tokens_to_one_hot(tokens, one_hot_dim):
-    """Turn L integers in [0, D] back into an L x D one-hot array.
-
-    `one_hot_dim` is D; the token D decodes to a column of 0s.
-    """
+    """Turn L integers in [0, D] back into an L x D one-hot array
+    (D = `one_hot_dim`); the token D decodes to all 0s."""
     identity = np.identity(one_hot_dim + 1)[:, :-1]  # Last row is all 0s
     return identity[tokens]
 
@@ -1573,11 +1431,10 @@ def dinuc_shuffle(seq, num_shufs=None, rng=None):
 # ============================================================================
 
 class Backend:
-    """What the algorithm needs from a model: methods and geometry.
+    """What the algorithm needs from a model: methods and geometry (`meta`).
 
-    ONLY `forward` IS MANDATORY. The rest are independently optional,
-    and which ones a backend implements decides which `method` values
-    it can serve:
+    Only `forward` is mandatory. Each other method is optional and decides
+    which `method` values the backend can serve:
 
         forward           -> ism, and any config with tss_major (the
                              major TSS is an argmax over predicted CAGE,
@@ -1585,32 +1442,21 @@ class Backend:
         scalar_gradient   -> gradient
         attention         -> attention
 
-    A new model can therefore be brought up in one step -- implement
-    `forward`, run the ISM arms -- and grow from there. `check_backend`
-    enforces this BEFORE the run starts: asking for `gradient` from a
-    forward-only backend is a ConfigError naming the missing method and
-    listing what the backend can do, not a NotImplementedError thrown
-    after the weights are on the GPU and the pair table is loaded.
-
-    Leave these bodies as `NotImplementedError`. `backend_capabilities`
-    detects an implementation by identity against this class, so a
-    subclass that does not override a method must inherit it unchanged
-    rather than override it with its own raise. A backend that DOES
-    override a method only to raise -- `UnavailableBackend` does, to
-    keep a better message -- must say so by setting `IMPLEMENTS`, or
-    identity-detection will call it fully capable and the failure will
-    land mid-run, which is what this machinery exists to prevent.
+    So a new model runs ISM as soon as `forward` works. `check_backend`
+    refuses a method the backend lacks before the run starts, detecting an
+    implementation by identity against this class: inherit the stubs below
+    unchanged rather than override them with a raise. A backend that does
+    override one only to raise (`UnavailableBackend`) must declare
+    `IMPLEMENTS`, or it is reported fully capable and fails mid-run.
     """
 
     meta: ModelMeta
 
-    #: Authoritative capability declaration, for a subclass that cannot
-    #: be read by identity. `None` means detect by identity, the usual
-    #: case.
+    #: Capabilities declared by a subclass that identity cannot read; None
+    #: means detect by identity.
     IMPLEMENTS: Optional[FrozenSet[str]] = None
 
-    #: Optional one-liner shown when `check_backend` refuses this
-    #: backend.
+    #: One line shown when `check_backend` refuses this backend.
     capability_note: str = ""
 
     #: The gene readout of the LAST `scalar_gradient` call: `_last_u` as
@@ -1629,12 +1475,12 @@ class Backend:
             scalar_fn: Callable[[np.ndarray], float]) -> np.ndarray:
         """d scalar_fn(forward(x))/dx, shape (L, 4). One backward pass.
 
-        OPTIONAL: omit it and `method = gradient` is refused, while
-        everything else still runs. `scalar_fn` is numpy, so the
-        contract is a vector-Jacobian product: form dU/dy on the entries
-        it advertises (`scalar_fn.bins`, `scalar_fn.tracks`) and let the
-        framework supply dy/dx. backend_enformer.py is the reference
-        implementation; torch, TF and JAX all expose the primitive.
+        Optional: without it `method = gradient` is refused. `scalar_fn` is
+        numpy, so form dU/dy on the entries it advertises (`scalar_fn.bins`,
+        `scalar_fn.tracks`) and let autodiff supply the vector-Jacobian
+        product: tests/test_example_backend.py is the worked example, and
+        backend_alphagenome.py a full one (a torch copy of the scalar,
+        checked against `scalar_fn` on every call).
         """
         raise NotImplementedError
 
@@ -1642,24 +1488,15 @@ class Backend:
                   how: str) -> np.ndarray:
         """(n_tokens, n_tokens) attention, already reduced per `how`.
 
-        OPTIONAL: omit it and `method = attention` is refused. Whether
-        this method exists is a claim about the CODE, separate from
-        `ModelMeta.has_attention`, which is a claim about the MODEL.
-
-        All three trunks attend on a 128 bp token grid -- Enformer 1,536
-        tokens, Borzoi 4,096, AlphaGenome 8,192 -- and all three
-        materialise the softmax explicitly, so an attention map is
-        readable from each. An output bin maps to a token by integer
-        division: `//1` for Enformer (crop offset only), `//4` for
-        Borzoi, `//128` for AlphaGenome.
-
-        The caveat that belongs on the score: Enformer has no skip
-        connections around its transformer, so everything its output
-        depends on passed through attention. Borzoi and AlphaGenome are
-        U-Nets whose encoder skips re-join the decoder having never been
-        attended over, so for them an attention map is a PARTIAL account
-        of enhancer-to-gene information flow. That is an interpretation
-        caveat, not an impossibility.
+        Optional: without it `method = attention` is refused. Implementing
+        it is a claim about the code, `ModelMeta.has_attention` one about the
+        model. `attention_map` takes a token as an output bin plus the crop,
+        true only where the token is the bin (Enformer); `validate` refuses
+        attention where `ModelMeta.attention_bp` declares other tokens.
+        Borzoi's adapter keeps its capture, unexposed, until a token-to-bin
+        mapping exists. Borzoi and AlphaGenome are U-Nets whose encoder skips
+        re-join the decoder unattended, so for them an attention map would be
+        a partial account of enhancer-to-gene information flow.
         """
         raise NotImplementedError
 
@@ -1674,17 +1511,18 @@ METHOD_REQUIRES = {"gradient": "scalar_gradient",
 def backend_capabilities(backend: Backend) -> Dict[str, bool]:
     """Which of Backend's methods this backend actually implements.
 
-    Detected by identity against the base class rather than by calling
-    anything: probing by invocation would need a real input, a device
-    and possibly a forward pass, which is exactly the expensive setup
-    this check exists to run before.
+    By identity against the base class, not by calling anything: a call
+    would need an input, a device and maybe a forward pass, the setup this
+    check exists to run before.
     """
     cls = type(backend)
     names = ("forward", "scalar_gradient", "attention")
     declared = getattr(cls, "IMPLEMENTS", None)
     if declared is not None:
         return {n: n in declared for n in names}
-    return {n: getattr(cls, n, None) is not getattr(Backend, n) for n in names}
+    # A class that does not subclass Backend may lack a method outright.
+    return {n: callable(getattr(cls, n, None))
+            and getattr(cls, n) is not getattr(Backend, n) for n in names}
 
 
 def check_backend(theta: Dict[str, Any], backend: Backend) -> None:
@@ -1695,9 +1533,10 @@ def check_backend(theta: Dict[str, Any], backend: Backend) -> None:
                  if caps[req]) or ["nothing"]
     name = type(backend).__name__
 
+    # A backend that does not subclass Backend may not define a note.
+    note = getattr(backend, "capability_note", "")
+    note = f"\n  {note}" if note else ""
     if not caps["forward"]:
-        missing = backend.capability_note
-        note = f"\n  {missing}" if missing else ""
         raise ConfigError(
             f"{name} does not implement `forward`, which is mandatory.{note}")
 
@@ -1709,38 +1548,35 @@ def check_backend(theta: Dict[str, Any], backend: Backend) -> None:
             f"  {name} implements: {', '.join(have)}\n"
             f"  so it can serve method= {', '.join(can)}\n"
             f"  Implement {need}() on {name}, or run one of those "
-            "methods instead.")
+            f"methods instead.{note}")
 
 
 class SyntheticBackend(Backend):
     """A deterministic stand-in with an exact Jacobian, for testing.
 
-    forward is linear in the one-hot input:
+    `forward` is linear in the one-hot input, through a receptive field S:
 
-        y[b,t] = sum_{i in bin b} sum_k x[i,k] * K[k,t] * w[i]
+        y[b,t] = sum_c S[b,c] sum_{i in bin c} sum_k x[i,k] K[k,t] w[i] + 0.05
 
-    so dy[b,t]/dx[i,k] = K[k,t] * w[i] exactly. The gradient of the
-    SCALAR is then obtained by differentiating the gene scalar
-    numerically over the (readout bins x selected tracks) subtensor it
-    actually reads, and chaining. The gene scalar is therefore exercised
-    verbatim rather than reimplemented, which is the point of the test.
-
-    A real backend replaces scalar_gradient with a single autograd call.
+    `scalar_gradient` differentiates the gene scalar numerically over the
+    entries it reads and chains through that Jacobian, so the scalar is
+    exercised verbatim rather than reimplemented.
     """
 
     def __init__(self, meta: ModelMeta, n_replicates: int = 1,
                  n_tracks: int = 32, seed: int = 0):
-        # A 1 bp bin size (AlphaGenome) would make S an (L x L) matrix.
-        # The stand-in only has to exercise control flow, so this
-        # geometry is coarsened rather than mirrored faithfully.
+        # Bins of at least 32 bp: a 1 bp bin (AlphaGenome) would make S
+        # (L x L), and the stand-in only has to exercise control flow.
         bs = max(meta.bin_size, 32)
-        # The stand-in is deliberately UNCROPPED (output bins == input
-        # bins): a faithful crop perturbs the receptive-field decay
-        # check, which exists only to confirm the stand-in has a
-        # receptive field at all. The input-grid/output-grid invariant
-        # this geometry cannot exercise is asserted directly against the
-        # three real ModelMetas in the self-test instead, and it is the
-        # invariant that catches a readout placed on the wrong grid.
+        # Deliberately uncropped (output bins == input bins): a crop would
+        # perturb the receptive-field decay check. The grid offset this
+        # cannot exercise is checked on the real ModelMetas in the self-test.
+        #
+        # Track indices fold modulo n_tracks, and a folded column keeps the
+        # strand of the last track mapped onto it. A stranded set whose '+'
+        # and '-' tracks collide (Borzoi RNA-seq, the stranded cell_type=all
+        # sets) loses its strand balance, so its frame probe fails on the
+        # stand-in although the real geometry passes.
         self.meta = ModelMeta(
             name=meta.name, seq_len=SYNTH_SEQ_LEN, bin_size=bs,
             n_bins=SYNTH_SEQ_LEN // bs, has_attention=meta.has_attention,
@@ -1767,13 +1603,10 @@ class SyntheticBackend(Backend):
     def S(self) -> np.ndarray:
         """Receptive field in bin space, shape (n_bins, n_bins).
 
-        Entry (i, j) is how much output bin i draws on bin j, decaying
-        with genomic distance. Without a receptive field the model would
-        be strictly local, the gradient at a distal enhancer would be
-        exactly zero, and the distal half of every test vacuous.
-        Applying the decay across bins rather than across base pairs is
-        far cheaper for the same qualitative property, which matters
-        because the ISM tests run very many forward passes.
+        Entry (i, j) is how much output bin i draws on bin j, decaying with
+        distance. Without it a distal enhancer's gradient would be exactly
+        zero and every distal test vacuous; decaying over bins rather than
+        base pairs keeps the many ISM forward passes cheap.
         """
         if self._S is None:
             nb, bs = self.meta.n_bins, self.meta.bin_size
@@ -1784,11 +1617,9 @@ class SyntheticBackend(Backend):
     def _params(self, r: int) -> Tuple[np.ndarray, np.ndarray]:
         """Draw one replicate's parameters.
 
-        Each replicate is an independently drawn model, as real
-        replicates are. That matters: it lets the sign of an ISM effect
-        disagree between replicates, the only situation in which an
-        ism_inner_mean containing `replicate` differs from one that does
-        not.
+        Independent per replicate, as real replicates are, so an ISM effect's
+        sign can disagree between them: the only case in which an
+        ism_inner_mean containing `replicate` differs from one without it.
         """
         if r not in self._cache:
             rng = np.random.RandomState(1000 * self.seed + r)
@@ -1808,11 +1639,8 @@ class SyntheticBackend(Backend):
         K, w = self._params(r)
         contrib = (x * w[:, None]) @ K                            # (L, T)
         nb, bs = self.meta.n_bins, self.meta.bin_size
-        # The predicted bins cover the CENTRE of the input, not its
-        # start. Taking contrib[:nb*bs] would put output bin 0 at input
-        # bp 0, confusing the input grid with the output grid and making
-        # this stand-in disagree with the geometry every real backend
-        # has.
+        # The predicted bins cover the centre of the input, not its start,
+        # as on every real backend: the output grid is not the input grid.
         lo = self.meta.crop_bins * bs             # 0 for the stand-in
         per_bin = (contrib[lo: lo + nb * bs]
                    .reshape(nb, bs, self.n_tracks).sum(axis=1))
@@ -1828,11 +1656,8 @@ class SyntheticBackend(Backend):
     @staticmethod
     def _dscalar_dy(y: np.ndarray,
                     scalar_fn: Callable[[np.ndarray], float]) -> np.ndarray:
-        """dU/dy, the gene scalar differentiated over the predictions.
-
-        By central differences, on exactly the entries the gene scalar
-        reads: it advertises them, and every other entry has derivative
-        exactly zero.
+        """dU/dy by central differences, on only the entries the gene scalar
+        advertises it reads; every other entry's derivative is exactly zero.
         """
         bins = getattr(scalar_fn, "bins", range(y.shape[0]))
         tracks = getattr(scalar_fn, "tracks", range(y.shape[1]))
@@ -1870,11 +1695,8 @@ class SyntheticBackend(Backend):
         return grad / len(ids)
 
     def attention(self, x: np.ndarray, replicate: Any, how: str) -> np.ndarray:
-        """A distance kernel on the bin grid, rows summing to one.
-
-        The stand-in has one head and one layer, so `how` has nothing
-        to reduce over and is ignored.
-        """
+        """A distance kernel on the bin grid, rows summing to one. One head,
+        one layer: `how` has nothing to reduce over and is ignored."""
         n = self.meta.n_bins
         idx = np.arange(n)
         A = np.exp(-np.abs(idx[:, None] - idx[None, :]) / 12.0)
@@ -1882,16 +1704,11 @@ class SyntheticBackend(Backend):
 
 
 class UnavailableBackend(Backend):
-    """A model for which this repository ships no adapter.
+    """A model this repository ships no adapter for: every entry point
+    raises, naming the weights and packages an adapter would need."""
 
-    Every entry point raises, naming the weights and packages an
-    adapter would need.
-    """
-
-    # Declared rather than detected. The three methods below are all
-    # overridden, so inferring capabilities by comparing them against
-    # the base class would report this backend as fully capable and
-    # check_backend would wave it through.
+    # Declared, not detected: all three methods are overridden (to raise),
+    # so detection by identity would report this backend fully capable.
     IMPLEMENTS: FrozenSet[str] = frozenset()
 
     def __init__(self, meta: ModelMeta, what: str):
@@ -1912,16 +1729,15 @@ class UnavailableBackend(Backend):
     def attention(self, *a, **k): self._die("attention")
 
 
-#: What an adapter would need, per model, quoted back when one is
-#: missing.
+#: What a model's real run needs, quoted when a backend is missing and the
+#: repository has no requirements-<model>.txt for it (_packages_hint).
 BACKEND_REQUIREMENTS = {
-    "enformer": "the enformer-pytorch port, with attention matrices "
-                "retained per layer and head",
-    "borzoi": "borzoi-pytorch with the four replicate checkpoints; "
-              "the crop is 16 bins, not 5,120",
-    "alphagenome": "the AlphaGenome client for forward passes; input "
-                   "gradients need local weights, which the public API "
-                   "does not expose",
+    "enformer": "enformer-pytorch with EleutherAI/enformer-official-rough "
+                "at backend_enformer.REVISIONS",
+    "borzoi": "borzoi-pytorch with johahi/borzoi-replicate-0..3 at "
+              "backend_borzoi.REVISIONS",
+    "alphagenome": "alphagenome-pytorch with the converted weights "
+                   "ALPHAGENOME_PT_WEIGHTS names",
 }
 
 
@@ -1929,11 +1745,9 @@ def _borzoi_narrow_tracks(theta: Dict[str, Any], meta: ModelMeta,
                           rho: Resolved) -> List[int]:
     """Every track index a Borzoi run may be asked to read.
 
-    Borzoi's `forward` computes only the tracks it is told to and
-    leaves the rest NaN, so the readout set alone is not enough: a
-    major-TSS assay adds a further track set. Both come from the same
-    resolver the algorithm itself uses, so the
-    backend and the score cannot disagree about which tracks matter.
+    Borzoi's `forward` computes only the tracks it is told to and leaves
+    the rest NaN, so a major-TSS set joins the readout set; both come from
+    the resolver the algorithm uses, so backend and score cannot disagree.
     """
     narrow = set(rho.tracks)
     if theta["tss_major"]:
@@ -1951,9 +1765,8 @@ def make_backend(theta: Dict[str, Any], which: str, device: str = "cuda",
                                 seed=theta["seed"])
     if theta["model"] == "enformer":
         from backend_enformer import EnformerBackend
-        # Passed explicitly rather than left to the adapter's own
-        # defaults: the output geometry follows `meta`, and the gamma
-        # convention is pinned module-wide.
+        # Explicit rather than the adapter's defaults: the output geometry
+        # follows `meta`, and the gamma convention is pinned module-wide.
         return EnformerBackend(meta, device=device, target_length=meta.n_bins,
                                use_tf_gamma=FROZEN_USE_TF_GAMMA)
     if theta["model"] == "alphagenome":
@@ -1965,7 +1778,8 @@ def make_backend(theta: Dict[str, Any], which: str, device: str = "cuda",
         narrow = _borzoi_narrow_tracks(theta, meta, rho)
         return BorzoiBackend(meta, theta, rho, device=device,
                              narrow_tracks=narrow)
-    return UnavailableBackend(meta, BACKEND_REQUIREMENTS[theta["model"]])
+    return UnavailableBackend(meta, BACKEND_REQUIREMENTS.get(
+        theta["model"], "an adapter (docs/extending.md#add-a-model)"))
 
 
 # ============================================================================
@@ -1991,37 +1805,21 @@ if tuple(f.name for f in _dc_fields(Aug)) != ("shift", "rc"):
 #:
 #: Avsec 2021: "we averaged the predictions from 8 sequences randomly
 #: augmented the same way as during training (<=3 bp shifts and
-#: reverse-complementation)". That training augmentation draws the
-#: shift and the orientation independently per sequence, so the eight
-#: are i.i.d. with replacement over a 2(2k+1) = 14-cell space rather
-#: than a subset of 8 distinct cells. At k = 3 a draw of eight repeats
-#: at least one cell 92% of the time, and the repeat carries double
-#: weight in the mean, which is what independent draws mean. The other
-#: `tta` values cannot express that: they enumerate at most 3 shifts x
-#: 2 orientations and have no RNG on the path.
-#:
-#: 8 is a constant rather than a parameter because it is the paper's
-#: constant. An arm averaging some other number is not this protocol
-#: and should say so in its own `tta` value.
+#: reverse-complementation)". Training draws shift and orientation
+#: independently per sequence, so the eight are i.i.d. with replacement
+#: over 2(2k+1) = 14 cells, a repeated cell weighing twice in the mean; the
+#: enumerating `tta` values cannot express that. A constant, not a
+#: parameter: averaging another number is another protocol.
 AVSEC8_N = 8
 
 
 def avsec8_seed(seed: int, key: str) -> int:
     """Per-sequence RNG seed for `tta = avsec8`, free of run order.
 
-    Not `hash()`, which Python salts per process, so running the arm
-    twice would draw different augmentations and no manifest could pin
-    it down. A single global stream fails more quietly: the draw for
-    gene i would depend on how many genes ran before it, so a shard
-    would average a different eight than the unsharded run and the two
-    would stop being bit-identical. It would also break the equality
-    between the whole-run driver and `score_pair`, which scores one
-    pair in isolation.
-
-    Deriving the seed from (theta.seed, key) makes the draw a pure
-    function of the gene, which keeps all three properties. `seed` is
-    already part of the cache key, so two runs differing only in it
-    stay separate.
+    A pure function of (theta.seed, key). Not `hash()`, which Python salts
+    per process, so no manifest could pin the draw; not one global stream,
+    which would make a gene's draw depend on the genes before it, so a
+    shard, the unsharded run and `score_pair` would average different eights.
     """
     h = hashlib.blake2b(f"avsec8|{seed}|{key}".encode(), digest_size=8)
     return int.from_bytes(h.digest(), "big")
@@ -2031,10 +1829,8 @@ def augmentations(theta: Dict[str, Any],
                   key: Optional[str] = None) -> Tuple[Aug, ...]:
     """The augmentations averaged for one input sequence.
 
-    `key` names that sequence: the gene id, since one gene gives one
-    input window under every gene-derived anchor. Only `tta = avsec8`
-    reads it; the other four values are deterministic enumerations,
-    identical for every sequence in the run, and leave `key` unused.
+    `key` names that sequence (the gene id); only `tta = avsec8` reads it,
+    the other values enumerating the same augmentations for every sequence.
     """
     if theta["tta"] == "avsec8":
         if key is None:
@@ -2044,23 +1840,13 @@ def augmentations(theta: Dict[str, Any],
                 "augmentations(theta, gene.gid)")
         k = theta["tta_shift_bp"]
         rng = np.random.default_rng(avsec8_seed(theta["seed"], key))
-        # One stream, shifts drawn before orientations, so the pairing
-        # is fixed by the seed alone.
-        #
-        # The three details below follow Basenji2's training layers
-        # rather than the paper's prose, since "the same data
-        # augmentation as Basenji2" is a pointer to that code:
-        #   * the shift is drawn uniformly over range(-k, k+1), seven
-        #     values at k = 3 and zero among them, not over the three
-        #     values {-k, 0, +k} that `tta = shift` enumerates;
-        #   * the reverse complement is a separate Bernoulli(1/2), so
-        #     shift and orientation are independent, as they are here;
-        #   * a shifted sequence is padded with zeros. `augment` below
-        #     rolls and then zeroes the vacated end, which is the same
-        #     array: np.roll(x, s) with y[:s] = 0 equals
-        #     concat([zeros(s), x[:-s]]) for s > 0, and likewise on the
-        #     left. So this arm stays a one-axis contrast against the
-        #     enumerated shift arms.
+        # One stream, shifts drawn before orientations, so the seed alone
+        # fixes the pairing. As in Basenji2's training layers, which the
+        # paper points to: the shift is uniform over range(-k, k+1), not
+        # `tta = shift`'s {-k, 0, +k}; the rc is an independent Bernoulli(1/2);
+        # a shifted sequence is zero-padded, the very array `augment` makes
+        # by rolling and zeroing the vacated end. So this arm differs from
+        # the enumerated shift arms on one axis only.
         return tuple(Aug(shift=int(sh), rc=bool(rc))
                      for sh, rc in zip(rng.integers(-k, k + 1, size=AVSEC8_N),
                                        rng.random(AVSEC8_N) < 0.5))
@@ -2078,15 +1864,20 @@ def augment(x: np.ndarray, a: Aug) -> np.ndarray:
     elif a.shift < 0:
         y[a.shift:] = 0
     if a.rc:
-        # Reversing the channel axis complements: A, C, G, T read
-        # backwards is T, G, C, A. So one flip of both axes is the
-        # whole reverse complement.
+        # Reversing the channels (A, C, G, T) complements them, so one flip
+        # of both axes is the whole reverse complement.
         y = y[::-1, ::-1].copy()
     return y
 
 
 def unaugment(m: np.ndarray, a: Aug) -> np.ndarray:
-    """Map a positional map back to unaugmented window coordinates."""
+    """Map a positional map back to unaugmented window coordinates.
+
+    The roll wraps: the |shift| bases a shifted pass zero-filled come back
+    at the opposite edge of the window, carrying the map values of that
+    padding, and a shift-TTA arm averages them into its edge positions
+    and its divisors. The published shift-TTA tables carry it.
+    """
     y = m[::-1].copy() if a.rc else m
     y = np.roll(y, -a.shift, axis=0)
     return y
@@ -2101,12 +1892,10 @@ def augment_position(i: int, a: Aug, length: int) -> int:
 def augment_interval(i: int, j: int, a: Aug, length: int) -> Tuple[int, int]:
     """Map a half-open interval [i, j) through an augmentation.
 
-    Mapping the two endpoints independently is not enough: under `rc`
-    the image of the start is the larger coordinate, so the pair comes
-    back reversed and a slice on it would be empty and silently perturb
-    nothing. Map both, then sort. Mapping `j - 1` rather than `j` keeps
-    the interval half-open; `j` itself lands one base past the image
-    and widens the span by one under `rc`.
+    Under `rc` the endpoints' images come back reversed, and a slice on
+    them would be empty and silently perturb nothing: map both, then sort.
+    Mapping `j - 1`, not `j`, keeps the interval half-open; `j` would widen
+    it by one under `rc`.
     """
     u = augment_position(i, a, length)
     v = augment_position(j - 1, a, length)
@@ -2135,34 +1924,39 @@ def pair_in_window(enh: Enhancer, windows: Sequence[Window]) -> bool:
     """Is the enhancer midpoint inside any anchor window?
 
     Reachability is a property of the pair and the model, not of the
-    scoring policy, which is why it lives in its own function. Under
-    `out_of_window=zero` an unreachable pair is written as `score=0.0`,
-    indistinguishable in the output from a genuine attribution of zero;
-    under `out_of_window=drop` the row vanishes. Neither output lets a
-    reader tell "the model cannot see this enhancer" from "the model
-    sees it and ranks it last", and across models whose receptive
-    fields differ by 5x (Enformer 196 kb, Borzoi 524 kb, AlphaGenome
-    1 Mb) that is the dominant confounder. On the Gschwind cohort the
-    reachable counts are 1,798 / 3,989 / 6,694, so a full-cohort auPRC
-    partly measures receptive field rather than ranking skill.
+    scoring policy. `out_of_window=zero` writes an unreachable pair as 0.0
+    and `drop` removes it, so neither tells "cannot see this enhancer" from
+    "sees it and ranks it last", the dominant confounder across receptive
+    fields that differ by 5x (Enformer 196 kb, Borzoi 524 kb, AlphaGenome
+    1 Mb). So every row carries `in_window` whatever `out_of_window` says,
+    and one run gives common-support, reachable-support and full-cohort
+    auPRC and coverage. For one window per pair `drop` is the filter
+    `in_window == True`; under `anchor=each-tss` a pair reached from only
+    some windows is in_window, scores the mean with 0 for the other windows
+    under `zero`, and is dropped whole under `drop`.
 
-    Every row therefore carries `in_window` from this test, whatever
-    `out_of_window` says, so one run supports all four quantities:
-      * common-support auPRC, over pairs every model compared reaches
-      * reachable-support auPRC, each model judged where it can see
-      * full-cohort auPRC, unreachable scored 0, receptive field in
-      * coverage, the fraction of positives and negatives reachable
-    It also makes `out_of_window` a post-hoc filter rather than a
-    run-time axis, since `drop` is `in_window == True`.
-
-    The test is `0 <= mid - start < length`, matching the gene-level
-    skip in `run_experiment`. `reduce_pair` writes the same predicate
-    against `M.shape[0]` rather than `w.length`; the two agree for
-    gradient and ISM maps, which hold one entry per base, and
-    `--self-test` asserts rather than assumes it by checking that the
-    rows surviving `out_of_window=drop` are exactly the reachable ones.
+    The test, `0 <= mid - start < length`, is `run_experiment`'s gene-level
+    skip; `reduce_pair` applies it to `M.shape[0]`, equal to `w.length` for
+    gradient and ISM maps (one entry per base), and `--self-test` checks
+    that the rows surviving `drop` are exactly the reachable ones.
     """
     return any(0 <= enh.mid() - w.start < w.length for w in windows)
+
+
+def readout_unreachable(gene: Gene, windows: Sequence[Window],
+                        theta: Dict[str, Any], meta: ModelMeta) -> bool:
+    """Under `readout_anchor=gene-tss`, does no window predict the gene's TSS?
+
+    The readout is then empty, so the driver and `score_pair` both write
+    the pair as out of window: score 0 (or dropped) and `in_window`
+    false, although the window may reach the enhancer. The published
+    gene-tss tables carry that meaning of `in_window`. All windows must
+    miss, which is exact for one window per pair; `validate` refuses
+    gene-tss with `anchor=each-tss`.
+    """
+    return (theta.get("readout_anchor") == "gene-tss" and bool(windows)
+            and all(bin_of(gene.provided_tss, w, meta) is None
+                    for w in windows))
 
 
 # ---- A.1 choosing the window ----------------------------------------------
@@ -2179,13 +1973,11 @@ def anchor_windows(enh: Optional[Enhancer], gene: Gene, theta: Dict[str, Any],
     if mode == "each-tss":
         return tuple(window_at(t, L) for t in gene.gencode_tss)
     if mode == "gene-midpoint":
-        # No exon record means no centroid and so no window, the same
-        # answer `each-tss` gives a gene with an empty TSS set: the
-        # pairs fall through to the out-of-window policy. Raising
-        # instead would kill the run on the first screen row whose
-        # symbol GENCODE has renamed, and it is not a different
-        # scientific decision, since the reference implementation's own
-        # gene annotation cannot contain such a gene either.
+        # No exon record, no centroid, no window: the pairs fall through to
+        # the out-of-window policy, as under `each-tss` for a gene without
+        # TSSs. Raising would stop the run at the first screen row whose
+        # symbol GENCODE renamed, and gain nothing: the reference
+        # implementation's own annotation cannot hold such a gene either.
         if not gene.exons:
             return ()
         return (window_at(exon_centroid(gene), L),)
@@ -2200,23 +1992,41 @@ def anchor_windows(enh: Optional[Enhancer], gene: Gene, theta: Dict[str, Any],
     raise ConfigError(f"unknown anchor {mode!r}")
 
 
+def major_tss_unreadable(theta: Dict[str, Any],
+                         meta: ModelMeta) -> Optional[str]:
+    """Why the major-TSS search cannot read its track set, or None.
+
+    A model that numbers each track set from 0 (`track_strand_by_set`:
+    AlphaGenome, NTv3) returns only the readout set's columns, so
+    another set's tracks are not among them.
+    """
+    major = (theta["tss_major_assay"], major_tss_cell_type(theta))
+    if meta.track_strand_by_set and major != (theta["assay"],
+                                              theta["cell_type"]):
+        return (f"{meta.name} returns only the readout set's tracks, "
+                "numbered from 0, so the major-TSS search cannot read the "
+                f"{major[0]}/{major[1]} set from them; pass --anchors with "
+                "precomputed major TSSs, or set tss_major_assay and "
+                "tss_major_cell_type to the readout's own")
+    return None
+
+
 def major_tss(gene: Gene, theta: Dict[str, Any], rho: Resolved,
               backend: Backend) -> int:
     """The gene's dominant TSS: one forward pass per candidate, argmax.
 
-    Returns the precomputed anchor when `--anchors` supplied one. That
-    is the same quantity read from cache rather than recomputed; the
-    search depends only on the model, the annotation and the anchor
-    track set, so without the cache every run of every method would
-    repeat the same forward passes over the whole cohort.
+    Returns the precomputed anchor when `--anchors` supplied one: the same
+    quantity (it depends only on the model, the annotation and the anchor
+    track set) without every run repeating the cohort's forward passes.
     """
     if gene.anchor_tss is not None:
         return gene.anchor_tss
+    why = major_tss_unreadable(theta, backend.meta)
+    if why:
+        raise ConfigError(why)
     L = backend.meta.seq_len
-    # The anchor's tracks, not the readout's. For every K562 arm these
-    # are the same set; for the cell-type-agnostic arms they are not,
-    # and using the readout's 638 tracks would argmax over a different
-    # quantity than the one Avsec 2021 defines the major TSS by.
+    # The anchor's tracks, not the readout's: they differ on the
+    # cell-type-agnostic arms, and Avsec 2021 defines the major TSS by these.
     tracks = backend.meta.tracks[(theta["tss_major_assay"],
                                  major_tss_cell_type(theta))]
     best, best_t = -math.inf, None
@@ -2237,12 +2047,9 @@ def major_tss(gene: Gene, theta: Dict[str, Any], rho: Resolved,
 def stable_seed(*parts: Any) -> int:
     """A reproducible 31-bit seed from arbitrary components.
 
-    Not `hash()`: Python salts `str.__hash__` per process, so an ISM
-    run seeded that way draws different perturbations on every
-    invocation despite `seed: 0`. That bites hardest exactly where this
-    is used. Avsec 2021 sets `ism_shuffles: 1`, so a pair's score is
-    |f(ref) - f(one particular random sequence)| with no averaging to
-    damp the variance, and the run would not be reproducible at all.
+    Not `hash()`, which Python salts per process, so every invocation would
+    draw new ISM perturbations despite `seed: 0`; with Avsec 2021's
+    `ism_shuffles: 1` no average damps that, and no score would reproduce.
     """
     payload = "|".join(repr(x) for x in parts).encode()
     return int(hashlib.sha256(payload).hexdigest()[:8], 16) % (2 ** 31)
@@ -2251,21 +2058,12 @@ def stable_seed(*parts: Any) -> int:
 def bin_of(pos: int, w: Window, meta: ModelMeta) -> Optional[int]:
     """Genomic position to output-bin index, or None if unpredicted.
 
-    Two grids exist and they are not the same:
-      * the input or token grid, `seq_len // bin_size` wide (Enformer:
-        1,536), which is what attention indexes, because attention runs
-        before the crop;
-      * the output grid, `n_bins` wide (Enformer: 896), which is what
-        the predicted tracks index.
-
-    The output grid is the centre of the input grid, offset by
-    `meta.crop_bins`. Subtracting that offset is not optional: for a
-    window centred on the anchor, `off // bin_size` gives 768 while the
-    anchor's output bin is 448, so omitting it reads the signal
-    40,960 bp away. Nothing raises, because 768 is a legal index into
-    an 896-bin array, which is why this returns None rather than
-    clamping. A clamp would turn "outside the predicted region" into
-    "the last bin", and the caller could not tell the two apart.
+    The output grid (`n_bins` wide, what the tracks index) is the centre of
+    the input or token grid (`seq_len // bin_size`, what attention indexes,
+    since attention runs before the crop), offset by `meta.crop_bins`.
+    Omitting the offset raises nothing (Enformer: input bin 768 is a legal
+    index into 896 output bins) and reads a crop width away. Hence None,
+    never a clamp, which would make "unpredicted" read as the edge bin.
     """
     off = pos - w.start
     if off < 0 or off >= w.length:
@@ -2277,11 +2075,8 @@ def bin_of(pos: int, w: Window, meta: ModelMeta) -> Optional[int]:
 # ---- A.2 the gene scalar --------------------------------------------------
 
 def unsquash(y: np.ndarray, rho: Resolved) -> np.ndarray:
-    """Invert the squashing a model applies to its training targets.
-
-    Model generations differ in the form of that transform, so the
-    branch is on `transform_generation` rather than on the model name.
-    """
+    """Invert the squashing a model applies to its training targets; its
+    form follows `transform_generation`, not the model name."""
     cs, e, sc = rho.clip_soft, rho.exponent, rho.scale
     if rho.meta.transform_generation == "old":
         y = y / sc
@@ -2298,21 +2093,16 @@ def readout_bins(gene: Gene, w: Window, theta: Dict[str, Any],
                  meta: ModelMeta) -> Tuple[int, ...]:
     """The output bins the gene scalar reads."""
     if theta["region"] == "exons":
-        # Mirrors baskerville's gene `output_slice`. Its
-        # `majority_overlap` argument defaults to False, and every
-        # CRISPRi call site takes that default, so `any` is the
-        # released behaviour. `fractional` has no meaning for a bin
-        # *set*, and validation refuses it here.
+        # Mirrors baskerville's gene `output_slice`, whose `majority_overlap`
+        # defaults to False at every CRISPRi call site, so `any` is the
+        # released behaviour; validation refuses `fractional`, meaningless
+        # for a bin *set*.
         #
-        # `- meta.crop_bins` moves the exon onto the output grid.
-        # baskerville measures an exon from the first PREDICTED base
-        # rather than the first input base, and subtracting the crop is
-        # the same arithmetic. It is exact rather than approximate
-        # because `crop_bins * bin_size` is a whole number of bins:
-        # floor((lo - c*bs)/bs) == floor(lo/bs) - c. Getting it wrong
-        # is expensive and silent: Borzoi's crop is 16 bins = 512 bp,
-        # and reading the paper's 6,144-bin geometry instead puts the
-        # readout 5,120 bins = 163,840 bp away.
+        # `- meta.crop_bins` moves the exon onto the output grid, as
+        # baskerville measures from the first predicted base; exact because
+        # the crop is whole bins: floor((lo - c*bs)/bs) == floor(lo/bs) - c.
+        # A wrong crop reads elsewhere silently (Borzoi's is 16 bins here,
+        # not 5,120: BORZOI_META).
         out = set()
         bs = meta.bin_size
         for begin, end in gene.exons:
@@ -2320,7 +2110,7 @@ def readout_bins(gene: Gene, w: Window, theta: Dict[str, Any],
             hi = max(0, min(end, w.start + w.length) - w.start)
             if lo >= hi:
                 continue                          # exon outside window
-            if theta["bin_overlap"] == "majority":  # >50% overlap
+            if theta["bin_overlap"] == "majority":  # nearest edge; halves to even
                 b0, b1 = int(round(lo / bs)), int(round(hi / bs))
             else:                                  # any overlap
                 b0, b1 = int(math.floor(lo / bs)), int(math.ceil(hi / bs))
@@ -2330,12 +2120,9 @@ def readout_bins(gene: Gene, w: Window, theta: Dict[str, Any],
     k = theta["tss_width"] // meta.bin_size
 
     def bins_at(pos: int) -> Tuple[int, ...]:
-        """The k bins centred on `pos`, or () if `pos` is unpredicted.
-
-        Factored out so `tss` and `all-tss` cannot drift apart: they
-        place an identical window, differing only in how many positions
-        it is placed at.
-        """
+        """The k bins centred on `pos`, or () if `pos` is unpredicted; an
+        even k takes its extra bin downstream. Shared so that `tss` and
+        `all-tss` place the identical window."""
         i0 = bin_of(pos, w, meta)
         if i0 is None:
             return ()
@@ -2346,27 +2133,13 @@ def readout_bins(gene: Gene, w: Window, theta: Dict[str, Any],
         return tuple(b for b in range(lo, lo + k) if 0 <= b < meta.n_bins)
 
     if theta["region"] == "all-tss":
-        # The readout half of `each-tss`, without the re-anchoring.
-        # `anchor=each-tss` moves the input window to every TSS and
-        # averages the resulting scores, at 15.7x the model calls; this
-        # places one window and sums the readout over every TSS inside
-        # it, at 1x. Separating the two halves is what makes either
-        # interpretable: varying both at once measures a null
-        # (-0.0143, p = 0.33) that cannot say which half was
-        # responsible.
-        #
-        # `bin_of` returns None outside the predicted region, so "as
-        # many TSSs as fit" is enforced by construction rather than by
-        # a distance test, and the bound is the predicted extent
-        # (Enformer 114,688 bp) rather than the 1.7x larger input
-        # length (196,608 bp).
-        #
-        # The anchor's own bins are included unconditionally, because
-        # `gene.provided_tss` is the screen's column and need not
-        # appear in GENCODE's TSS set. A pure union over the annotation
-        # could therefore omit the very bins the `tss` readout uses,
-        # leaving `all-tss` not a superset of it. Adding the anchor
-        # makes the two nest: same window, same anchor, more readout.
+        # The readout half of `anchor=each-tss`, without the re-anchoring:
+        # one window (1x the model calls, not 15.7x) whose readout sums
+        # every TSS inside it, so the two halves can be varied apart.
+        # `bin_of` bounds it to the predicted extent (Enformer 114,688 bp),
+        # not the input length (196,608 bp). The anchor's own bins are always
+        # included, since the screen's TSS need not be a GENCODE TSS, so
+        # `all-tss` reads a superset of `tss` (same window, same anchor).
         out = set(bins_at(w.centre))
         for t in gene.gencode_tss:
             out.update(bins_at(t))
@@ -2380,19 +2153,14 @@ def readout_bins(gene: Gene, w: Window, theta: Dict[str, Any],
 
 
 # ---- THE FRAME GUARD ------------------------------------------------------------------------------------
-# An augmentation moves the INPUT, so every read of the model's OUTPUT on that pass -- the gene's readout
-# bins, the strand of its tracks, the attention query, the ISM lesion -- must be mapped into the same
-# frame. Four layers make it impossible to get this wrong on any of the three models:
-#   1. ONE MAPPING. `frame_for` is the only place an augmentation becomes a readout frame (strand,
-#      whole-bin offset, mirror); GENE-SCALAR and the attention query take their bins from
-#      `ReadoutFrame.map_bins`.
-#   2. NO SILENT DEFAULT. attribution_map and ism_map run each model pass inside `augmented_frame(a)`;
-#      a readout built there for any other augmentation (a forgotten `aug=` included) raises FrameError.
-#   3. AN EXACT PROBE ON THE REAL GEOMETRY. `frame_selftest` drives the production readout, gradient-map,
-#      ISM and attention code through `FrameProbeBackend`, which is exactly rc- and whole-bin-translation
-#      equivariant on the model's own geometry, before the first model call of every run.
-#   4. THE REAL MODEL AGREES WITH ITSELF. `FrameAgreementGate` compares each gene's rc readout with its
-#      forward readout as the run goes, from the passes it makes anyway.
+# An augmentation moves the INPUT, so every read of that pass's OUTPUT (readout bins, track strands, the
+# attention query, the ISM lesion) must move into the same frame. Four layers (docs/scoring.md):
+#   1. ONE MAPPING. Only `frame_for` turns an augmentation into a readout frame (strand, whole-bin offset,
+#      mirror); GENE-SCALAR and the attention query take their bins from it.
+#   2. NO SILENT DEFAULT. attribution_map and ism_map run each model pass inside `augmented_frame(a)`; a
+#      readout built there for any other augmentation (a forgotten `aug=` included) raises FrameError.
+#   3. AN EXACT PROBE ON THE REAL GEOMETRY before the first model call: `frame_selftest`.
+#   4. THE REAL MODEL AGREES WITH ITSELF across rc, from the passes the run makes: `FrameAgreementGate`.
 
 
 class FrameError(ConfigError):
@@ -2474,50 +2242,27 @@ def frame_for(gene: "Gene", aug: Optional["Aug"], meta: "ModelMeta") -> ReadoutF
     return ReadoutFrame({"+": "-", "-": "+"}.get(gene.strand, gene.strand), off, True)
 
 
-def readout_frame(gene: "Gene", aug: Optional["Aug"], meta: "ModelMeta") -> Tuple[str, bool]:
-    """(strand to read, whether the readout bins are mirrored); the bins come from `frame_for(...).map_bins`."""
-    fr = frame_for(gene, aug, meta)
-    return fr.strand, fr.mirror
-
-
 def gene_scalar_fn(gene: Gene, w: Window, theta: Dict[str, Any],
                    rho: Resolved, only_bin: Optional[int] = None,
-                   per_track: bool = False, group_only: Optional[int] = None,
+                   per_track: bool = False,
                    aug: Optional["Aug"] = None) -> Callable[[np.ndarray], Any]:
     """The gene's scalar readout, curried for differentiation.
 
-    `only_bin` restricts the readout to a single bin. It exists for
-    `bin_abs_order: before`, which needs one gradient per readout bin
-    rather than one gradient of the summed readout, and is otherwise
-    unused.
-
-    `group_only` restricts an `assay=multi` readout to a single assay
-    group, by index into MULTI_GROUPS. It exists for `--multi-channels`,
-    which needs one backward pass per assay so that every weighting
-    over the assays becomes a post-map reduction instead of a separate
-    run. The scalar is then that assay's own term of the sum
-    `assay=multi` otherwise returns, so summing the N gradients
-    reproduces the single-pass map exactly; that identity is the wiring
-    check on this path.
-
-    `per_track` skips the cross-track reduction and returns a vector
-    with one entry per resolved track instead of a float. It exists for
-    `track_abs_order: before`, which needs each track's signed
-    difference before the absolute value, and is otherwise unused. The
-    returned callable is then not differentiable to a scalar, so only
-    the ISM arm may ask for it.
-
-    `aug` is the augmentation the INPUT went through (None = the forward reference). The readout bins and
-    the strand mask are resolved in the forward frame and then moved into the augmented one by
-    `frame_for`, so `only_bin` is always given in forward-frame coordinates.
+    `only_bin` keeps one readout bin, for `bin_abs_order: before` (one
+    gradient per bin). `per_track` returns one value per resolved track
+    instead of a float, for `track_abs_order: before`; that is no scalar to
+    differentiate, so only the ISM arm asks for it. `aug` is the
+    augmentation the INPUT went through (None = the forward reference): the
+    bins and strand mask are resolved in the forward frame and moved into
+    the augmented one by `frame_for`, so `only_bin` is in forward-frame
+    coordinates.
     """
     meta = rho.meta
     frame = frame_for(gene, aug, meta)
     tracks = list(rho.tracks)
     if rho.strand_mask_on:
-        # Paired with rho.track_strands rather than re-indexed out of
-        # meta.track_strand: the tuple was resolved against this track
-        # set, so it cannot pick up another set's strand.
+        # rho.track_strands, not meta.track_strand: resolved against this
+        # track set, it cannot pick up another set's strand.
         tracks = [t for t, st in zip(tracks, rho.track_strands)
                   if st in (None, frame.strand)]
     if not tracks:
@@ -2534,15 +2279,17 @@ def gene_scalar_fn(gene: Gene, w: Window, theta: Dict[str, Any],
                 f"{gene.gid}: {bins}")
         bins = (only_bin,)
     bins = frame.map_bins(bins, meta)      # into the augmented input's frame (identity for aug=None)
+    # Only the rows lo..hi-1 are read, so they are sliced out before any arithmetic: a 1 bp model has a
+    # million rows. Each row is reduced exactly as in y[:, tracks], which numpy lays out column-major and
+    # sums along the tracks in order; a single-row slice would be summed pairwise, hence two rows at least.
+    lo = max(0, min(min(bins), meta.n_bins - 2))
+    hi = max(max(bins) + 1, lo + 2)
+    rows = [b - lo for b in bins]
 
     def per_track_readout(z: np.ndarray) -> np.ndarray:
-        """One value per resolved track, the cross-track step skipped.
-
-        The same operations as the scalar path, one axis over: bins are
-        axis 0 of z[bins], tracks are axis 1. The caller takes one
-        absolute value per track.
-        """
-        tot = _reduce_axis(np.asarray(z, dtype=np.float64)[list(bins), :],
+        """One value per resolved track: the scalar path one axis over, the
+        cross-track step skipped (the caller takes |.| per track)."""
+        tot = _reduce_axis(np.asarray(z, dtype=np.float64)[rows, :],
                            axis=0, op=FROZEN_BIN_AGG)
         if not theta["log_scalar"]:
             return tot
@@ -2552,19 +2299,10 @@ def gene_scalar_fn(gene: Gene, w: Window, theta: Dict[str, Any],
         return np.where(arg > 0.0, lg, -np.inf)
 
     def multi_assay_readout(z: np.ndarray) -> float:
-        """`assay=multi`: log each assay separately, then sum,
+        """`assay=multi`: log each assay separately, then sum, which makes
+        the readout scale-free (ENFORMER_MULTI_GROUPS says why):
 
             u = sum_a log( agg_bins( agg_tracks( E_a ) ) + pc )
-
-        which makes the readout scale-free; ENFORMER_MULTI_GROUPS says
-        why. Under `group_only` the sum stops at that one assay and its
-        term is returned RAW, deliberately not logged: the caller forms
-        the scale-free channel itself as dE_a / E_a. Returning
-        log(E_a) here would make channel a scale-free already and
-        divide channel N+a by E_a a second time, emptying out any
-        weighting of the second half. Summing the logs is the
-        combination step and has meaning only across groups; one
-        group's readout is its raw value.
         """
         groups = MULTI_GROUPS.get(
             (meta.name, theta["assay"], theta["cell_type"]), ())
@@ -2577,16 +2315,11 @@ def gene_scalar_fn(gene: Gene, w: Window, theta: Dict[str, Any],
                 "mask, or a changed declaration), so the per-assay "
                 "split would silently mis-group tracks")
         acc, off = 0.0, 0
-        for gi, (_name, gn) in enumerate(groups):
-            if group_only is not None and gi != group_only:
-                off += gn
-                continue
+        for _name, gn in groups:
             gz = z[:, off:off + gn]
             off += gn
             gper = _reduce_axis(gz, axis=1, op=theta["track_agg"])
-            gtot = reduce_over([gper[b] for b in bins], FROZEN_BIN_AGG)
-            if group_only is not None:
-                return float(gtot)
+            gtot = reduce_over([gper[b] for b in rows], FROZEN_BIN_AGG)
             garg = gtot + FROZEN_PSEUDOCOUNT + LOG_EPS
             if garg <= 0.0:
                 return -math.inf
@@ -2595,7 +2328,7 @@ def gene_scalar_fn(gene: Gene, w: Window, theta: Dict[str, Any],
         return float(acc)
 
     def scalar(y: np.ndarray) -> Any:
-        z = y[:, tracks]
+        z = y[lo:hi, tracks]
         if theta["inverse_transform"]:
             z = unsquash(z, rho)
         if per_track:
@@ -2605,7 +2338,7 @@ def gene_scalar_fn(gene: Gene, w: Window, theta: Dict[str, Any],
         if theta["assay"] == "multi":
             return multi_assay_readout(z)
         per_bin = _reduce_axis(z, axis=1, op=theta["track_agg"])
-        total = reduce_over([per_bin[b] for b in bins], FROZEN_BIN_AGG)
+        total = reduce_over([per_bin[b] for b in rows], FROZEN_BIN_AGG)
         if not theta["log_scalar"]:
             return float(total)
         arg = total + FROZEN_PSEUDOCOUNT + LOG_EPS
@@ -2614,17 +2347,14 @@ def gene_scalar_fn(gene: Gene, w: Window, theta: Dict[str, Any],
         return float(math.log(arg, 2) if meta.log_base == "2"
                      else math.log(arg))
 
-    # Advertise exactly which entries of `y` the scalar reads. A real
-    # autograd backend ignores these; the stand-in uses them to
-    # differentiate only the entries that matter.
+    # Advertise exactly which entries of `y` the scalar reads: backends form
+    # dU/dy on only these.
     scalar.bins = bins            # type: ignore[attr-defined]
     scalar.tracks = tuple(tracks)  # type: ignore[attr-defined]
-    # The transform constants belong to the track set, not to the run:
-    # ('cage', 'k562') is (1.0, 1.0, 384) while ('rnaseq', 'k562') is
-    # (0.3, 0.75, 384). A backend that mirrors this scalar has to
-    # un-squash with this readout's own constants, because one backend
-    # can differentiate two readouts while its own `rho` holds only one
-    # of them.
+    # The transform constants belong to the track set, not the run (CAGE and
+    # RNA-seq differ on K562): a backend mirroring this scalar must un-squash
+    # with these, since one backend can differentiate two readouts while its
+    # own `rho` holds one set.
     scalar.xform = (  # type: ignore[attr-defined]
         rho.scale, rho.exponent, rho.clip_soft)
     # The frame the bins and tracks were mapped into.
@@ -2643,7 +2373,7 @@ def gene_scalar_fn(gene: Gene, w: Window, theta: Dict[str, Any],
     if theta["log_scalar"] and theta["assay"] != "multi" and not per_track:
         scalar.linear = gene_scalar_fn(  # type: ignore[attr-defined]
             gene, w, dict(theta, log_scalar=False), rho, only_bin=only_bin,
-            per_track=False, group_only=group_only, aug=aug)
+            per_track=False, aug=aug)
     else:
         scalar.linear = scalar  # type: ignore[attr-defined]
     return scalar
@@ -2663,10 +2393,9 @@ def _reduce_axis(a: np.ndarray, axis: int, op: str) -> np.ndarray:
 # ---- A.3 the attribution map ---------------------------------------------
 
 # --- reference genome ------------------------------------------------------
-# Set by --fasta, and deliberately not a parameter in PARAMS: which
-# FASTA file sits on this disk is a runtime fact rather than a
-# scientific choice, so it belongs in the manifest's runtime block and
-# not in the cache key.
+# Set by --fasta, not a PARAMS setting: which FASTA sits on this disk is a
+# runtime fact (the manifest's runtime block), not a scientific choice (the
+# cache key).
 _REFERENCE: Dict[str, Any] = {"path": None, "handle": None}
 _BASE_INDEX = {"A": 0, "C": 1, "G": 2, "T": 3, "a": 0, "c": 1, "g": 2, "t": 3}
 #: The same map as a 256-entry table over byte values, for `one_hot`; -1 = not a base (N etc).
@@ -2703,11 +2432,8 @@ def _reference_handle():
 
 @lru_cache(maxsize=64)
 def _reference_seq(chrom: str, start: int, length: int) -> str:
-    """`length` bp from `start`, N-padded past either contig end.
-
-    Windows are centred on an anchor and may overhang a telomere, so
-    the clipping has to be explicit.
-    """
+    """`length` bp from `start`, N-padded past either contig end (a window
+    centred near a telomere overhangs it)."""
     fa = _reference_handle()
     if chrom not in fa:
         raise ConfigError(f"{chrom!r} is not in {_REFERENCE['path']}")
@@ -2724,16 +2450,10 @@ def _reference_seq(chrom: str, start: int, length: int) -> str:
 def one_hot(w: Window, gene: Gene, backend: Backend) -> np.ndarray:
     """Reference sequence of the window, one-hot (L, 4).
 
-    `N`, and any other non-ACGT character, stays an all-zero row, which
-    is what `gradient_map` assumes when it selects the reference
-    channel.
-
-    The stand-in backend gets deterministic pseudo-sequence, because
-    its "model" is arithmetic on a random matrix and real DNA would
-    tell it nothing. Every real backend needs a FASTA: a fallback there
-    would run the model on invented sequence and emit plausible,
-    meaningless numbers, the one failure mode that never announces
-    itself.
+    A non-ACGT base (N) is an all-zero row. Stand-in backends
+    (`SYNTHETIC_SEQUENCE`) get deterministic pseudo-sequence: their "model"
+    is arithmetic, and real DNA tells it nothing. Every real backend needs
+    the FASTA (`_reference_handle` says why).
     """
     if isinstance(backend, SyntheticBackend) or getattr(backend, "SYNTHETIC_SEQUENCE", False):
         digest = hashlib.sha256(
@@ -2758,10 +2478,8 @@ def attribution_map(w: Window, gene: Gene, r: Any, a: Aug,
                     backend: Backend) -> np.ndarray:
     """The positional attribution map for one augmentation.
 
-    Gradient and attention only. ISM is not dispatched through here
-    because it returns per-enhancer signed draws rather than a
-    positional map, so there is nothing to un-augment; callers reach
-    `ism_map` directly.
+    Gradient and attention only: ISM returns per-enhancer signed draws, not
+    a positional map to un-augment, so callers reach `ism_map` directly.
     """
     x = augment(one_hot(w, gene, backend), a)
     with augmented_frame(a):
@@ -2781,20 +2499,15 @@ def gradient_map(x: np.ndarray, gene: Gene, w: Window, r: Any,
                  backend: Backend, a: Optional[Aug] = None) -> np.ndarray:
     """The gradient of the gene scalar at the reference sequence.
 
-    `bin_abs_order` decides where the absolute value falls relative to
-    the readout-bin sum, which Avsec 2021's wording leaves open: "'CAGE
-    at TSS' always means summing the absolute gradient values from
-    three adjacent bins, as is also done in gene-focused model
-    evaluation." Read by word order that is |.| per bin and then summed
-    (`before`); read by the cross-reference it is the gradient of the
-    3-bin readout, absolutised once (`after`), since in gene-focused
-    evaluation the 3-bin sum is over predictions and there is no
-    per-bin gradient to absolutise. The two differ only where a
-    nucleotide pushes the three TSS bins in opposite directions, so the
-    gap is expected to grow with distance as the signal weakens.
-
-    `after` is the default and costs one backward pass; `before` costs
-    one per readout bin.
+    `bin_abs_order` places the absolute value relative to the readout-bin
+    sum, which Avsec 2021 leaves open: "'CAGE at TSS' always means summing
+    the absolute gradient values from three adjacent bins, as is also done
+    in gene-focused model evaluation." By word order that is |.| per bin,
+    then summed (`before`, one backward pass per readout bin); by the
+    cross-reference, where the sum is over predictions, it is the gradient
+    of the summed readout, absolutised once (`after`, the default, one
+    pass). The two differ only where a base pushes the readout bins in
+    opposite directions.
     """
     # An all-zero row (N) argmaxes to A, so ambiguous bases read the
     # A channel rather than raising.
@@ -2804,42 +2517,13 @@ def gradient_map(x: np.ndarray, gene: Gene, w: Window, r: Any,
     def at_ref(scalar: Callable[[np.ndarray], float]) -> np.ndarray:
         G = backend.scalar_gradient(x, r, scalar)
         if FREE_MEAN_SUBTRACT:
-            # Keep both terms so that `mean_subtract` stays choosable
-            # after the map exists: the variants are A (false) and
-            # A - m (true), and these two columns span both exactly.
-            # Positions stay on axis 0, since `reduce_pair` reads
-            # M.shape[0] as the map length.
+            # Both terms, so `mean_subtract` stays choosable after the map
+            # exists: they span A (false) and A - m (true) exactly. Positions
+            # stay on axis 0, the map length `reduce_pair` reads.
             return np.stack([G[idx, ref], G.mean(axis=1)], axis=1)     # (L, 2)
         if theta["mean_subtract"]:
             G = G - G.mean(axis=1, keepdims=True)
         return G[idx, ref]
-
-    if MULTI_CHANNEL:
-        # One backward pass per assay group, plus one forward for the
-        # group readout values the scale-free channels divide by.
-        # Reverse mode yields one linear functional of the Jacobian per
-        # pass, so N assays genuinely cost N passes. What they buy is
-        # the entire weighting axis, and every subset of it, for free.
-        groups = MULTI_GROUPS.get(
-            (rho.meta.name, theta["assay"], theta["cell_type"]), ())
-        if not groups:
-            raise ConfigError(
-                "--multi-channels needs a MULTI_GROUPS entry for "
-                f"({rho.meta.name}, {theta['assay']}, "
-                f"{theta['cell_type']})")
-        maps = [at_ref(gene_scalar_fn(gene, w, theta, rho, group_only=i, aug=a))
-                for i in range(len(groups))]
-        y = backend.forward(x, r)
-        vals = [float(gene_scalar_fn(gene, w, theta, rho, group_only=i, aug=a)(y))
-                for i in range(len(groups))]
-        MULTI_SCALARS[gene.gid] = tuple(vals)
-        # Guard each divisor rather than letting it produce inf: a
-        # group whose readout is near zero has no scale to divide by,
-        # and the inf would propagate into every scale-free column.
-        scales = [v if abs(v) > LOG_EPS else 1.0 for v in vals]
-        # (L, 2N): one column per group, then the scale-free copies.
-        return np.stack(maps + [m / s for m, s in zip(maps, scales)],
-                        axis=1)
 
     if theta["bin_abs_order"] == "before":
         bins = readout_bins(gene, w, theta, rho.meta)
@@ -2854,31 +2538,21 @@ def attention_map(x: np.ndarray, w: Window, r: Any, theta: Dict[str, Any],
                   a: Optional[Aug] = None) -> np.ndarray:
     """Attention from the TSS tokens, spread back over base pairs.
 
-    The query is the same set of positions the gradient path reads, not
-    a single token. Avsec 2021: "'CAGE at TSS' always means summing ...
-    from three adjacent bins ... the bin overlapping the TSS and one
-    flanking bin on each side". The "always" is load-bearing: the
-    convention is the paper's definition of "at the TSS", so it governs
-    the attention query as much as the gradient readout.
-
-    Querying one token instead is the easy mistake, and a quiet one:
-    the gradient path reaches `readout_bins` and so reads
-    `tss_width / bin_size` = 3 bins, and a single-token attention query
-    runs 0.047 high against Avsec 2021 Figure 2b at 3-12.5 kb where the
-    gradient arm reproduces it to 0.004. The three tokens are also the
-    ones the reference TensorFlow implementation averages, 767 to 769,
-    which are `readout_bins` (447, 448, 449) shifted by the crop.
-
-    `readout_bins` returns output-bin indices while attention lives on
-    the uncropped token grid, so the crop offset is added back here
-    rather than subtracted.
+    The query is the gradient path's readout bins, not one token: Avsec
+    2021's "at the TSS" (`gradient_map`) governs the attention query as much
+    as the gradient readout, and a single-token query runs high against its
+    Figure 2b. The reference TensorFlow implementation averages tokens 767
+    to 769: `readout_bins` (447, 448, 449) plus the crop, added because
+    attention lives on the uncropped token grid.
     """
     A = backend.attention(x, r, FROZEN_ATTENTION_AGGREGATION)
     meta = backend.meta
+    if A.shape[0] != meta.seq_len // meta.bin_size:
+        raise ConfigError(
+            f"{meta.name}'s attention has {A.shape[0]} tokens, not one per "
+            f"{meta.bin_size} bp bin ({meta.seq_len // meta.bin_size}); set "
+            "ModelMeta.attention_bp so that validate refuses method=attention")
     if gene is not None:
-        # The query width follows `tss_width` rather than a knob of its
-        # own, so attention and gradient cannot ask about different
-        # positions.
         bins = frame_for(gene, a, meta).map_bins(       # in x's frame
             readout_bins(gene, w, theta, meta), meta)
         q = [b + meta.crop_bins for b in bins]   # output bin -> token
@@ -2898,65 +2572,34 @@ def perturb(x: np.ndarray, p: int, q: int, mode: str,
     seg = x[p:q]
     n = q - p
     if mode == "random-probs":
-        # Uniform random values per channel, not a random base, so the
-        # result is not a valid one-hot and, like a zero block, is
-        # off-manifold: Enformer never saw such an input in training.
-        #
-        # It matches Fulco distance bin 2 best (0.582 against a 0.596
-        # target, where `random-replace` gives 0.699), but that bin
-        # holds 112 pairs with a bootstrap interval of [0.574, 0.805],
-        # so every mode is consistent with it and the apparently
-        # decisive gap is a third of the sampling interval. On Gasperini
-        # it is the worst mode tested, worst |d| 0.127 against
-        # `random-replace`'s 0.069.
+        # Uniform random values per channel, not a random base: no valid
+        # one-hot and, like a zero block, off-manifold (an input the model
+        # never saw in training). It matches one Fulco distance bin best,
+        # but within that bin's sampling interval; on Gasperini it is the
+        # worst mode tested.
         xp[p:q] = rng.rand(n, 4).astype(x.dtype)
     elif mode == "zero-replace":
-        # The window is left all-zero, with no base set: the only mode
-        # that removes sequence information without adding any.
-        #
-        # "Replaced by a random sequence" reads like an ablation but is
-        # a substitution. A uniform-random block is not neutral, at 50%
-        # GC with no CpG depletion, so the model scores it as a novel
-        # sequence and |f(mod) - f(ref)| conflates "this element is
-        # gone" with "an arbitrary new element sits here". Avsec's
-        # companion BPNet paper adopts the same convention: all zeroes
-        # for the reference input, chosen for the highest correlation
-        # with in silico mutagenesis contribution scores.
-        #
-        # It stays an alternative rather than the default because Avsec
-        # 2021 says a random sequence and not a blank, and the literal
-        # reading reproduces 4/4 Fulco and 3/4 Gasperini bars. The Fulco
-        # bin above does not separate the two: 0.699 there against 0.625
-        # here, both inside the same interval.
-        #
-        # The mode is deterministic, so `rng` goes unused and
-        # `ism_shuffles` is inert: every draw is the same blank. That
-        # removes draw variance entirely, where the random modes swing
-        # about 0.05 between seeds.
+        # All-zero, no base set: the only mode that removes sequence without
+        # adding any. A uniform-random block (50% GC, no CpG depletion) is new
+        # sequence to the model, so |f(mod) - f(ref)| mixes "this element is
+        # gone" with "a new element sits here"; BPNet's reference input is all
+        # zeros too. Not the default: Avsec 2021 says a random sequence, and
+        # that reading reproduces most of its bars. Deterministic, so `rng`
+        # and `ism_shuffles` are inert and there is no draw variance.
         xp[p:q] = 0.0
     elif mode == "random-replace":
         xp[p:q] = 0.0
         xp[np.arange(p, q), rng.randint(0, 4, size=n)] = 1.0
     elif mode == "genomic-replace":
-        # A second reading of Avsec 2021's "replaced by a random
-        # sequence": a random real genomic sequence rather than i.i.d.
-        # uniform bases. The score becomes "how much more does this gene
-        # depend on this element than on a typical piece of genome at
-        # that position".
-        #
-        # Substituting arbitrary new regulatory content ought to make
-        # this noisier per pair, but staying on-manifold dominates that
-        # term: it is the joint-best predictor measured (Fulco bin 2:
-        # 0.727, against 0.725 dinuc-shuffle, 0.699 random bases, 0.625
-        # blank, 0.582 random values).
-        #
-        # The donor comes from the same input window, excluding the
-        # perturbed span itself and the TSS neighbourhood so that the
-        # promoter is never duplicated into the enhancer slot.
+        # Avsec 2021's "replaced by a random sequence" read as real genome:
+        # how much more the gene depends on this element than on a typical
+        # piece of genome there. On-manifold, it ties for the best mode on
+        # one Fulco distance bin. The donor comes from the same window, away
+        # from the span itself and the TSS, so the promoter is never copied
+        # into the enhancer slot.
         L = x.shape[0]
-        # The guard scales with the window: a fixed 5 kb would cover a
-        # short synthetic window entirely, leaving no legal donor and
-        # silently demoting this mode to a shuffle.
+        # Scaled with the window: a fixed 5 kb could leave a short window no
+        # legal donor, silently making this mode a shuffle.
         guard = min(5000, L // 20)
         tss_lo, tss_hi = L // 2 - guard, L // 2 + guard
         for _ in range(64):
@@ -2970,27 +2613,19 @@ def perturb(x: np.ndarray, p: int, q: int, mode: str,
     elif mode == "mononuc-shuffle":
         xp[p:q] = seg[rng.permutation(n)]
     elif mode == "dinuc-shuffle":
-        # Despite the name, this does not preserve dinucleotide
-        # frequency. It is a block shuffle of adjacent 2-mers: only the
-        # even-offset dinucleotides survive, and every one straddling a
-        # block boundary is resampled. The name matches what Linder 2025
-        # ships as `--dinuc_shuffle`; that implementation scatters where
-        # this one gathers, which are inverse permutations and so
-        # distributionally the same. Use `eulerian-dinuc-shuffle` for
-        # the operation the rest of the field means by the phrase.
+        # Not dinucleotide-preserving despite the name: a block shuffle of
+        # adjacent 2-mers, so only even-offset dinucleotides survive. It is
+        # Linder 2025's `--dinuc_shuffle` (which scatters where this gathers:
+        # inverse permutations, the same distribution); the field's meaning
+        # of the phrase is `eulerian-dinuc-shuffle`.
         pairs = [seg[i:i + 2] for i in range(0, n, 2)]
         order = rng.permutation(len(pairs))
         xp[p:q] = np.concatenate([pairs[i] for i in order], axis=0)[:n]
     elif mode == "eulerian-dinuc-shuffle":
-        # The Altschul-Erickson Eulerian-path shuffle: the only mode
-        # here that preserves dinucleotide frequency exactly, and what
-        # deeplift, ChromBPNet, GRAMMAR and CREME all mean by
-        # "dinucleotide shuffle". Over 300 real 2 kb enhancer windows it
-        # reproduces the observed CpG obs/exp of 0.303 exactly, where
-        # `dinuc-shuffle` above lands at 0.650, 2.14x high, and a
-        # mononucleotide shuffle at 1.001. An ISM null is only
-        # compositionally neutral, in the sense its logic assumes, under
-        # this mode.
+        # The Altschul-Erickson shuffle (`dinuc_shuffle`), what deeplift,
+        # ChromBPNet, GRAMMAR and CREME mean by "dinucleotide shuffle": the
+        # only mode preserving dinucleotide frequency exactly (CpG depletion
+        # included), so the only compositionally neutral ISM null.
         xp[p:q] = dinuc_shuffle(seg, rng=rng).astype(x.dtype)
     else:
         raise ConfigError(f"unknown ism_mode {mode!r}")
@@ -3023,11 +2658,15 @@ def _ism_map_in_frame(gene: Gene, enhancers: Sequence[Enhancer], w: Window,
         m0 = e.mid() - w.start
         if not (0 <= m0 < w.length):
             continue
-        # A.3 5-6  Place the lesion. The midpoint gates scoreability in
-        # every mode, so the three modes score exactly the same pairs
-        # and their rankings stay comparable; only the span differs.
-        # `center` is Avsec 2021's reading.
+        # A.3 5-6  Place the lesion. The midpoint gates scoreability in every
+        # mode, so all three score the same pairs and their rankings stay
+        # comparable; only the span differs. `center` is Avsec 2021's reading.
         if mode == "center":
+            # Under rc this is one base off the exact mirror of the forward
+            # lesion (augment_interval gives [p + 1, q + 1)): the rc pass
+            # perturbs forward bases [m0 - half + 1, m0 + half + 1). The
+            # published rc ISM tables carry that offset; the frame probe
+            # checks augment_interval, not this placement.
             m = augment_position(m0, a, w.length)                   # A.3 5
             p, q = m - half, m - half + theta["ism_window"]         # A.3 6
         elif mode == "start":
@@ -3040,38 +2679,25 @@ def _ism_map_in_frame(gene: Gene, enhancers: Sequence[Enhancer], w: Window,
         else:
             raise ConfigError(f"unknown ism_window_mode {mode!r}")
         want = q - p                              # intended span, pre-clip
-        # Clip, do not discard. The enhancer midpoint is inside the
-        # window, checked above, so the pair is scoreable and only part
-        # of the span falls outside. Discarding instead sends those
-        # pairs to `out_of_window` = 0, so Fulco pairs at
-        # d = 96,980-98,302 bp, just inside Enformer's 98,304 bp
-        # half-window, score exactly 0.0 while gradient and attention
-        # score them normally. Clipping is also the likelier reading of
-        # Avsec 2021: the natural implementation replaces
-        # `seq[mid-1000 : mid+1000]`, and Python slicing truncates at
-        # the array edge rather than raising. `max(0, p)` matters
-        # independently: a negative p would wrap the slice to the far
-        # end of the sequence.
+        # Clip, do not discard: the midpoint is inside the window (checked
+        # above), so the pair is scoreable; discarding would score pairs near
+        # the window edge 0.0 where gradient and attention score them. Python
+        # slicing truncates Avsec 2021's `seq[mid-1000 : mid+1000]` the same
+        # way. `max(0, p)` matters on its own: a negative p would wrap the
+        # slice to the far end of the sequence.
         p, q = max(0, p), min(w.length, q)                          # A.3 7
-        # Guard against the intended span, not against `ism_window`:
-        # under `ism_window_mode: element` the intended span is the
-        # element's own extent, which is legitimately shorter than half
-        # a window, and guarding on `ism_window` would silently drop
-        # every short element. For `center`, where want == ism_window,
-        # this is the identical test, and a backstop: the midpoint is
-        # already known to be inside the window, so at least half the
-        # span survives the clip.
+        # Guard on the intended span, not `ism_window`: under `element` it is
+        # the element, legitimately shorter than half a window. For `center`
+        # (want == ism_window) it is the same test, and only a backstop: the
+        # midpoint is inside, so at least half the span survives the clip.
         if q - p < max(1, want // 2):
             continue
-        # A.3 7b  The RNG is keyed on the pair, so each pair sees
-        # independent noise and the draw variance averages out across
-        # the ranking. Dropping the pair from the key would compare
-        # every pair against the same block instead, making the noise
+        # A.3 7b  The RNG is keyed on the pair, so each pair's noise is
+        # independent and averages out across the ranking instead of being
         # common-mode.
         rng = np.random.RandomState(
             stable_seed(theta["seed"], gene.gid, e.eid, r, a.shift, a.rc))
-        # Shape () for the scalar readout, (T,) when
-        # track_abs_order=before keeps the tracks apart.
+        # Shape () for the scalar readout, (T,) under track_abs_order=before.
         d = np.empty((P,) + np.shape(u_wt), dtype=np.float64)
         for j in range(P):                                          # A.3 8-10
             xp = perturb(x, p, q, theta["ism_mode"], rng)
@@ -3083,12 +2709,9 @@ def _ism_map_in_frame(gene: Gene, enhancers: Sequence[Enhancer], w: Window,
 # ---- the frame guard, layers 3 and 4 ---------------------------------------
 
 class _ProbeOutput:
-    """A (n_bins, n_tracks) prediction held as columns.
-
-    The gene scalar only ever reads `y[:, tracks]`, and a dense Borzoi
-    (16,352 x 7,612) or AlphaGenome (1,048,576 x n) array would cost a
-    gigabyte to say so.
-    """
+    """A (n_bins, n_tracks) prediction held as columns: the gene scalar reads
+    only its readout rows, and a dense Borzoi or AlphaGenome array would
+    cost a gigabyte to say so."""
 
     def __init__(self, cols: Dict[int, np.ndarray], n_bins: int):
         self.cols = cols
@@ -3111,35 +2734,26 @@ class _ProbeOutput:
 class FrameProbeBackend(Backend):
     """An exactly equivariant stand-in on a model's real geometry (layer 3).
 
-    Track t of output bin b is the sum, over the input bases the bin
-    covers, of a per-base weight:
+    Track t of output bin b sums a per-base weight over the bases it covers:
 
         y[b, t] = sum_{i in bin b} H[strand(t)] . x_i
 
-    with H['+'] = (1, 2, 3, 5) over (A, C, G, T), H['-'] = H['+'] composed
-    with the complement = (5, 3, 2, 1), and an unstranded track
-    complement-symmetric, (1, 5, 5, 1). H['+'] + H['-'] = (6, 5, 5, 6)
-    depends on the base, so a readout that averages a '+' and a '-' track
-    (strand_mask off) still sees the sequence. So, exactly and on integers:
+    with H['+'] = (1, 2, 3, 5) over (A, C, G, T), H['-'] its complement
+    (5, 3, 2, 1) and an unstranded track complement-symmetric (1, 5, 5, 1);
+    H['+'] + H['-'] depends on the base, so a strand-averaging readout still
+    sees the sequence. As every crop is symmetric and whole bins, exactly:
 
         reverse complement:    y_rc[n_bins - 1 - b, t] = y[b, partner(t)]
         whole-bin shift by k:  y_k[b + k, t]           = y[b, t]
 
-    ('+' <-> '-', unstranded <-> unstranded; the shift holds away from
-    the zero-filled edge), because every model's crop is symmetric and a
-    whole number of bins. A correct readout frame therefore gives an
-    augmented pass the SAME gene scalar, the SAME un-augmented gradient
-    map, the SAME ISM wild type and the SAME attention row as the forward
-    pass. A wrong frame does not: a mirrored bin reads other bases, an
-    un-swapped strand reads H['-'] where H['+'] belongs, and a one-bin
-    offset reads a neighbouring bin.
-
-    Only the weights are invented. The geometry (seq_len, bin_size,
-    n_bins, crop, track indices and the strand of every resolved track)
-    is the model's own, so this tests the frame arithmetic each real
-    model runs. dU/dy is formed in closed form for the linear-then-log
-    readouts every config uses and gated against the gene scalar itself
-    by central differences; anything else is differenced entry by entry.
+    (partner swaps '+' and '-'; the shift holds away from the zero-filled
+    edge). A correct frame gives an augmented pass the forward pass's gene
+    scalar, un-augmented gradient map, ISM wild type and attention row; a
+    wrong mirror reads other bases, an unswapped strand the other weights,
+    an offset a neighbouring bin. Only the weights are invented: the
+    geometry, track indices and strands are the model's own. dU/dy is
+    closed-form for linear-then-log readouts, gated by central differences;
+    anything else is differenced entry by entry.
     """
     SYNTHETIC_SEQUENCE = True    # one_hot() gives it pseudo-sequence, no FASTA
     H = {"+": np.array([1.0, 2.0, 3.0, 5.0]),
@@ -3259,12 +2873,10 @@ FRAME_REPORT: Dict[str, Any] = {}
 
 def _probe_genes(meta: ModelMeta, bs: int,
                  attempt: int = 0) -> Tuple[Window, List[Gene]]:
-    """Two genes, one per strand, in one window.
-
-    Their readouts are NOT symmetric about the window centre, so a
-    mirrored or offset read lands on other bases and the probe cannot be
-    blind. `attempt` moves the window by whole bins: the same geometry on
-    another pseudo-sequence (`frame_selftest` searches for one with teeth).
+    """Two genes, one per strand, in one window, with readouts NOT symmetric
+    about the centre, so a mirrored or offset read lands on other bases.
+    `attempt` moves the window by whole bins: the same geometry on another
+    pseudo-sequence (`frame_selftest` searches for one with teeth).
     """
     c = 50_000_000 + 7 * bs + 3 + attempt * 1000 * bs
     w = window_at(c, meta.seq_len)
@@ -3290,19 +2902,17 @@ def _probe_genes(meta: ModelMeta, bs: int,
 def frame_selftest(meta: ModelMeta, theta: Dict[str, Any]) -> Dict[str, Any]:
     """Layer 3: certify this geometry and readout before any model call.
 
-    Drives the production gene scalar, the gradient map (through
-    `attribution_map`, so `augment` and `unaugment` too), the ISM lesion
-    mapping and, where cheap, the attention map through
-    `FrameProbeBackend`, for a '+' and a '-' gene, under reverse
-    complement, whole-bin shifts both ways, their compositions and every
-    whole-bin augmentation the run itself uses. Each augmented pass must
-    reproduce the forward pass. The probe must also be able to FAIL:
-    reading the forward frame on the rc pass has to change the readout,
-    or the probe is blind for this geometry and says so. Raises
-    FrameError; returns the report the manifest records.
+    Drives the production gene scalar, gradient map (through
+    `attribution_map`, so `augment` and `unaugment` too), ISM lesion mapping
+    and, where cheap, attention map through `FrameProbeBackend`, for a '+'
+    and a '-' gene, under rc, whole-bin shifts both ways, their compositions
+    and the run's own whole-bin augmentations: each augmented pass must
+    reproduce the forward pass. The probe must also be able to fail: the
+    forward frame read on the rc pass must change the readout, or it says
+    it is blind. Raises FrameError; returns the report the manifest records.
     """
     key = (meta.name, meta.seq_len, meta.bin_size, meta.n_bins,
-           FREE_MEAN_SUBTRACT, MULTI_CHANNEL,
+           FREE_MEAN_SUBTRACT,
            tuple(sorted((k, repr(v)) for k, v in theta.items()
                         if not str(k).startswith("_"))))
     if key in _FRAME_SELFTEST_DONE:
@@ -3340,12 +2950,10 @@ def frame_selftest(meta: ModelMeta, theta: Dict[str, Any]) -> Dict[str, Any]:
         return not close(f(probe.forward(augment(x, Aug(0, True)), 1)),
                          f(probe.forward(x, 1)))
 
-    # A readout that averages both strands at the window centre (strand_mask
-    # off) sees only part of each base under the probe's weights, and its rc
-    # mirror differs from it by a bin or two at each edge: on some
-    # pseudo-sequences those edges agree by chance and the probe has no
-    # teeth (1 bp bins). Then move the window by whole bins; window 0 is the
-    # default.
+    # A readout averaging both strands at the centre (strand_mask off)
+    # differs from its rc mirror only by a bin or two at each edge, which
+    # some pseudo-sequences make agree by chance (1 bp bins): then move the
+    # window by whole bins. Window 0 is the default.
     attempt = 0
     while attempt < 8 and not any(rc_teeth(g, w) for g in genes):
         attempt += 1
@@ -3449,24 +3057,18 @@ class FrameAgreementGate:
     """Layer 4: the real model's gene readout must agree with itself
     across reverse complement.
 
-    Enformer, Borzoi and AlphaGenome were all trained with rc
-    augmentation, so with the readout in the right frame a gene's
-    readout T on an rc pass is close to T on the forward pass at the
-    same shift. Measured on real genes: Enformer CAGE@TSS has a median
-    |log(T_rc / T_fwd)| of about 0.05, while a forward-frame readout on
-    Borzoi RNA-seq at exons gives 2.8. The gate reads T from the passes
-    the run makes anyway (`backend._last_T`, or the ISM wild type), so it
-    costs no model call. After MIN_GENES genes, and again at the end, a
-    median above the threshold stops the run.
-
-    It is the backstop for what the exact probe cannot see: a backend
-    that augments internally, a wrong strand table for real tracks, a
-    crop the metadata misstates. It is NOT sensitive enough for a
-    one-bin offset of an unstranded 3-bin readout (|log ratio| of about
-    0.03-0.05 either way); layer 3 catches that one exactly.
-    `SCORE_EG_FRAME_GATE_MAX` raises the threshold and
-    `SCORE_EG_FRAME_GATE=off` disables the gate; the manifest records
-    both.
+    Enformer, Borzoi and AlphaGenome were trained with rc augmentation, so
+    in the right frame a gene's readout T on an rc pass is close to T
+    forward at the same shift: the median |log(T_rc / T_fwd)| is about 0.05
+    for Enformer CAGE at the TSS and 2.8 for a forward-frame readout of
+    Borzoi RNA-seq at exons, hence the default threshold of 0.5. T comes
+    from the passes the run makes anyway (`backend._last_T`, or the ISM
+    wild type). After MIN_GENES genes, and at the end, a median above the
+    threshold stops the run. It backstops what the exact probe cannot see
+    (a backend that augments internally, a wrong strand table, a misstated
+    crop), not a one-bin offset of an unstranded 3-bin readout, which
+    layer 3 catches. `SCORE_EG_FRAME_GATE_MAX` sets the threshold,
+    `SCORE_EG_FRAME_GATE=off` disables the gate; the manifest records both.
     """
     MIN_GENES = 16
 
@@ -3479,6 +3081,7 @@ class FrameAgreementGate:
         self.log_base: Optional[str] = None
         self.theta = theta
         self.d: List[float] = []
+        self.no_readout = 0      # rc/forward pairs without a finite readout
         self.checked = False
 
     def _linear(self, v: Any) -> float:
@@ -3504,6 +3107,7 @@ class FrameAgreementGate:
                     t_rc = self._linear(v)
                     t_f = self._linear(T[(iw, ir, ib)])
                     if not (math.isfinite(t_rc) and math.isfinite(t_f)):
+                        self.no_readout += 1
                         continue
                     eps = 1e-3 * (abs(t_rc) + abs(t_f)) / 2.0 + 1e-12
                     diffs.append(abs(math.log(abs(t_rc) + eps)
@@ -3534,6 +3138,10 @@ class FrameAgreementGate:
                            or self.theta["tta"] == "avsec8")
                    else "SCORE_EG_FRAME_GATE=off")
             return {"status": "inactive", "why": why}
+        if not self.d and self.no_readout:
+            return {"status": "no-readout",
+                    "why": "the backend reported no gene readout (_last_T) "
+                           f"for any of {self.no_readout} rc/forward pairs"}
         if not self.d:
             return {"status": "no-pairs",
                     "why": "no gene had an rc pass with a same-shift forward "
@@ -3550,11 +3158,10 @@ class FrameAgreementGate:
 
 def check_frame_contract(theta: Dict[str, Any], backend: Backend) -> None:
     """Refuse, before any model call, augmentations whose frame cannot be
-    made exact.
-
-    That is a shift that is neither under half a bin nor a whole number
-    of bins, and a per-track ISM statistic that would pair a '+' track
-    with an arbitrary '-' track across orientations.
+    made exact: a shift neither under half a bin nor a whole number of
+    bins, and per-track ISM (`track_abs_order=before`) on stranded tracks,
+    which would pair each '+' track with an arbitrary '-' track across
+    orientations.
     """
     if theta.get("tta") in (None, "none"):
         return
@@ -3581,78 +3188,56 @@ def check_frame_contract(theta: Dict[str, Any], backend: Backend) -> None:
 # ---- A.4 map -> pair score ------------------------------------------------
 
 def map_grid(theta: Dict[str, Any], meta: ModelMeta) -> int:
-    """The bp resolution of the attribution map.
-
-    Gradient and ISM maps are per-nucleotide; attention lives on the
-    transformer's token grid, 128 bp for Enformer.
-    """
+    """The bp resolution of the attribution map: per-nucleotide for
+    gradient and ISM, the token grid (Enformer: 128 bp) for attention."""
     return meta.bin_size if theta["method"] == "attention" else 1
 
 
 def snap_to_grid(lo: int, hi: int, grid: int, rule: str) -> Tuple[int, int]:
-    """Express the bp interval [lo, hi) on a `grid`-bp grid, per `rule`.
+    """Snap the bp interval [lo, hi) to `grid`-bp token edges, in bp.
 
-    Only bites when the map is coarser than base pairs, that is
-    attention, whose tokens are 128 bp for Enformer: a nominal 2 kb
-    window is 15.625 tokens and cannot be taken exactly. Returns bp
-    bounds again, snapped to token edges, or unchanged for `fractional`,
-    which weights the boundary tokens by their overlap instead.
+    Bites only on attention (128 bp tokens for Enformer: 2 kb is 15.625
+    tokens). `fractional` returns the interval unchanged, as the
+    boundary tokens are weighted by their overlap instead.
     """
     if grid <= 1 or rule == "fractional":
         return lo, hi
     if rule == "fixed":
-        # A constant, phase-independent token count: round(width/grid)
-        # tokens centred on the interval's midpoint. The other rules
-        # snap the two edges independently, so their count depends on
-        # where the midpoint falls against the grid, which is not a
-        # biological quantity. Over all 128 phases of a 2 kb window on a
-        # 128 bp grid, `any` gives 16 or 17 tokens, `majority` 15 or 16,
-        # and this rule exactly 16 every time.
+        # round(width/grid) tokens around the token holding the
+        # midpoint, whatever its phase on the grid (the edge rules vary:
+        # 2 kb on 128 bp is 16-17 tokens under `any`, 15-16 under
+        # `majority`). An even count puts the extra token on the + side,
+        # so the centre sits 0-1 token downstream of the midpoint.
         mid = (lo + hi) / 2.0
         n = max(1, int(round((hi - lo) / grid)))
         start = int(math.floor(mid / grid)) - (n - 1) // 2
         return start * grid, (start + n) * grid
-    if rule == "majority":                    # >50% of the token inside
+    if rule == "majority":    # nearest token edge; an exact half goes to the even edge
         return int(round(lo / grid)) * grid, int(round(hi / grid)) * grid
     return (int(math.floor(lo / grid)) * grid,            # any overlap
             int(math.ceil(hi / grid)) * grid)
 
 
-#: The divisor ladder: every candidate `nu` for the map, stored so the
-#: whole family is post-hoc. `global` is the mean, and is both the
-#: default and the only published divisor (Linder's mean of |grad|).
-#:
-#: Why a ladder and not just `max`: any per-gene divisor is macro-inert,
-#: and whether it moves the micro ranking depends on what it divides by.
-#: These candidates run monotonically from a pure background statistic
-#: to a pure signal one, which is the instrument that question needs:
-#:
-#:   median, trim99   background, robust: noise floor without the peak
-#:   mean (= global)  background, pulled upward by the peak
-#:   rms, std         background weighted toward large values
-#:   p90 p95 p99 p999 the transition from background into signal
-#:   max              pure signal, normally the promoter
-#:
-#: `l1` (sum |M|) is deliberately absent: the window length is the same
-#: for every gene, so sum = L x mean is a global constant times the mean
-#: and therefore rank-identical to it.
+#: Every candidate divisor `nu` of a map, written as `nu_*` columns so
+#: the normalise family is post-hoc. `global` (the mean of |M|, Linder's)
+#: is the default and the only published one. A per-gene divisor moves
+#: only the cross-gene ranking, and how depends on what it measures, so
+#: the kinds run from background to signal: median, trim99 (the floor
+#: without the peak); global; rms, std (weighted toward large values);
+#: p90-p999 (background into signal); max (the peak, normally the
+#: promoter). No `l1`: the window length is fixed, so sum |M| ranks as
+#: the mean does.
 DIVISOR_KINDS: Tuple[str, ...] = ("global", "median", "trim99", "rms", "std",
                                   "p90", "p95", "p99", "p999", "max")
 
 
 def map_divisors(M: np.ndarray) -> Dict[str, float]:
-    """Every candidate `nu` for a 1-D map, in one O(L) family of passes.
+    """Every candidate `nu` (DIVISOR_KINDS) of a 1-D map.
 
-    Called once per (pair, grid cell), so the quantiles go through a
-    single `np.partition` carrying all five kth values rather than
-    `np.percentile`, which sorts. O(L) against O(L log L) is worth the
-    awkwardness at 196,608 positions for Enformer, and more so at
-    Borzoi's 524,288 x 4 replicates.
-
-    `nu` is always formed on the absolute map, even when `abs_map` is
-    false, so every entry describes |M| rather than M. Read `std`
-    accordingly: it is the spread of the absolute map, not of the
-    signed one.
+    Every entry describes |M|, even under `abs_map=false`: `std` is the
+    spread of the absolute map. One `np.partition` gives all five
+    quantiles in O(L) where `np.percentile` sorts; this runs per map
+    over up to 524,288 positions.
     """
     a = np.abs(M)
     n = a.size
@@ -3662,10 +3247,7 @@ def map_divisors(M: np.ndarray) -> Dict[str, float]:
           for p in (0.50, 0.90, 0.95, 0.99, 0.999)]
     part = np.partition(a, ks)
     med, p90, p95, p99, p999 = (float(part[k]) for k in ks)
-    # Trimmed mean below p99: the background with the signal peak
-    # removed. The mask is on `a`, not on the partitioned copy, because
-    # `np.partition` reorders and positional indexing into it is valid
-    # only at the kth entries themselves.
+    # trim99 masks `a`, not `part`: the partition reorders the values.
     keep = a <= p99
     return {"global": float(a.mean()),
             "median": med,
@@ -3677,30 +3259,13 @@ def map_divisors(M: np.ndarray) -> Dict[str, float]:
 
 
 def _collapse_map(M: np.ndarray, theta: Dict[str, Any]) -> np.ndarray:
-    """The channel collapse at the top of `reduce_pair`: a 1-D signed map.
+    """The 1-D signed map `reduce_pair` reduces, on both of its paths.
 
-    Factored out so `PostMapCache` can key on it; the arithmetic is the
-    one `reduce_pair` performs, so a cached collapse is bit-identical to
-    an uncached one.
+    One function for the cached and uncached paths, so they agree bit
+    for bit. A two-channel (L, 2) map (FREE_MEAN_SUBTRACT) becomes A - m
+    under `mean_subtract`, else A; a 1-D map passes through.
     """
-    # Two-channel map: form the mean_subtract variant first, because
-    # |A - m| != |A| - |m| and the absolute value applies to whatever
-    # this leaves. Positions stay on axis 0, so the length test that
-    # follows in `reduce_pair` is unaffected. A 1-D map is untouched, and
-    # the branch is on ndim rather than on a flag so the two
-    # representations cannot be confused.
-    if MULTI_CHANNEL and M.ndim == 2:
-        # Design B, an (L, 2N) map. Mixing happens before the absolute
-        # value because |sum_i w_i C_i| != sum_i w_i |C_i|: a mixture
-        # of finished per-channel scores would discard exactly the
-        # sign agreement that the mixture exists to exploit.
-        if len(CO_W) != M.shape[1]:
-            raise ConfigError(
-                f"CO_W has {len(CO_W)} weights for a "
-                f"{M.shape[1]}-channel map: the mix vector and the "
-                "channel count must agree, or the weights silently "
-                "address the wrong assays")
-        return sum(CO_W[i] * M[:, i] for i in range(M.shape[1]))
+    # Branch on the shape, not a flag, so the layouts cannot be confused.
     if M.ndim == 2 and M.shape[1] == 2:
         return M[:, 0] - M[:, 1] if theta["mean_subtract"] else M[:, 0]
     return M
@@ -3708,38 +3273,22 @@ def _collapse_map(M: np.ndarray, theta: Dict[str, Any]) -> np.ndarray:
 
 def _collapse_map_key(M: np.ndarray, theta: Dict[str, Any]) -> Tuple[Any, ...]:
     """Which collapse `_collapse_map` applies to `M`, without forming it."""
-    if MULTI_CHANNEL and M.ndim == 2:
-        return ("multi", tuple(CO_W))
     if M.ndim == 2 and M.shape[1] == 2:
         return ("ms", bool(theta["mean_subtract"]))
     return ("raw",)
 
 
 class PostMapCache:
-    """Per-gene memo of everything `reduce_pair` derives from a map that
-    does not depend on the enhancer.
+    """Per-gene memo of what `reduce_pair` derives from a map alone.
 
-    That is the merged maps (`merge_maps`), the channel collapse, the
-    absolute map and the divisor ladder (`map_divisors`). Without it the
-    free grid recomputes each of them once per (pair, cell, map): on a
-    Borzoi arm that is about 130 cells by 5 maps per pair, each call a
-    full-length |M|, a full-length collapse and an O(L) partition over
-    524,288 positions, none of which depend on the enhancer. With it the
-    post-map stage costs O(L) per (gene, variant) plus O(window) per
-    (pair, cell). Measured on 10 genes with the full free grid: Borzoi
-    412 s to 64 s and Enformer 30 s to 15 s, model load included.
-
-    It changes no number. The same arrays go through the same operations
-    in the same order, so a cached call returns the bit-identical value
-    an uncached call does; `_test_post_map_cache` and
-    `_test_definition_matches_driver` (the uncached `score_pair` against
-    the cached driver) both check it. One cache lives per gene group in
-    `run_experiment` and is dropped with the group, so its memory cost is
-    one gene's maps, not the run's.
-
-    Entries hold a reference to their source array, so an `id()` can
-    never be recycled underneath a key, which is the hazard that makes a
-    bare id-keyed cache silently wrong.
+    The merged maps, the channel collapse, |M| and the divisors depend
+    on the gene, not the enhancer; memoised, the post-map stage costs
+    O(L) per (gene, variant) plus O(window) per (pair, cell) instead of
+    O(L) per (pair, cell, map). Bit-identical to the uncached path
+    (`_test_post_map_cache`, `_test_definition_matches_driver`).
+    `run_experiment` keeps one per gene group and drops it with the
+    group. Entries hold their source array, so an `id()` key can never
+    be recycled under them.
     """
 
     def __init__(self) -> None:
@@ -3751,8 +3300,7 @@ class PostMapCache:
         """`merge_maps`, once per distinct merge per gene.
 
         Only `replicate_abs_order` and `tta_abs_order` reach the merge,
-        so a grid that varies neither merges once however many cells it
-        holds.
+        so a grid merges once per value of those, not once per cell.
         """
         k = (id(store), theta["replicate_abs_order"], theta["tta_abs_order"],
              n_w, n_r, n_a)
@@ -3765,8 +3313,7 @@ class PostMapCache:
     def prepared(self, M: np.ndarray, theta: Dict[str, Any]):
         """(M, the collapsed 1-D map, its absolute value, divisors or None).
 
-        The key is formed without touching the array, so a hit costs a
-        dict lookup and nothing O(L).
+        The key never touches the array, so a hit costs no O(L) work.
         """
         k = (id(M),) + _collapse_map_key(M, theta)
         ent = self._prep.get(k)
@@ -3791,11 +3338,8 @@ _GAUSSIAN_WEIGHTS: Dict[Tuple[float, int], np.ndarray] = {}
 def _gaussian_weights(sigma: float, h: int) -> np.ndarray:
     """exp(-d^2 / (2 sigma^2)) for offsets d = -h .. h, memoised per (sigma, h).
 
-    The weights depend only on the offset from the enhancer midpoint, so
-    `reduce_pair` slices this vector instead of evaluating the
-    exponential once per (enhancer, cell). Same expression on the same
-    float64 operands, so the slice equals the vector a per-call
-    evaluation builds, bit for bit.
+    `reduce_pair` slices it rather than evaluating the exponential per
+    (enhancer, cell); the same float64 expression, so bit-identical.
     """
     key = (float(sigma), int(h))
     om = _GAUSSIAN_WEIGHTS.get(key)
@@ -3810,11 +3354,10 @@ def reduce_pair(M: np.ndarray, enh: Enhancer, w: Window, theta: Dict[str, Any],
                 grid: int = 1, cache: Optional[PostMapCache] = None):
     """Reduce one attribution map to a single pair score, per A.4.
 
-    `grid` is the map's native resolution in bp: 1 for a gradient or ISM
-    map, the token size for attention. `cache` is the gene's
-    `PostMapCache`: with it the collapse, |M| and the divisor are read
-    from the memo, without it they are computed here. Both paths perform
-    identical arithmetic.
+    `grid` is the map's resolution in bp: 1 for a gradient or ISM map,
+    the token size for attention. `cache`, the gene's `PostMapCache`,
+    supplies the collapse, |M| and the divisor; without it they are
+    computed here, by the same arithmetic.
     """
     M_src = M
     if cache is not None:
@@ -3847,10 +3390,9 @@ def reduce_pair(M: np.ndarray, enh: Enhancer, w: Window, theta: Dict[str, Any],
         lo, hi = max(0, lo), min(L, hi)
         s = reduce_over(N[lo:hi], op)
         if op == "sum" and grid > 1:
-            # The map replicates each token's value across its `grid`
-            # bp, so dividing restores the sum of whole-token attention
-            # scores. A global constant, so inert for ranking; done only
-            # to make the number mean what it says.
+            # The map repeats each token's value over its `grid` bp, so
+            # this gives the sum over tokens (a constant factor, inert
+            # for ranking).
             s /= grid
     elif op == "gaussian":                                          # A.4 12-16
         sigma = float(theta["gaussian_sigma"])
@@ -3866,16 +3408,15 @@ def reduce_pair(M: np.ndarray, enh: Enhancer, w: Window, theta: Dict[str, Any],
 def statistic(d: np.ndarray, u_wt, kind: str, axis: int) -> np.ndarray:
     """Reduce the ISM draws over the shuffle axis `axis`.
 
-    `u_wt` broadcasts against `d` with the shuffle axis removed, so a
-    relative statistic divides each draw by the wild type of its own
-    (window, replicate, augmentation).
+    `u_wt` broadcasts against `d` without that axis, so a relative
+    statistic divides by the wild type of its own (window, replicate,
+    augmentation).
     """
     if kind == "abs_mean_diff":                              # A.3 2  P inside
         return np.abs(d.mean(axis=axis))
     if kind == "abs_diff":                                   # A.3 3  P outside
         return np.abs(d).mean(axis=axis)
-    # nan rather than a division by ~0, which would be an infinity
-    # the relative statistics then rank above every real score.
+    # nan, not a division by ~0: an infinity would rank above every score.
     denom = np.where(np.abs(u_wt) < LOG_EPS, np.nan, u_wt)
     if kind == "abs_mean_rel_diff":                          # A.3 4  P inside
         return np.abs(d.mean(axis=axis) / denom)
@@ -3884,7 +3425,8 @@ def statistic(d: np.ndarray, u_wt, kind: str, axis: int) -> np.ndarray:
     raise ConfigError(f"unknown ism_statistic {kind!r}")
 
 
-#: Axes of the ISM draw tensor `d`, in order.
+#: Axes of the ISM draw tensor `d`, in order. `strand` is the
+#: augmentation axis: every tta pass, shifts included.
 AXIS = {"shuffle": 0, "tss": 1, "replicate": 2, "strand": 3}
 
 
@@ -3895,10 +3437,8 @@ def ism_combine(D, u_wt, enh: Enhancer, windows, reps, augs, theta,
     The absolute value is taken inside `statistic`.
     """
     P = theta["ism_shuffles"]
-    # Under `track_abs_order: before` the wild type and every draw carry
-    # a trailing track axis. It is appended last so that AXIS, which
-    # indexes shuffle/tss/replicate/strand positively, still addresses
-    # the same axes downstream.
+    # `track_abs_order: before` adds a track axis to the wild type and
+    # every draw; it goes last, so AXIS still holds.
     tail = np.shape(next(iter(u_wt.values()))) if u_wt else ()
     grid = (len(windows), len(reps), len(augs))
     d = np.zeros((P,) + grid + tail, dtype=np.float64)
@@ -3911,22 +3451,16 @@ def ism_combine(D, u_wt, enh: Enhancer, windows, reps, augs, theta,
                 draws = D[(iw, ir, ia)].get(enh.eid)
                 if draws is None:
                     if theta["out_of_window"] == "drop":
-                        return ABSENT
+                        return ABSENT     # one window that misses drops the pair
                     continue                              # imputed zero
                 d[:, iw, ir, ia] = draws
                 present = True
     if not present:                                                   # A.3 4
         return out_of_window(theta)
 
-    # A.3 5b  Persist the raw signed draws, before any reduction
-    # touches them. Everything below this line is pure post-processing
-    # of `d` and `wt`, so recording the draws makes all four
-    # `ism_statistic` values and every subset of `ism_inner_mean` free,
-    # where discarding them means running the model again to ask a
-    # different question of the same perturbations. The statistic is an
-    # inferred reading of the paper's "permuting", exactly the kind of
-    # setting a residual sends you back to. The cost is about 10 float64
-    # per pair.
+    # A.3 5b  Persist the raw signed draws (ISM_DRAWS) before any
+    # reduction; everything after is `ism_reduce_draws`, which can
+    # replay them.
     if ISM_DRAWS is not None:
         ISM_DRAWS.append({"gene": gene_id, "enhancer": enh.eid,
                           "draws": np.asarray(d, dtype=np.float64).ravel(),
@@ -3940,17 +3474,15 @@ def ism_reduce_draws(d: np.ndarray, wt: np.ndarray, theta: Dict[str, Any],
                      tail: bool = False):
     """Everything downstream of the raw ISM draws, and nothing else.
 
-    Split out of `ism_combine` so that replaying a persisted
-    `--ism-draws` file runs the identical arithmetic rather than a
-    second copy of it: re-scoring an arm under a different
-    `ism_statistic` is then a call to this function rather than another
-    pass over the model.
+    `d` is (shuffle, tss, replicate, strand[, track]), as AXIS; `wt` the
+    same with one shuffle; `tail` says the track axis is there. Replaying
+    an `--ism-draws` file under another `ism_statistic` calls this, so
+    it runs the run's own arithmetic, not a copy.
     """
     inner = set(theta["ism_inner_mean"])
-    # A.3 6-8  Signed averaging over the inner axes. keepdims, so the
-    # axis numbering in AXIS stays valid for the axes that follow. The
-    # wild-type scalar is averaged over the same axes, so a relative
-    # statistic divides by the matching u_wt.
+    # A.3 6-8  Signed means over the inner axes, of the wild type too, so
+    # a relative statistic divides by the matching u_wt; keepdims keeps
+    # the AXIS numbering valid.
     for name in ("strand", "replicate", "tss"):
         if name in inner:
             d = d.mean(axis=AXIS[name], keepdims=True)
@@ -3958,17 +3490,12 @@ def ism_reduce_draws(d: np.ndarray, wt: np.ndarray, theta: Dict[str, Any],
     # A.3 9
     q = statistic(d, wt[0], theta["ism_statistic"], axis=AXIS["shuffle"])
     if tail:                                                        # A.3 10b
-        # Collapse the track axis explicitly with track_agg, once the
-        # |.| inside `statistic` has been taken per track. Letting
-        # the terminal `q.reshape(-1)` absorb it would force a mean,
-        # silently turning `track_agg: sum` into an average, and sum is
-        # what `agnostic_absfirst` = sum_t |df_t| calls for. Doing it
-        # here rather than after the strand and replicate collapses is
-        # safe because those are means, and means commute with the
-        # reduction.
+        # Reduce the tracks by `track_agg` after the per-track |.|: left
+        # to the final reshape they would pool with the anchors (a mean
+        # by default), where a sum_t |d_t| readout needs the sum. sum and
+        # mean commute with the outer means below; max does not.
         q = _reduce_axis(q, axis=q.ndim - 1, op=theta["track_agg"])
-    # At this point q has axes (tss, replicate, strand); collapse
-    # whatever the inner set left out.
+    # q is (tss, replicate, strand); collapse what `inner` left.
     if "strand" not in inner:                                       # A.3 11
         q = q.mean(axis=2, keepdims=True)
     if "replicate" not in inner:                                    # A.3 12
@@ -3983,27 +3510,15 @@ def merge_maps(store: Dict[Tuple[int, int, int], np.ndarray],
                ) -> Tuple[Dict[Tuple[int, int, int], np.ndarray], int, int]:
     """Average the signed maps over whichever axes take |.| last.
 
-    Two axes, two independent parameters, the same question one axis
-    apart:
-      * `tta_abs_order = after`        -> collapse the augmentation axis
-      * `replicate_abs_order = after`  -> collapse the replicate axis
-    Returns the collapsed store and the counts `combine` should be
-    given, so a caller cannot shrink one without the other. A no-op when
-    the axis has length 1, which is why every Avsec 2021 arm is
-    unaffected whatever these are set to.
-
-    Order within this function does not matter: a mean over the
-    augmentation axis and a mean over the replicate axis commute, so
-    collapsing both gives the grand mean either way. That is not true of
-    `|.|`, which is the whole reason these parameters exist.
-
-    Linder 2025's reference code accumulates on both axes rather than
-    averaging, so its maps differ from these by a constant factor. That
-    factor is provably inert here, because `normalise = global` divides
-    by `|M|.mean()` over the same map and so leaves the reduction
-    exactly scale-invariant, asserted to 1e-12 in the self-test. Taking
-    the mean keeps the map's units, which matters only under
-    `normalise = none`.
+    `tta_abs_order = after` collapses the augmentation axis,
+    `replicate_abs_order = after` the replicate axis (each a no-op at
+    length 1, as on every Avsec 2021 arm). The two means commute; |.|
+    does not, which is why these parameters exist. Returns the store
+    with the counts `combine` needs, so a caller cannot shrink one
+    without the other.
+    Linder 2025's code sums where this averages: a constant factor that
+    `normalise = global` cancels exactly (self-test, 1e-12); the mean
+    keeps the map's units, which only `normalise = none` sees.
     """
     merge_a = theta["tta_abs_order"] == "after" and n_a > 1
     merge_r = theta["replicate_abs_order"] == "after" and n_r > 1
@@ -4031,6 +3546,7 @@ def combine(per_wra: Dict[Tuple[int, int, int], Any],
         for ir in range(n_r):
             vals = [per_wra[(iw, ir, ia)] for ia in range(n_a)]
             if any(v is ABSENT for v in vals):
+                # under drop, one window that misses drops the whole pair
                 return ABSENT
             s1.append(float(np.mean(vals)))                # A 16 augmentations
         s2.append(float(np.mean(s1)))                      # A 17 replicates
@@ -4040,229 +3556,78 @@ def combine(per_wra: Dict[Tuple[int, int, int], Any],
 # ---- B the driver ---------------------------------------------------------
 
 def score_columns(score: Any, theta: Dict[str, Any]) -> Dict[str, Any]:
-    """Expand a pair's score into row columns.
+    """A pair's score columns: `{"score": s}`, or the free grid's dict.
 
-    On a plain arm the score is one float and this is `{"score": s}`.
-    Every row goes through `pair_row` and so through here, including
-    the out-of-window rows: the DictWriter rejects a ragged row.
+    Every row passes here (`pair_row`), out-of-window rows included.
     """
     if isinstance(score, dict):
         return dict(score)
-    # A bare float reaching here under an active free grid is the
-    # out-of-window site: that branch never computes a map, so it has no
-    # variants to reduce. Every column still has to appear, and the
-    # value is the same for all of them because being out of window is a
-    # property of the pair, not of the pooling.
-    if FREE_GRID or MULTI_CHANNEL:
-        cols = ((free_grid_columns() if FREE_GRID else ())
-                + (multi_mix_columns() if MULTI_CHANNEL else ()))
-        return dict({c: score for c in cols}, score=score)
+    # A bare float under a free grid is a pair scored without a map
+    # (`emit_unreachable`): every grid column, nu_* included, takes it.
+    if FREE_GRID:
+        return dict({c: score for c in free_grid_columns()}, score=score)
     return {"score": score}
 
 
-#: The free grid: post-map reductions emitted from one attribution map,
-#: set by `--free-grid`.
-#:
-#: `enh_agg` and `normalise` act on the finished map, so neither changes
-#: the forward or backward pass that produced it. Emitting one column
-#: per cell is what makes them free in practice: reducing each map to a
-#: single `{"score": s}` and discarding it costs one model pass per
-#: cell, and on a 196 kb Enformer arm the pass is the entire cost.
-#: Columns also beat persisting the raw maps, which run to gigabytes per
-#: arm against ~40 bytes per row.
-#:
-#: They are overlays rather than configs because `validate()` refuses
-#: `enh_span` beside `enh_agg=gaussian` and requires it for
-#: `enh_agg=sum`: the cells cannot all be expressed as one validated
-#: theta. Applying them directly to `reduce_pair` is safe precisely
-#: because they are post-map, so no overlay can reach the model, the
-#: window, the readout or the map.
+#: The free grid, set by `--free-grid`: (column, theta overlay) cells,
+#: each a post-map reduction of the same maps. They act after the map
+#: exists, so one model pass serves every cell (and columns cost ~40
+#: bytes per row, where stored maps cost gigabytes per arm). Overlays,
+#: not configs, because `validate()` refuses `enh_span` beside
+#: `enh_agg=gaussian` and needs it for `sum`; no overlay can reach the
+#: model, the window, the readout or the map.
 FREE_GRID: Tuple[Tuple[str, Dict[str, Any]], ...] = ()
 
-#: Which axes the grid spans. Everything here is read by `reduce_pair`
-#: or `combine`, strictly after the map exists, so the whole cross costs
-#: no forward or backward pass. At the backbone's `anchor=single-tss`
-#: two post-map parameters are inert: `anchor_agg`, because there is one
-#: window and mean/max/sum of one element coincide, and `bin_overlap`,
-#: because a gradient map has grid=1 and there is nothing to re-snap.
-#:
-#: The levels are a dial, not a discovery. The full cross of every
-#: plausible level is ~136 columns, which turns pairwise deltas into
-#: thousands of rows of multiple-comparison soup. These levels give 24
-#: cells plus one diagnostic, to be read as main effects against the
-#: backbone cell rather than as an all-pairs tournament.
+#: The grid's levels: 32 cells (16 kernels x 2 normalisations; x2 with
+#: -ms, x2 with -r) plus one diagnostic, read as main effects against
+#: the backbone cell, not as an all-pairs tournament. `anchor_agg` and
+#: `bin_overlap` are not varied: at `anchor=single-tss` one window
+#: makes the first inert, and a gradient map's grid=1 the second.
 FREE_GRID_NORMALISATIONS = ("global", "none")
-#: Gaussian cells as (matched_span, sigma, truncate): a full factorial
-#: of 4 widths x truncate {1, 2, 3}, with sigma solved so each cell has
-#: the same second moment as the flat window in FREE_GRID_SPANS that
-#: labels it. That pairing is the point: at matched width `enh_agg` is a
-#: clean test of kernel shape, whereas an unmatched gaussian-vs-flat
-#: comparison confounds shape with width.
-#:
-#: A flat window of full width W has sd = W/sqrt(12); a gaussian
-#: truncated at t*sigma has sd = sigma*c(t), where c depends only on t
-#: (c(1)=0.539, c(2)=0.880, c(3)=0.987). So sigma = W/(sqrt(12)*c(t)),
-#: and the effective sd runs 144 to 866, a 6x span.
-#:
-#: Holding sd fixed and letting sigma absorb t is what makes t a pure
-#: shape axis, giving a clean 4 (width) x 4 (peakedness) design with the
-#: flat window as the uniform limit: peak/mean at fixed width is 1.00
-#: flat, 1.17 at t=1, 1.67 at t=2, 2.40 at t=3. Varying t at fixed sigma
-#: instead moves the width (sd 177/289/324 at sigma=328) and saturates
-#: above t=2, which is a width sweep wearing a shape sweep's clothes.
-#:
-#: Matching the second moment does not match the support, and the gap
-#: grows with t: to match a flat +/-1500 window t=2 needs +/-1968, where
-#: t=4 would need +/-3464.
-#:
-#: Cells are named by the matched span, so the pairing is legible in the
-#: column names: `score__g1000-*` is the gaussian of the same effective
-#: width as `score__s1000-*`.
+#: Gaussian cells as (matched_span, sigma, truncate): 4 widths x
+#: truncate {1, 2, 3}, sigma solved so each cell has the sd of the flat
+#: window it is named after (`g1000*` matches `s1000`), so gaussian
+#: against flat tests kernel shape, not width. A flat window of width W
+#: has sd W/sqrt(12); a gaussian cut at t*sigma has sd sigma*c(t), with
+#: c(1)=0.539, c(2)=0.880, c(3)=0.987: sigma = W/(sqrt(12)*c(t)). With
+#: the sd held, t is a pure shape axis (peak/mean 1.17, 1.67, 2.40 at
+#: t = 1, 2, 3; 1.00 flat), where t at fixed sigma would move the width.
+#: The supports differ: t=2 needs +/-1968 to match a flat +/-1500.
 FREE_GRID_GAUSSIANS = (
     (500, 268, 1), (500, 164, 2), (500, 147, 3),         # sd ~144
     (1000, 535, 1), (1000, 329, 2), (1000, 293, 3),      # sd ~289
     (2000, 1070, 1), (2000, 657, 2), (2000, 586, 3),     # sd ~577
     (3000, 1605, 1), (3000, 985, 2), (3000, 878, 3),     # sd ~866
 )
-#: Flat-window full widths in bp, each matched by the gaussian cell of
-#: the same label above.
+#: Flat-window full widths in bp, each matched by a gaussian cell above.
 FREE_GRID_SPANS = (500, 1000, 2000, 3000)
-#: mean_subtract is the one axis on which Avsec 2021 (false) differs
-#: from Linder 2025 and Avsec 2026 (true), so on a three-model
-#: comparison it is the most load-bearing free axis there is.
+#: Crossed under FREE_MEAN_SUBTRACT: the setting on which Avsec 2021
+#: (false) differs from Linder 2025 and Avsec 2026 (true).
 FREE_GRID_MEAN_SUBTRACT = (True, False)
 
-#: Set when the grid varies `mean_subtract`. Makes `gradient_map`
-#: return a two-channel map
-#: `(L, 2) = [g_at_reference_base, mean_over_the_four_bases]` instead of
-#: the single reduced channel.
-#:
-#: Two channels rather than a post-hoc transform: writing A for the
-#: reference-base gradient and m for the per-position mean over the four
-#: bases, the two variants are exactly A (false) and A - m (true), both
-#: from one backward pass. But `abs_map` absolutises the map inside
-#: `reduce_pair`, and |A - m| != |A| - |m|, so a finished single-channel
-#: map cannot yield the other variant's score. The choice has to be made
-#: before the absolute value, which is why the map itself carries both.
-#: Persisting the raw 4-channel gradient would work too, at 4x the
-#: storage; only the reference base and the 4-base mean are ever read.
-#:
-#: Positions stay on axis 0. `reduce_pair` uses `M.shape[0]` as the map
-#: length for its out-of-window test, so a `(2, L)` layout would make
-#: every pair look unreachable: a silent, total corruption.
+#: Set by `--free-mean-subtract`: `gradient_map` returns (L, 2) =
+#: [A, m], the reference-base gradient and its mean over the four
+#: bases, so one backward pass gives both variants, A (false) and A - m
+#: (true). One finished channel cannot give the other: `abs_map` takes
+#: |.| in `reduce_pair`, and |A - m| != |A| - |m|. Where maps are merged
+#: first (replicate_abs_order or tta_abs_order = after) this forms
+#: mean(A) - mean(m), where a run without the flag forms mean(A - m):
+#: the same value, not the same bits. Positions stay on axis 0:
+#: `reduce_pair`'s out-of-window test reads `M.shape[0]`, so (2, L)
+#: would make every pair unreachable.
 FREE_MEAN_SUBTRACT: bool = False
-
-#: Design B's per-gene group readout values, one per assay:
-#: the scale-free channels are per-gene rescalings, so without these the
-#: weights cannot be re-interpreted after the fact.
-MULTI_SCALARS: Dict[str, Tuple[float, ...]] = {}
-
-#: Weights over the map's channels, applied by `reduce_pair` under
-#: `--multi-channels`. Every variant of the
-#: combination is a linear functional of the channels, which is why four
-#: are stored:
-#:   raw mixing   a*dC + (1-a)*dR              -> (a, 1-a, 0, 0)
-#:   log mixing   a*dC/C + (1-a)*dR/R          -> (0, 0, a, 1-a),
-#:                the scale-free geometric mean
-#:   contrast     d[C/(C+R)] up to a per-gene constant that
-#:                `normalise: global` divides out:
-#:                (R*dC - C*dR)/(C+R)^2
-#:                  = [CR/(C+R)^2] * (dC/C - dR/R)  -> (0, 0, 1, -1)
-#:
-#: Design B, set by `--multi-channels` on an `assay=multi` arm, makes
-#: `gradient_map` take one backward pass per assay group and return an
-#: (L, 2N) map, `[dE_1..dE_N, dE_1/E_1..dE_N/E_N]`, so every weighting
-#: over the assays, and every subset, becomes a post-map reduction
-#: instead of a separate run. That is N backward passes plus one forward
-#: per gene, roughly 4.3x the cost of a single-scalar arm.
-#:
-#: It is worth that because fixing the weighting at equal-per-assay in
-#: log space already measures +0.0405 (p=0.001) over log(CAGE) alone at
-#: matched calibration: agreement carries signal.
-#:
-#: The wiring check: the equal-weight log cell of this map must
-#: reproduce the single-scalar equal-weight arm, because
-#: sum_a d log(E_a)/dx is d [sum_a log E_a]/dx. If it does not, the
-#: per-group scalar is not one term of that sum and nothing else here is
-#: interpretable.
-MULTI_CHANNEL: bool = False
-
-#: Weights over the channels: length 4 under the two-readout
-#: multi-channel path, length 2N. A plain tuple
-#: rather than a fixed arity so both widths share one `reduce_pair`
-#: branch, which checks the width against the map it is handed.
-CO_W: Tuple[float, ...] = (0.5, 0.5, 0.0, 0.0)
-
-def build_multi_mix(n: int, names: Tuple[str, ...]
-                    ) -> Tuple[Tuple[str, Tuple[float, ...]], ...]:
-    """Design B's mix grid over 2N channels, as (name, weights).
-
-    N is 4 for the K562 promoter set (CAGE, DNase, H3K4me3, RNAPII),
-    so each weight vector is length 8: the first four weight the raw
-    gradients, the last four the scale-free ones. Built here rather
-    than written out, because an eight-element vector entered by hand
-    is exactly the kind of literal that silently addresses the wrong
-    assay.
-
-    The cells, and what each answers:
-      eqlog       equal weight, scale-free: must reproduce the
-                  single-scalar equal-weight arm (the wiring check)
-      eqraw       equal weight, raw: what a naive pooled track_agg does
-      only-<a>    one assay alone, scale-free: the per-assay ablation
-      drop-<a>    the other three: leave-one-out, complementing `only`
-      cage-heavy  CAGE 0.7, rest 0.1 each: is CAGE load-bearing or
-                  interchangeable?
-    `drop-cage` doubles as the chromatin-only cell, the three marks at
-    1/(n-1) each, so there is no separate cell for it.
-    """
-    zero = [0.0] * n
-    out = [("eqlog", tuple(zero) + tuple([1.0 / n] * n)),
-           ("eqraw", tuple([1.0 / n] * n) + tuple(zero))]
-    for i, nm in enumerate(names):
-        only = list(zero)
-        only[i] = 1.0
-        out.append((f"only-{nm}", tuple(zero) + tuple(only)))
-        drop = [1.0 / (n - 1)] * n
-        drop[i] = 0.0
-        out.append((f"drop-{nm}", tuple(zero) + tuple(drop)))
-    heavy = [0.1] * n
-    heavy[0] = 0.7
-    out.append(("cage-heavy", tuple(zero) + tuple(heavy)))
-    return tuple(out)
-
-
-MULTI_MIX: Tuple[Tuple[str, Tuple[float, ...]], ...] = ()
-#: Names of the assay groups behind the current MULTI_MIX, used for
-#: column naming.
-MULTI_MIX_NAMES: Tuple[Tuple[str, int], ...] = ()
-
-
-def multi_mix_columns() -> Tuple[str, ...]:
-    """Columns the design-B grid contributes, MULTI_MIX x normalise."""
-    cols = tuple(f"bmix-{nm}-{norm}" for nm, _ in MULTI_MIX
-                 for norm in ("global", "none"))
-    # Plus one readout value per assay: E_a is a per-gene constant, and
-    # without it no weighting can be re-interpreted after the run.
-    return cols + tuple(f"e_{nm}" for nm, _ in MULTI_MIX_NAMES)
 
 
 def build_free_grid(theta: Dict[str, Any]
                     ) -> Tuple[Tuple[str, Dict[str, Any]], ...]:
     """The post-map cross of pooling and normalisation cells.
 
-    Cells are named `score__<pooling>-<normalise>` with `-ms<0|1>` and
-    `-r<order>` suffixes on the axes that are live, plus one `abs_map`
-    diagnostic. Pooling levels are `gaussian` at each entry of
-    FREE_GRID_GAUSSIANS and `sum` at each of FREE_GRID_SPANS.
-
-    `mean_subtract` is included only when the two-channel map is active.
-    Otherwise the map has already committed to one variant and the other
-    is unrecoverable, so a column for it would silently repeat the
-    committed value.
+    Cells are `score__<pooling>-<normalise>`, with `-ms<0|1>` and
+    `-r<order>` on the live axes, plus one `abs_map` diagnostic; pooling
+    is `g<span>t<truncate>` (FREE_GRID_GAUSSIANS) or `s<span>`.
+    `mean_subtract` is crossed only with the two-channel map: a
+    one-channel map has committed to one variant.
     """
-    # Gaussian cells are named by the matched flat span and the
-    # truncation, so a `g1000t2` cell pairs with the `s1000` flat cell;
-    # the sigma is recoverable from FREE_GRID_GAUSSIANS.
     geoms = [(f"g{W}t{t}", {"enh_agg": "gaussian", "enh_span": None,
                             "gaussian_sigma": s, "gaussian_truncate": t})
              for W, s, t in FREE_GRID_GAUSSIANS]
@@ -4271,11 +3636,9 @@ def build_free_grid(theta: Dict[str, Any]
               for p in FREE_GRID_SPANS]
     subs = (FREE_GRID_MEAN_SUBTRACT if FREE_MEAN_SUBTRACT
             else (theta["mean_subtract"],))
-    # `replicate_abs_order` is free, because `merge_maps` decides it
-    # after the maps exist, but it is a no-op when the replicate axis
-    # has length 1. Crossing it in would double the column count with
-    # exact duplicates, so it is added only where it is live: Borzoi at
-    # replicates=4. Enformer and AlphaGenome keep the narrower grid.
+    # `replicate_abs_order` is post-map (`merge_maps`) but a no-op at one
+    # replicate, so it is crossed only where live (replicates > 1).
+    # Duplicate columns would otherwise double the grid.
     rao_live = theta["replicates"] > 1
     raos = ("before", "after") if rao_live else (theta["replicate_abs_order"],)
     grid = []
@@ -4289,10 +3652,10 @@ def build_free_grid(theta: Dict[str, Any]
                     grid.append((name, dict(geom, normalise=norm,
                                             mean_subtract=ms,
                                             replicate_abs_order=rao)))
-    # One abs_map diagnostic at the backbone cell rather than doubling
-    # everything: abs_map=false keeps the signed map, so scores can be
-    # negative and the ranking is a different object entirely. Worth one
-    # number to see whether the sign carries information.
+    # One signed (abs_map=false) cell, to see whether the sign carries
+    # information. Despite its name it is not at the config's kernel: it
+    # is g500t1 for a Gaussian config, else s3000, as in every published
+    # grid table.
     backbone = (geoms[0][1] if theta["enh_agg"] == "gaussian"
                 else geoms[-1][1])
     grid.append(("score__signed-backbone",
@@ -4303,125 +3666,35 @@ def build_free_grid(theta: Dict[str, Any]
 
 
 def free_grid_columns() -> Tuple[str, ...]:
-    """Column names the grid contributes.
+    """The columns the grid adds, which every row must carry.
 
-    Every row must carry exactly these. The `nu_*` columns are divisor
-    values, not scores; they are listed here because the DictWriter
-    needs every key on every row, including the out-of-window rows,
-    which is also why `out_of_window` fills them with the same
-    sentinel as the scores. A pair with no map has no divisor either,
-    so the sentinel is honest.
+    `nu_*` are divisors, not scores. A row scored without a map holds
+    the out-of-window value in all of them (`score_columns`).
     """
     if not FREE_GRID:
         return ()
-    co = ()
     subs = sorted({dict({"mean_subtract": None}, **ov).get("mean_subtract")
                    for _, ov in FREE_GRID} - {None}) or [None]
-    nus = tuple(
+    # Without FREE_MEAN_SUBTRACT both mean_subtract values name one column.
+    nus = dict.fromkeys(
         f"nu_{k}" + (f"-ms{int(ms)}"
                      if FREE_MEAN_SUBTRACT and ms is not None else "")
         for ms in subs for k in DIVISOR_KINDS)
-    # Dedupe while preserving order: without FREE_MEAN_SUBTRACT both ms
-    # values name the same column.
-    seen, uniq = set(), []
-    for c in nus:
-        if c not in seen:
-            seen.add(c)
-            uniq.append(c)
-    return tuple(name for name, _ in FREE_GRID) + tuple(uniq) + co
-
-
-def _mix_scores(mix: Sequence[Tuple[str, Tuple[float, ...]]], prefix: str,
-                store: Dict[Tuple[int, int, int], Any], enh: Enhancer,
-                windows: Sequence[Window], n_w: int, n_reps: int,
-                n_augs: int, theta: Dict[str, Any],
-                grid: int, cache: Optional[PostMapCache] = None
-                ) -> Dict[str, Any]:
-    """Score one pair under every `mix` cell crossed with `normalise`.
-
-    The channels already exist, so a weighting is arithmetic: set CO_W,
-    reduce the same maps again, pool. `merge_maps` goes through the
-    gene's `PostMapCache`, so it runs once per distinct merge rather
-    than once per cell, and each weighting's collapse is keyed on CO_W.
-
-    `normalise` is crossed in because it decides whether the scale-free
-    channels' per-gene divisor survives. Under `global` the score is
-    Sum w|M| / mean|M|, so any per-gene rescaling of M cancels exactly;
-    a channel can therefore read as nearly inert there while moving the
-    score by an order of magnitude at `none`.
-    """
-    global CO_W
-    out: Dict[str, Any] = {}
-    saved = CO_W
-    pm = cache if cache is not None else PostMapCache()
-    try:
-        for name, wts in mix:
-            for norm in ("global", "none"):
-                vtheta = dict(theta, normalise=norm)
-                merged, n_r, n_a = pm.merged(store, n_w, n_reps, n_augs,
-                                             vtheta)
-                CO_W = wts
-                per = {k: reduce_pair(M, enh, windows[k[0]], vtheta, grid,
-                                      cache=pm)
-                       for k, M in merged.items()}
-                out[f"{prefix}-{name}-{norm}"] = combine(
-                    per, n_w, n_r, n_a, vtheta)
-    finally:
-        CO_W = saved
-    return out
-
-
-def multi_mix_scores(store: Dict[Tuple[int, int, int], Any], enh: Enhancer,
-                     windows: Sequence[Window], n_w: int, n_reps: int,
-                     n_augs: int, theta: Dict[str, Any], grid: int,
-                     gene_gid: Optional[str] = None,
-                     cache: Optional[PostMapCache] = None) -> Dict[str, Any]:
-    """Score one pair under every MULTI_MIX x normalise cell.
-
-    The expensive
-    object is the N backward passes, and every weighting of them is
-    arithmetic.
-    """
-    out = _mix_scores(MULTI_MIX, "bmix", store, enh, windows, n_w, n_reps,
-                      n_augs, theta, grid, cache=cache)
-    # The per-assay readout values themselves: storing them keeps a
-    # later re-weighting or pseudocount interpretable without going back
-    # to the GPU.
-    vals = MULTI_SCALARS.get(gene_gid or "", ())
-    groups = MULTI_GROUPS.get((MODEL_META[theta["model"]].name,
-                               theta["assay"], theta["cell_type"]), ())
-    for i, (nm, _) in enumerate(groups):
-        out[f"e_{nm}"] = float(vals[i]) if i < len(vals) else float("nan")
-    return out
+    return tuple(name for name, _ in FREE_GRID) + tuple(nus)
 
 
 def divisor_columns(maps: Sequence[np.ndarray], ms: bool,
                     cache: Optional[PostMapCache] = None) -> Dict[str, float]:
     """One pair's `nu_*` columns: every divisor, averaged over its maps.
 
-    This is what makes the WHOLE normalise family free rather than one
-    more member of it. `reduce_pair` ends in `s / nu`, so the divisor
-    factorises out of the pooling: the score under a stored
-    `nu_<kind>-ms<k>` is the stored `score__<pooling>-none-ms<k>`
-    divided by it. Ten kinds by sixteen poolings by two mean_subtract
-    values is 320 derived scores out of 18 extra columns.
-
-    EXACTNESS CAVEAT, and the reason this is not simply better in every
-    case: `combine` averages the per-(window, replicate, augmentation)
-    reductions and `nu` is applied INSIDE each one, so the quotient
-    reproduces the pipeline exactly only when a pair has a single map.
-    That holds for Enformer at replicates=1 / tta=none / single-tss and
-    fails for Borzoi's four replicates or any tta arm. Where it fails
-    the divisor has to be swept as a real `normalise` value, which is
-    legal. `nu_global` is stored alongside so this is checkable rather
-    than assumed: it must equal score__X-none / score__X-global to
-    machine precision, and where it does not, the factorisation fails
-    for that arm.
-
-    `ms` collapses a two-channel map exactly as `reduce_pair` does, so
-    that `nu` describes the same array the score was taken from. With
-    `cache` the divisors are the ones the grid cells already computed
-    for the same map, read rather than recomputed.
+    `reduce_pair` ends in `s / nu`, so the score under any divisor is
+    `score__<pooling>-none-ms<k>` / `nu_<kind>-ms<k>`: these columns
+    give the whole normalise family. Exact only for a pair with one map
+    (`combine` averages per-map quotients), so not e.g. under Borzoi's
+    four replicates or tta, where a divisor must run as `normalise`.
+    `nu_global` checks it: score__X-none / score__X-global must equal
+    it to machine precision. `ms` collapses a two-channel map as
+    `reduce_pair` does; `cache` reuses the grid cells' divisors.
     """
     divs = []
     for M in maps:
@@ -4429,7 +3702,7 @@ def divisor_columns(maps: Sequence[np.ndarray], ms: bool,
         if M.ndim == 2 and not two_channel:   # (L, 4): nu does not factorise
             divs = []
             break
-        if cache is not None and not MULTI_CHANNEL:
+        if cache is not None:
             # the same collapse, keyed as `reduce_pair` keys it
             divs.append(cache.divisors(M, {"mean_subtract": ms}))
             continue
@@ -4444,31 +3717,16 @@ def divisor_columns(maps: Sequence[np.ndarray], ms: bool,
 def free_grid_scores(store: Dict[Tuple[int, int, int], Any], enh: Enhancer,
                      windows: Sequence[Window], n_w: int, n_reps: int,
                      n_augs: int, theta: Dict[str, Any], grid: int,
-                     gene_gid: Optional[str] = None,
                      cache: Optional[PostMapCache] = None) -> Dict[str, Any]:
     """Score one pair under every overlay, reusing its computed maps.
 
-    Takes the UNMERGED `store`, not the merged maps, so that
-    `replicate_abs_order` and `tta_abs_order` can vary too: both are
-    decided inside `merge_maps`, which averages the signed maps over
-    whichever axis takes |.| last. Post-merge maps would freeze those
-    two axes at the config's values, and `replicate_abs_order` is live
-    on every Borzoi arm (replicates=4) and is the axis Linder 2025's
-    Fig 4c,d turns on.
-
-    `merge_maps` runs once per DISTINCT merge, not once per cell: only
-    two parameters reach it, so a grid that varies one of them merges
-    twice however many cells it holds. Without that cache the merge,
-    which copies every map, would run once per cell per pair. `cache` is
-    the gene's `PostMapCache`, shared with the primary score and with
-    every other enhancer of the gene.
-
-    Reachability does not depend on the overlay: `reduce_pair`'s
-    out-of-window test compares the enhancer midpoint against the map
-    geometrically, before it reads `enh_agg` or `normalise` at all. A
-    variant therefore cannot disagree with the primary about whether a
-    pair is scoreable, and if one ever does that is a bug in this
-    reasoning rather than a number to record.
+    Takes the UNMERGED `store`: merged maps would freeze
+    `replicate_abs_order` (decided in `merge_maps`) at the config's
+    value, and it is live on every multi-replicate arm. `tta_abs_order` is not
+    varied. `cache` is the gene's `PostMapCache`, shared with the
+    primary score and the gene's other enhancers. Reachability cannot
+    depend on the overlay: `reduce_pair` tests the midpoint before it
+    reads `enh_agg` or `normalise`, and the caller asserts agreement.
     """
     out: Dict[str, Any] = {}
     pm = cache if cache is not None else PostMapCache()
@@ -4492,14 +3750,12 @@ def score_pair(enh: Enhancer, gene: Gene, theta: Dict[str, Any], rho: Resolved,
                backend: Backend):
     """Score one pair: the definition, with no cache and no grouping.
 
-    This is the contract `run_experiment` must meet for every pair and
-    every configuration, and `_test_definition_matches_driver` checks
-    that it does. The procedure stays literal even where that is
-    wasteful, because its job is to be obviously correct rather than
-    fast.
+    `run_experiment` must match it pair for pair, in every configuration
+    (`_test_definition_matches_driver`). Literal by design: its job is
+    to be obviously correct, not fast.
     """
     A = anchor_windows(enh, gene, theta, rho, backend)
-    if not A:
+    if not A or readout_unreachable(gene, A, theta, backend.meta):
         return out_of_window(theta)
     R = tuple(range(1, theta["replicates"] + 1))
     T = augmentations(theta, gene.gid)
@@ -4531,30 +3787,25 @@ def build_pair_table(pairs: List[Tuple[Enhancer, Gene]],
     """Apply the configured pair filters to the loaded pair list."""
     f = theta["pair_filters"] or {}
     out = list(pairs)
-    # Each gene must already carry the TSS set and exon set of THIS
-    # GENCODE release. The loader attaches them; assert it, because a
-    # mismatched annotation is invisible downstream and every anchor
-    # and every exon readout depends on it.
+    # Every anchor and exon readout depends on the genes' annotation
+    # matching the config's gencode, and a mismatch is invisible downstream.
     wanted = theta["gencode"]
     for _, g in out:
         got = getattr(g, "gencode", None)
         if got is not None and got != wanted:
             raise ConfigError(
                 f"gene {g.gid} carries GENCODE {got} annotations "
-                f"but θ.gencode={wanted}")
+                f"but the config's gencode={wanted}")
     if f.get("require_gene_in_annotation"):
         out = [(e, g) for e, g in out if g.gencode_tss and g.exons]
     if f.get("max_tss_distance"):
         lim = int(f["max_tss_distance"])
         out = [(e, g) for e, g in out if abs(e.mid() - g.provided_tss) <= lim]
     if f.get("min_tss_distance"):
-        # Purely a compute optimisation for testing one distance bin,
-        # and safe as one because a pair's score never depends on which
-        # other pairs are present: a bin's auPRC from a
-        # distance-restricted table is bit-identical to the full run's.
-        # Measured against `provided_tss`, matching `max_tss_distance`
-        # and the figure's own binning, and not against the anchor,
-        # which can sit somewhere else entirely.
+        # Saves compute when testing one distance bin, and is exact: a
+        # pair's score never depends on the other pairs. Measured from
+        # `provided_tss`, like `max_tss_distance` and the distance bins,
+        # not from the anchor.
         lo = int(f["min_tss_distance"])
         out = [(e, g) for e, g in out if abs(e.mid() - g.provided_tss) >= lo]
     if f.get("min_elements_per_gene"):
@@ -4567,56 +3818,31 @@ def build_pair_table(pairs: List[Tuple[Enhancer, Gene]],
 
 
 def gpu_subset(theta: Dict[str, Any]) -> Dict[str, Any]:
-    """Return the theta fields the artefact cache key depends on.
+    """The theta fields of the artefact cache key: those that shape it.
 
-    Everything listed here changes the stored artefact itself, so two
-    runs differing in any of them must not share a cached map. The
-    parameters left out are pure reductions of a map already computed,
-    and are what makes the free grid free.
+    Fields left out only reduce a finished map, which is what makes the
+    free grid free. The cache lives for one gene of one run, where theta
+    is fixed, so the key is unique there whatever this lists; not listed
+    are `mean_subtract` (it shapes a gradient map unless
+    `--free-mean-subtract`) and add-on settings (`readout_tss_set`).
     """
     keys = ("model", "replicates", "gencode", "anchor", "tss_major",
             "tss_major_assay", "tss_major_cell_type",
             "assay", "cell_type", "region", "tss_width", "track_agg",
-            # readout_anchor moves READOUT-BINS off the window centre
-            # onto the gene's own TSS, so it changes the differentiated
-            # scalar and therefore the map. GPU-forcing for the same
-            # reason bin_overlap is at region=exons.
+            # Both move READOUT-BINS, so the differentiated scalar changes;
+            # exon_source also moves EXON-CENTROID, and with it the window.
             "readout_anchor",
-            # GPU-forcing twice over: it moves EXON-CENTROID, so the
-            # input window moves, and it changes READOUT-BINS, so the
-            # differentiated scalar changes.
             "exon_source",
-            # A second backward pass against a second scalar, so
-            # `gradient_map` returns four channels instead of two: a map
-            # cached without it cannot serve a run with it, because the
-            # shapes differ. The key already separates the two settings
-            # through its `tracks` component, so listing it here
-            # changes no result. It is listed anyway so that the key is
-            # faithful to its contract rather than correct by
-            # coincidence.
             "strand_mask", "inverse_transform", "log_scalar", "method",
-            # Both change the artefact and not merely its reduction:
-            # bin_abs_order changes how many backward passes a gene
-            # takes, and track_abs_order changes the stored draw from a
-            # scalar to a per-track vector. The cache is per-run and
-            # both are constant within a run, so listing them cannot
-            # change a result; it keeps the key correct for a cache that
-            # outlives one run.
+            # Not reductions: bin_abs_order sets the backward passes,
+            # track_abs_order makes an ISM draw per track.
             "bin_abs_order", "track_abs_order",
-            # Not reductions at all: these decide which bases are
-            # perturbed and with what, so every forward pass differs.
             "ism_window", "ism_mode", "ism_shuffles",
-            # Also artefact-level: tta decides how many passes run and
-            # which sequence each one sees, and tta_shift_bp sets the
-            # offset those shifted sequences are taken at.
             "tta", "tta_shift_bp",
             "seed")
     d = {k: theta[k] for k in keys}
     if theta["method"] != "attention":
-        # READOUT-BINS consumes it, so it changes the differentiated
-        # scalar and therefore the map. On the attention path no gene
-        # scalar is computed, the map does not depend on it, and the
-        # parameter is free.
+        # READOUT-BINS reads it; an attention map has no gene scalar.
         d["bin_overlap"] = theta["bin_overlap"]
     return d
 
@@ -4634,14 +3860,14 @@ def pair_row(rank: int, theta: Dict[str, Any], gene: Gene, enh: Enhancer,
              in_window: bool, score: Any) -> Dict[str, Any]:
     """One output row: the pair's identity, then its score columns.
 
-    Every `rows.append` site goes through here, so the columns cannot
-    drift between the scored and the out-of-window paths; the
-    DictWriter rejects a ragged row.
+    Every row is built here, scored or out of window, so none can be
+    ragged (the DictWriter would reject it).
     """
     row = {"_gene_rank": rank,
            "screen": theta["screen"], "gene": gene.gid,
            "enhancer": enh.eid, "chrom": enh.chrom,
            "start": enh.start, "end": enh.end,
+           # from the gene's one TSS, its first screen row's (load_screen)
            "distance_to_tss": enh.mid() - gene.provided_tss,
            "in_window": in_window}
     row.update(score_columns(score, theta))
@@ -4652,13 +3878,14 @@ def pair_row(rank: int, theta: Dict[str, Any], gene: Gene, enh: Enhancer,
 class RunStats:
     """What one run did, for the manifest."""
 
+    #: One per gradient or attention map (however many backward passes
+    #: `bin_abs_order=before` makes) and per ISM forward pass.
     gpu_calls: int = 0
     cache_hits: int = 0
     pairs_scored: int = 0
     pairs_dropped: int = 0
-    #: "i/n" when this process computed one shard of the gene list,
-    #: else None. Recorded so that a partial score table can never be
-    #: mistaken for a complete one.
+    #: "i/n" for one shard of the gene list, so a partial table is never
+    #: taken for a complete one; else None.
     shard: Optional[str] = None
 
 
@@ -4666,22 +3893,15 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
                    backend: Backend) -> Tuple[List[Dict[str, Any]], RunStats]:
     """Score every pair in `pairs`, sharing one artefact per gene.
 
-    This is the driver `score_pair` defines the contract for: it caches
-    the expensive artefact across the enhancers of a gene and rescores
-    the free grid from it, and must still return, pair for pair, what
-    the definition returns.
+    The cached driver of `score_pair`, which it must match pair for
+    pair. Returns (rows, stats); rows come grouped by gene, genes in
+    order of first appearance.
     """
-    warns = validate(theta)
+    validate(theta)
     rho = resolve(theta, backend.meta)
-    # Anchor-table warnings are raised at load time, before this
-    # function runs, so they arrive through the module accumulator
-    # rather than from validate(). Without this the manifest reports
-    # "warnings": [] for a run whose anchor provenance could not be
-    # verified.
-    rho.warnings = list(warns) + [w for w in ANCHOR_WARNINGS if w not in warns]
-    # The frame guard, before any model call: refuse an augmentation
-    # whose frame cannot be exact, certify the readout on the model's own
-    # geometry with the exact probe, and arm the run-time agreement gate.
+    # The frame guard, before any model call: refuse an augmentation with
+    # no exact frame, certify the readout with the exact probe on the
+    # model's geometry, and arm the run-time agreement gate.
     check_frame_contract(theta, backend)
     FRAME_REPORT.clear()
     FRAME_REPORT.update(frame_selftest(backend.meta, theta))
@@ -4689,7 +3909,10 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
     reps = tuple(range(1, theta["replicates"] + 1))
     table = build_pair_table(pairs, theta)
     stats = RunStats()
-    cache: Dict[str, Any] = {}
+    # One gene's artefacts, cleared per gene. It serves a repeated
+    # (window, replicate, augmentation): tta=avsec8 draws with
+    # replacement, and pair anchors can share a window.
+    cache: Dict[Any, Any] = {}
     rows: List[Dict[str, Any]] = []
 
     by_gene: Dict[str, List[Enhancer]] = {}
@@ -4701,10 +3924,8 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
             order.append(g.gid)
         by_gene[g.gid].append(e)
 
-    # A `--only-genes` ID the cohort does not contain is a typo or an
-    # outdated alias. Left alone it fails quietly: a table of zero rows
-    # that a top-up step merges as "nothing to add", leaving the base
-    # table short while every step exits 0.
+    # An `--only-genes` id the cohort lacks (a typo, an old alias) would
+    # give an empty table that a top-up merges as "nothing to add".
     if ONLY_GENES is not None:
         missing = sorted(ONLY_GENES - by_gene.keys())
         if missing:
@@ -4717,17 +3938,22 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
     enhancer_anchored = theta["anchor"] in ("enhancer",
                                             "enhancer-tss-midpoint")
 
-    # Progress reporting is pure instrumentation and has to stay that
-    # way: it reads `stats` and the clock, touches nothing else, and no
-    # score can depend on it.
-    #
-    # It writes to stderr and flushes explicitly. Redirected stdout is
-    # block-buffered at about 8 KB, so a long run's log sits at zero
-    # bytes and a live run is indistinguishable from a stalled one. It
-    # reports work DONE rather than work started, and extrapolates the
-    # finish from the measured rate rather than from an assumed one.
+    # The genes this process scores, selected by the GLOBAL rank `i`
+    # (`order` spans the whole pair table on every shard). Rows carry it
+    # as `_gene_rank`, and a stable sort on it rebuilds the unsharded
+    # table bit for bit (self-tested). Row order is part of the result:
+    # a statistic that numbers its resampling units in table order would
+    # draw other resamples from a permutation of the same rows.
+    shard_i, shard_n = SHARD
+    mine = [(i, gid) for i, gid in enumerate(order)
+            if i % shard_n == shard_i
+            and (ONLY_GENES is None or gid in ONLY_GENES)]
+
+    # Progress reads only `stats` and the clock, so no score depends on
+    # it. It goes to stderr, flushed: redirected stdout is block-buffered,
+    # so a live run would look stalled.
     t_start = time.time()
-    n_genes = len(order)
+    n_genes = len(mine)
     try:
         every = int(os.environ.get("SCORE_EG_PROGRESS_EVERY", "200"))
     except ValueError:
@@ -4748,40 +3974,37 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
                          windows: Sequence[Window], augs: Sequence[Aug]):
         """The maps for one gene, keyed (window, replicate, augment).
 
-        Every enhancer of the group reads the same maps, which is the
-        whole saving over `score_pair`: the expensive artefact is a
-        property of the gene and the window, not of the pair. The
-        second dict is the ISM wild type, empty for the other methods.
+        Shared by every enhancer of the group (the saving over
+        `score_pair`). The second dict is the ISM wild type, else empty.
         """
         store: Dict[Tuple[int, int, int], Any] = {}
         wt: Dict[Tuple[int, int, int], float] = {}
         gate_T: Dict[Tuple[int, int, int], Any] = {}   # the agreement gate
+        ism = theta["method"] == "ism"
+        # An ISM artefact holds the draws of this group's enhancers only.
+        group_ids = tuple(e.eid for e in group) if ism else ()
         for iw, w in enumerate(windows):
             for ir, r in enumerate(reps):
                 for ia, a in enumerate(augs):
-                    key = cache_key(theta, rho, gene, w, r, a)
+                    key = (cache_key(theta, rho, gene, w, r, a), group_ids)
                     if key in cache:
                         stats.cache_hits += 1
-                        artefact = cache[key]
-                    elif theta["method"] == "ism":
-                        artefact = ism_map(gene, group, w, r, a,
-                                           theta, rho, backend)
+                    elif ism:
+                        cache[key] = ism_map(gene, group, w, r, a,
+                                             theta, rho, backend)
                         stats.gpu_calls += (
-                            1 + len(artefact[0]) * theta["ism_shuffles"])
-                        cache[key] = artefact
-                        gate_T[(iw, ir, ia)] = artefact[1]
+                            1 + len(cache[key][0]) * theta["ism_shuffles"])
+                        gate_T[(iw, ir, ia)] = cache[key][1]
                     else:
-                        artefact = attribution_map(w, gene, r, a,
-                                                   theta, rho, backend)
+                        cache[key] = attribution_map(w, gene, r, a,
+                                                     theta, rho, backend)
                         stats.gpu_calls += 1
-                        cache[key] = artefact
                         gate_T[(iw, ir, ia)] = getattr(backend, "_last_T",
                                                        float("nan"))
-                    if theta["method"] == "ism":
-                        store[(iw, ir, ia)] = artefact[0]
-                        wt[(iw, ir, ia)] = artefact[1]
+                    if ism:
+                        store[(iw, ir, ia)], wt[(iw, ir, ia)] = cache[key]
                     else:
-                        store[(iw, ir, ia)] = artefact
+                        store[(iw, ir, ia)] = cache[key]
         frame_gate.observe(gene.gid, augs, gate_T, backend.meta)
         return store, wt
 
@@ -4792,11 +4015,8 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
                        pm: PostMapCache):
         """One pair's score, plus the columns any free grid adds.
 
-        The maps are rescored under every post-map overlay here, while
-        the pair and its maps are both in hand: this is the only point
-        in the program where they are. `pm` is the gene group's
-        `PostMapCache`, so the merges, collapses, |M| and divisors are
-        computed once for all its enhancers and grid cells.
+        The grid is scored here, the one place where a pair and its maps
+        are both in hand. `pm` is the gene group's `PostMapCache`.
         """
         if theta["method"] == "ism":
             return ism_combine(store, wt, enh, windows, reps, augs, theta,
@@ -4808,11 +4028,9 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
                for k, M in merged.items()}
         score = combine(per, n_w, n_r, n_a, theta)
         if FREE_GRID and score is not ABSENT:
-            # `store`, not `merged`: the grid re-merges per variant, so
-            # replicate_abs_order and tta_abs_order are free axes too.
+            # `store`, not `merged`: the grid re-merges per variant.
             extra = free_grid_scores(store, enh, windows, n_w, n_reps,
-                                     n_augs, theta, grid,
-                                     gene_gid=gene.gid, cache=pm)
+                                     n_augs, theta, grid, cache=pm)
             absent = [k for k, v in extra.items() if v is ABSENT]
             if absent:
                 raise AssertionError(
@@ -4823,21 +4041,14 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
                     "happen unless reduce_pair's out-of-window test has "
                     "started depending on the pooling.")
             score = dict(extra, score=score)
-        if MULTI_CHANNEL and score is not ABSENT:
-            bmix = multi_mix_scores(store, enh, windows, n_w, n_reps,
-                                    n_augs, theta, grid, gene_gid=gene.gid,
-                                    cache=pm)
-            base = score if isinstance(score, dict) else {"score": score}
-            score = dict(bmix, **base)
         return score
 
     def emit_unreachable(rank: int, gene: Gene,
                          group: Sequence[Enhancer]) -> None:
         """Record pairs that no anchor window reaches.
 
-        `in_window` is False by construction, written literally rather
-        than through `pair_in_window`, so the column cannot silently
-        disagree with the branch that produced it.
+        `in_window` is a literal False, not `pair_in_window`, so it
+        cannot disagree with the branch that wrote it.
         """
         for e in group:
             s = out_of_window(theta)
@@ -4847,67 +4058,27 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
             stats.pairs_scored += 1
             rows.append(pair_row(rank, theta, gene, e, False, s))
 
-    # Sharding. `order` is built from the WHOLE pair table on every
-    # shard, so `i` is a global gene rank and the shards partition the
-    # genes without any of them needing to know what the others did.
-    # Rows carry `_gene_rank`, and a stable sort on it rebuilds exactly
-    # the table an unsharded run writes.
-    #
-    # Row order is not cosmetic here: the paper's bootstrap numbers its
-    # resampling units in table order, so a permutation of the same rows
-    # changes every interval and p-value. A shard-and-concatenate that
-    # got the order wrong would move them while looking perfectly
-    # healthy. Hence a stable sort on a recorded rank rather than a
-    # concatenation, and hence a self-test that demands
-    # sharded-then-merged be BIT-IDENTICAL to unsharded, not close.
-    shard_i, shard_n = SHARD
     if shard_n > 1:
         stats.shard = f"{shard_i}/{shard_n}"
-    for i, gid in enumerate(order):
-        if shard_n > 1 and i % shard_n != shard_i:
-            continue
-        # Applied AFTER the shard test and against the same global `i`,
-        # so a restricted run is a subset of the rows the unrestricted
-        # run writes, in the same order.
-        if ONLY_GENES is not None and gid not in ONLY_GENES:
-            continue
-        if every > 0 and i > 0 and i % every == 0:
-            report_progress(i)
+    for done, (i, gid) in enumerate(mine):
+        if every > 0 and done > 0 and done % every == 0:
+            report_progress(done)
+        cache.clear()
         gene, enhs = genes[gid], by_gene[gid]
-        # Inside the gene loop, not hoisted above it: `tta = avsec8`
-        # draws a fresh eight per input sequence, as Avsec 2021 augments
-        # each sequence independently, and the four deterministic
-        # settings return the same tuple every time. Hoisting would buy
-        # nothing and would make the random draw wrong. `score_pair`
-        # calls this with the same key, which is what keeps the
-        # definition and the driver equal pair for pair.
+        # Drawn per gene, never hoisted: `tta = avsec8` draws a fresh
+        # eight per input sequence (Avsec 2021 augments each one
+        # independently), keyed as `score_pair` keys it, so the driver
+        # matches the definition.
         augs = augmentations(theta, gid)
-        # Skip a gene with nothing scoreable, before spending a model
-        # call on it.
-        #
-        # Every arm decides out-of-window by the same one-line test:
-        # the enhancer MIDPOINT inside the window. `reduce_pair` returns
-        # OUT-OF-WINDOW before it looks at `enh_span` at all, so a span
-        # that overlaps the edge contributes nothing, and `ism_map`
-        # applies the identical test. If no enhancer of this gene has
-        # its midpoint in any window, every pair of the gene returns
-        # OUT-OF-WINDOW whatever the method, and the pass that produced
-        # the map was spent on nothing. On Gasperini two thirds of the
-        # genes are in that state.
-        #
-        # This is neither a heuristic nor an approximation: the rows
-        # written below are exactly the rows the full path writes, which
-        # is why the self-test asserts bit-identity rather than
-        # closeness.
-        #
-        # The check itself is free, being integer comparisons on
-        # coordinates with no model and no sequence. The windows it
-        # needs are REUSED below rather than recomputed: with
-        # `--anchors` MAJOR-TSS is a dict lookup, but without it
-        # MAJOR-TSS costs one forward pass per candidate TSS, so
-        # computing the windows twice per gene would double that. The
-        # saving must not be paid for on the path that has no
-        # precomputed anchor.
+        # Skip a gene no window reaches before computing its maps.
+        # `reduce_pair` and `ism_map` decide OUT-OF-WINDOW by the same
+        # test (the enhancer MIDPOINT in the window), so the score columns
+        # are exactly the full path's (the self-test asserts it bit for
+        # bit). Under --free-grid the skipped rows' nu_* hold the
+        # out-of-window value, where the full path would write the
+        # divisors of a map computed for nothing. The windows are reused
+        # below: without `--anchors`, MAJOR-TSS costs one forward pass per
+        # candidate TSS.
         gene_windows = None
         if not enhancer_anchored:
             gene_windows = anchor_windows(None, gene, theta, rho, backend)
@@ -4915,28 +4086,14 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
                        for w in gene_windows for e in enhs):
                 emit_unreachable(i, gene, enhs)
                 continue
-        # An enhancer-dependent anchor moves the whole block inside the
-        # pair loop, since the window then differs per enhancer.
+        # An enhancer anchor gives each enhancer its own window and group.
         groups = [[e] for e in enhs] if enhancer_anchored else [enhs]
         for group in groups:
             windows = (anchor_windows(group[0], gene, theta, rho, backend)
                        if enhancer_anchored else gene_windows)
-            # Readout-anchor reachability. With `readout_anchor =
-            # gene-tss` the readout is pinned to the gene's TSS while
-            # the anchor places the window elsewhere, so the TSS can
-            # fall outside the model's PREDICTED region: Enformer emits
-            # only the central 114,688 bp of its 196,608 bp input.
-            # `gene_scalar_fn` raises on an empty readout, and that
-            # guard is unreachable while the readout sits at w.centre,
-            # which is predicted by construction. Here it is reachable,
-            # so the pair is resolved as OUT-OF-WINDOW exactly as an
-            # unreachable enhancer is, rather than killing the arm on
-            # its first distant pair.
-            if theta.get("readout_anchor") == "gene-tss" and windows:
-                if all(bin_of(gene.provided_tss, w_, backend.meta) is None
-                       for w_ in windows):
-                    emit_unreachable(i, gene, group)
-                    continue
+            if readout_unreachable(gene, windows, theta, backend.meta):
+                emit_unreachable(i, gene, group)
+                continue
             store, wt = gather_artefacts(gene, group, windows, augs)
             # One post-map memo per gene group, dropped with it.
             pm = PostMapCache()
@@ -4948,12 +4105,11 @@ def run_experiment(pairs: List[Tuple[Enhancer, Gene]], theta: Dict[str, Any],
                 stats.pairs_scored += 1
                 rows.append(pair_row(i, theta, gene, e,
                                      pair_in_window(e, windows), score))
-    # The final line carries the measured rate for the whole run, so a
-    # throughput can be read rather than guessed. It is gated on the run
-    # being big enough to have been tracked at all: unconditionally it
-    # would print one line per config through the self-test, where it
-    # would bury a real FAIL, and a cohort smaller than one reporting
-    # interval finishes before there is anything to report.
+            # Dropped here, not when the next group's are gathered, so a
+            # run holds one gene's maps at a time.
+            del store, wt, pm
+    # The whole run's rate, only for runs long enough to have reported
+    # progress: else each small self-test run adds a line, burying a FAIL.
     if every > 0 and n_genes >= every:
         report_progress(n_genes)
     if not frame_gate.checked:
@@ -4970,20 +4126,20 @@ def manifest(theta: Dict[str, Any], rho: Resolved, stats: RunStats,
              runtime: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Build the run's audit trail.
 
-    `runtime` holds facts about the machine that ran it: which weights,
-    which FASTA, which device. They are kept out of `config` so that
-    they never enter the cache key, and recorded so that a score can be
-    traced back to the checkpoint that produced it.
+    `runtime`: the weights, FASTA and device that ran it, kept out of
+    `config` (so out of the cache key) and recorded so a score traces
+    to its checkpoint. `_shard` names a partial table's shard;
+    scripts/merge_shards.py sets it to null when merging.
     """
+    shard = {"_shard": stats.shard} if stats.shard else {}
     return {
+        **shard,
         "runtime": runtime or {},
         "config": {k: (list(v) if isinstance(v, tuple) else v)
                    for k, v in theta.items() if not k.startswith("_")},
         "name": theta.get("_name"), "protocol": theta.get("_protocol"),
-        # `config` above is the RESOLVED state; this is how it was
-        # reached. Both are needed, because the resolved state alone
-        # cannot say that a run was a one-flag ablation off a named
-        # config.
+        # How the RESOLVED `config` was reached: it alone cannot say a
+        # run was a one-flag ablation off a named config.
         "overrides": list(theta.get("_overrides", ())),
         "resolved": {"model": rho.meta.name, "seq_len": rho.meta.seq_len,
                      "bin_size": rho.meta.bin_size, "tracks": list(rho.tracks),
@@ -5003,13 +4159,8 @@ SYNTH_SEQ_LEN = 8192
 
 def toy_cohort(n_genes: int = 4, per_gene: int = 3,
                seq_len: int = SYNTH_SEQ_LEN) -> List[Tuple[Enhancer, Gene]]:
-    """Build a small in-memory stand-in for a screen.
-
-    Sized so that every pair is reachable under every anchor, and so
-    that a 2 kb ISM window around any enhancer fits entirely inside the
-    input. Out-of-window behaviour is tested separately, with an
-    enhancer placed deliberately far away.
-    """
+    """A small in-memory screen: every pair is reachable under every anchor,
+    and a 2 kb ISM window around any enhancer fits inside the input."""
     pairs = []
     for gi in range(n_genes):
         tss = seq_len // 2 + 137 * gi
@@ -5039,10 +4190,7 @@ _Check = Callable[..., None]
 
 def self_test() -> int:
     """Exercise every method, reduction and combiner without weights.
-
-    Each call below is one named group of checks; `check` counts them
-    and prints only the failures.
-    """
+    `check` counts the checks and prints only the failures."""
     ok, fail = 0, 0
 
     def check(label: str, cond: bool, detail: str = "") -> None:
@@ -5064,40 +4212,46 @@ def self_test() -> int:
         "abs_map": True, "normalise": "none", "enh_agg": "sum",
         "enh_span": 2000,
     })
-    # The ISM fixture the track and lever checks vary one field of.
-    # `track_agg` is "mean" rather than `base`'s "sum" because
-    # `track_abs_order=before` is defined only for the mean and the
-    # validator enforces that, so the fixture has to opt in.
+    # The ISM fixture the track and lever checks vary one field of; the
+    # per-track sum check scales its track_agg=mean by the track count.
     ism_base = dict(base, method="ism", enh_agg="point", enh_span=None,
                     normalise="none", track_agg="mean", ism_shuffles=4,
                     ism_mode="random-replace",
                     ism_statistic="abs_mean_diff")
 
-    _test_methods(check, pairs, base)
-    _test_scale_invariance(check, pairs, base)
-    _test_bin_abs_order(check, pairs, base)
-    _test_pair_filters(check, pairs, base)
-    _test_ism_statistics(check, pairs, base)
-    _test_cage_track_sets(check, ism_base)
-    _test_ism_levers(check, pairs, base, ism_base)
-    _test_overrides(check, base, ism_base)
-    _test_anchor_provenance(check, base)
-    _test_unreachable_gene(check, pairs, base)
-    _test_validator(check, base)
-    _test_out_of_window(check, pairs, base)
-    _test_free_grid(check, pairs, base)
-    _test_free_replicate_order(check, pairs, base)
-    _test_receptive_field(check, pairs, base)
-    _test_output_bin_geometry(check)
-    _test_bin_overlap(check, pairs, base)
-    _test_ism_edge_clipping(check, pairs, base)
-    _test_perturb(check)
-    _test_definition_matches_driver(check, pairs, base)
-    _test_post_map_cache(check, base)
-    _test_frame_guard(check, pairs, base)
-    _test_abs_order_vacuity(check, pairs, base)
-    _test_shipped_configs(check)
-    _test_backend_capabilities(check, base)
+    groups = ((_test_methods, (pairs, base)),
+              (_test_scale_invariance, (pairs, base)),
+              (_test_bin_abs_order, (pairs, base)),
+              (_test_pair_filters, (pairs, base)),
+              (_test_ism_statistics, (pairs, base)),
+              (_test_cage_track_sets, (ism_base,)),
+              (_test_ism_levers, (pairs, base, ism_base)),
+              (_test_overrides, (base, ism_base)),
+              (_test_anchor_provenance, (base,)),
+              (_test_unreachable_gene, (pairs, base)),
+              (_test_validator, (base,)),
+              (_test_refusals, (pairs, base)),
+              (_test_out_of_window, (pairs, base)),
+              (_test_free_grid, (pairs, base)),
+              (_test_free_replicate_order, (pairs, base)),
+              (_test_receptive_field, (pairs, base)),
+              (_test_output_bin_geometry, ()),
+              (_test_bin_overlap, (pairs, base)),
+              (_test_ism_edge_clipping, (pairs, base)),
+              (_test_perturb, ()),
+              (_test_definition_matches_driver, (pairs, base)),
+              (_test_artefact_cache, (pairs, base)),
+              (_test_post_map_cache, (base,)),
+              (_test_frame_guard, (pairs, base)),
+              (_test_abs_order_vacuity, (pairs, base)),
+              (_test_shipped_configs, ()),
+              (_test_backend_capabilities, (base,)))
+    for fn, args in groups:
+        # A group that raises is one failure; the groups after it still run.
+        try:
+            fn(check, *args)
+        except Exception as exc:                                # noqa: BLE001
+            check(fn.__name__, False, f"raised {type(exc).__name__}: {exc}")
 
     print(f"\nself-test: {ok} passed, {fail} failed")
     return 0 if fail == 0 else 1
@@ -5106,10 +4260,8 @@ def self_test() -> int:
 def _test_methods(check: _Check,
                   pairs: List[Tuple[Enhancer, Gene]],
                   base: Dict[str, Any]) -> None:
-    """Every method and reduction scores every pair, finitely.
-
-    Also pins the cache: one backward pass per gene, not per pair.
-    """
+    """Every method and reduction scores every pair, finitely, and the
+    cache makes one backward pass per gene, not per pair."""
     for method, extra in (("gradient", {}),
                           ("attention", {}),
                           ("ism", {"enh_agg": "point", "enh_span": None,
@@ -5126,7 +4278,6 @@ def _test_methods(check: _Check,
               all(r["score"] >= 0 for r in rows))
         check(f"{method}: gpu_calls > 0", stats.gpu_calls > 0)
 
-    # The cache serves every enhancer of a gene from one pass.
     theta = dict(base)
     rows, stats = _synthetic_run(pairs, theta)
     n_genes = len({g.gid for _, g in pairs})
@@ -5135,7 +4286,6 @@ def _test_methods(check: _Check,
           f"{stats.gpu_calls} calls for {n_genes} genes, "
           f"{len(pairs)} pairs")
 
-    # Every enhancer-window reduction runs and stays finite.
     for agg, extra in (("sum", {}), ("mean", {}), ("max", {}),
                        ("gaussian", {"gaussian_sigma": 300,
                                      "gaussian_truncate": 4})):
@@ -5158,14 +4308,10 @@ def _test_methods(check: _Check,
 def _test_scale_invariance(check: _Check,
                            pairs: List[Tuple[Enhancer, Gene]],
                            base: Dict[str, Any]) -> None:
-    """`normalise=global` divides out a positive rescaling of the map.
-
-    That is what makes `log_scalar` inert for a gradient:
-    d log(C+S)/dx = (1/(C+S)) dS/dx differs from dS/dx only by a
-    per-gene positive constant. The exact statement is therefore about
-    the reducer, so it is tested on `reduce_pair` directly and at
-    machine precision, and only then end to end.
-    """
+    """`normalise=global` divides out a positive rescaling of the map, which
+    makes `log_scalar` inert for a gradient: d log(C+S)/dx = (1/(C+S)) dS/dx
+    is dS/dx times a per-gene positive constant. Exact on `reduce_pair`,
+    so tested there first, at machine precision."""
     rng = np.random.RandomState(7)
     M = rng.randn(SYNTH_SEQ_LEN)
     e0, g0 = pairs[0]
@@ -5185,9 +4331,8 @@ def _test_scale_invariance(check: _Check,
           abs(reduce_pair(M, e0, w0, theta, 1)
               - reduce_pair(2.0 * M, e0, w0, theta, 1)) > 1e-9)
 
-    # End to end the claim holds only to the accuracy of the stand-in
-    # backend's finite-difference Jacobian, so the tolerance is loose
-    # and the residual is reported rather than swallowed.
+    # End to end the identity holds only to the stand-in's finite
+    # differences: a loose tolerance, with the residual printed.
     raw = dict(base, log_scalar=False, normalise="global",
                inverse_transform=False)
     logged = dict(raw, log_scalar=True)
@@ -5212,22 +4357,12 @@ def _test_scale_invariance(check: _Check,
 def _test_bin_abs_order(check: _Check,
                         pairs: List[Tuple[Enhancer, Gene]],
                         base: Dict[str, Any]) -> None:
-    """|.| before or after the readout-bin sum.
-
-    The two orders differ only where a nucleotide pushes the readout
-    bins in OPPOSITE directions: per position sum_b |g_b| >=
-    |sum_b g_b|, with equality whenever the per-bin gradients share a
-    sign. The stand-in's response kernel is positive everywhere, so its
-    per-bin gradients are always sign-aligned and the two orders agree
-    exactly. That makes it the wrong probe for the numerical difference
-    and the right probe for the plumbing, so the plumbing is what is
-    tested: `before` takes one gradient per readout bin and `after`
-    exactly one. A live difference needs a real backend.
-    """
-    # Count by patching the instance's bound method rather than
-    # wrapping the object: `one_hot` dispatches on
-    # `isinstance(backend, SyntheticBackend)`, so a delegating wrapper
-    # loses the pseudo-sequence and the run dies asking for a FASTA.
+    """|.| before or after the readout-bin sum: `before` takes one gradient
+    per readout bin, `after` one in all. The values differ only where the
+    per-bin gradients differ in sign (sum_b |g_b| >= |sum_b g_b|), never on
+    the stand-in's positive kernel, so only the plumbing is tested here."""
+    # Patch the bound method, not a wrapper: `one_hot` dispatches on
+    # isinstance(backend, SyntheticBackend), and a wrapper would need a FASTA.
     cfg = dict(base, tss_width=384)          # 384 / 128 = 3 readout bins
     scores = {}
     for order, expect in (("after", 1), ("before", 3)):
@@ -5251,17 +4386,13 @@ def _test_bin_abs_order(check: _Check,
               len(set(seen)) == expect, f"saw {sorted(set(seen))}")
     rel = max(abs(a - b) / max(abs(a), 1e-30)
               for a, b in zip(scores["after"], scores["before"]))
-    # The tolerance is finite-difference limited rather than algebraic:
-    # the stand-in differentiates by central differences at h = 1e-4,
-    # and `before` accumulates three of those where `after` takes one,
-    # so the two agree to about 1e-8 rather than to machine epsilon.
+    # Finite differences (h = 1e-4; three in `before`, one in `after`)
+    # limit the agreement to about 1e-8, not machine epsilon.
     check("the two orders agree on the synthetic backend, whose "
           "per-bin gradients share a sign",
           rel < 1e-6, f"worst relative difference {rel:.3e}")
-    # Reported on success as well as on failure. `bin_abs_order` is a
-    # pre-registered parameter, so how much of this agreement is
-    # algebraic and how much is finite-difference limited is exactly
-    # what a reader needs to see.
+    # Printed on success too: the residual shows how much of the
+    # agreement is finite-difference limited.
     print(f"  note: bin_abs_order before-vs-after residual = {rel:.3e} "
           f"(central differences at h=1e-4; `before` accumulates three "
           f"where `after` takes one)")
@@ -5270,15 +4401,10 @@ def _test_bin_abs_order(check: _Check,
 def _test_pair_filters(check: _Check,
                        pairs: List[Tuple[Enhancer, Gene]],
                        base: Dict[str, Any]) -> None:
-    """`pair_filters.min_tss_distance` cuts the table where it says.
-
-    The filter exists to test ONE distance bin at a fraction of the
-    cost, so a silent no-op wastes the saving and a silent over-cut
-    corrupts the auPRC. Toy distances are 400, 1000 and 1600 bp, which
-    pins all three behaviours: the bound is inclusive, it composes with
-    `max_tss_distance` into a band, and it is measured against
-    `provided_tss`.
-    """
+    """`pair_filters.min_tss_distance` (a saving when one distance bin is
+    scored) cuts the table where it says. The toy distances (400, 1000,
+    1600 bp) pin an inclusive bound, measured from `provided_tss`, that
+    forms a band with `max_tss_distance`."""
     def dists(sel):
         table = build_pair_table(pairs, dict(base, pair_filters=sel))
         return sorted(abs(e.mid() - g.provided_tss) for e, g in table)
@@ -5339,23 +4465,13 @@ def _test_ism_statistics(check: _Check,
 def _test_cage_track_sets(check: _Check, ism_base: Dict[str, Any]) -> None:
     """Each CAGE cell-type key resolves to the tracks it names.
 
-    Three claims per model, each of which a plausible wiring bug would
-    break:
-
-      1. The strand mask still bites. GENE-SCALAR keeps a track whose
-         strand is `None`, so declaring 1,276 tracks and forgetting
-         their strands makes `strand_mask=auto` silently inert: the arm
-         would average 1,276 tracks while its name says 638, and no
-         score-table column would show it. Asserted as the read count
-         per strand, not as "the map is populated".
-      2. The ten draws are Enformer's ten draws. The two target files
-         are index-aligned by biological sample, so ordinal k names
-         Enformer 4675+k and Borzoi (2k, 2k+1), the same FANTOM sample.
-         If that alignment stops holding, the two bands stop being
-         paired and the cross-model comparison quietly becomes a
-         comparison of different cell types.
-      3. ("cage","k562") still resolves to its own tracks, or every
-         reported CAGE number refers to a different readout.
+    1. The strand mask bites: the gene scalar keeps a track whose strand
+       is None, so undeclared strands would average 1,276 tracks where the
+       name says 638, unseen in the table. Checked as reads per strand.
+    2. Borzoi's random draws are Enformer's: the target files align by
+       sample, so ordinal k is Enformer 4675+k and Borzoi (2k, 2k+1);
+       otherwise the two models' bands compare different samples.
+    3. ("cage", "k562") still resolves to its own tracks.
     """
     # The singleton keys isolate exactly one FANTOM library each.
     for ct, want in (("k562", (4828, 5111)),
@@ -5403,8 +4519,7 @@ def _test_cage_track_sets(check: _Check, ism_base: Dict[str, Any]) -> None:
           len({t // 2 for i in range(10)
                for t in BORZOI_META.tracks[("cage", "rand2-s%d" % i)]})
           == 20)
-    # The (even, odd) = (+, -) rule the whole block rests on, stated
-    # where it can fail loudly.
+    # The (even, odd) = (+, -) strand rule the block rests on.
     check("Borzoi CAGE strand map follows (even, odd) = (+, -) for "
           "all 1,276",
           all(BORZOI_META.track_strand[t] == ("+" if t % 2 == 0 else "-")
@@ -5415,17 +4530,11 @@ def _test_cage_track_sets(check: _Check, ism_base: Dict[str, Any]) -> None:
           set(BORZOI_META.tracks[("cage", "not-k562")])
           == set(BORZOI_CAGE_BLOCK) - {306, 307, 872, 873})
 
-    # AlphaGenome carries the same three hazards plus two of its own:
-    #
-    #   4. The expansion rule is (k, k+273), not Borzoi's (2k, 2k+1).
-    #      Both are "the pair of strands for sample k" and they
-    #      disagree everywhere except k=0. Borzoi's rule here would
-    #      pair sample k's '+' with a DIFFERENT sample's '-', and
-    #      because both indices are real tracks nothing would raise.
-    #   5. The head is 640 channels but only 546 are real. The other 94
-    #      are organism padding shared with the mouse head: emitted,
-    #      and meaningless. A raw `range(640)` slice would average junk
-    #      into the agnostic arm and look entirely normal.
+    # AlphaGenome adds two hazards of its own:
+    #   4. sample k's strands are (k, k+273), not Borzoi's (2k, 2k+1); the
+    #      wrong rule pairs two samples' strands and raises nothing.
+    #   5. the CAGE head is 640 wide but 546 are tracks; the rest is padding
+    #      shared with the mouse head, which a range(640) slice would read.
     alphagenome = dict(ism_base, model="alphagenome", assay="cage")
     for ct, n_declared, n_read in (("k562", 2, 1), ("all", 546, 273),
                                    ("not-k562", 544, 272),
@@ -5483,11 +4592,7 @@ def _test_ism_levers(check: _Check,
                      base: Dict[str, Any],
                      ism_base: Dict[str, Any]) -> None:
     """The ISM parameters that decide what is perturbed and how."""
-    # ism_window. The perturbation span is placed from the element
-    # midpoint, and that midpoint floors for an even-width element, so
-    # under reverse complement the floor lands on the other side and
-    # the span shifts by 1 bp. `tta` is "none" here, so that never
-    # bites. A wider window must actually widen the lesion.
+    # ism_window: a wider window must widen the lesion.
     narrow = dict(ism_base, ism_window=500)
     wide = dict(ism_base, ism_window=2000)
     s_narrow = [r["score"] for r in _synthetic_run(pairs, narrow)[0]]
@@ -5497,13 +4602,10 @@ def _test_ism_levers(check: _Check,
     check("a 2000 bp lesion differs from a 500 bp one",
           any(abs(x - y) > 1e-12 for x, y in zip(s_narrow, s_wide)))
 
-    # track_abs_order. Two algebraic facts pin the implementation. For
-    # ONE track the two orders are the same expression, so they must
-    # agree to machine precision, which catches a per-track path that
-    # reduces over the wrong axis. For many tracks
-    # mean_T |y_T| >= |mean_T y_T| by the triangle inequality, with no
-    # assumption about the model, so `before` can never score below
-    # `after`; a reversed or misplaced |.| breaks that on some pair.
+    # track_abs_order: on one track both orders are one expression (equal
+    # to machine precision, or the per-track path reduces the wrong axis);
+    # on many, mean_T |y_T| >= |mean_T y_T|, so `before` never scores below
+    # `after`, on any model.
     single = dict(ism_base, cell_type="k562-cnhs11250")
     after_one = [r["score"] for r
                  in run_experiment(pairs,
@@ -5534,10 +4636,8 @@ def _test_ism_levers(check: _Check,
           "(triangle inequality)",
           slack > -1e-12, "worst shortfall %.3e" % slack)
 
-    # track_agg must reach the per-track path. The readout this
-    # reproduces sums 638 tracks (sum_t |df_t|), so a track axis
-    # collapsed by an implicit mean would be 638 times too small, and
-    # that factor cancels in auPRC and would never be noticed.
+    # track_agg must reach the per-track path: an implicit mean would make
+    # a 638-track sum 638 times too small, a factor auPRC never shows.
     meta = make_backend(ism_base, "synthetic").meta
     n_tracks = len(resolve(dict(ism_base, cell_type="all"), meta).tracks)
     before_sum = [r["score"] for r
@@ -5553,10 +4653,8 @@ def _test_ism_levers(check: _Check,
           % n_tracks, worst < 1e-9,
           "worst |delta| = %.3e over %d tracks" % (worst, n_tracks))
 
-    # The draws NEST, which is what makes the ism_shuffles ladder free:
-    # stable_seed keys on the pair and never on the draw index, so
-    # P=10's first four draws ARE P=4's, and a P=4 run is a prefix of a
-    # P=10 run rather than an independent experiment.
+    # The draws nest (stable_seed keys on the pair, not the draw index), so
+    # a P=4 run is the prefix of a P=10 run, not an independent experiment.
     backend = make_backend(ism_base, "synthetic")
     rho = resolve(ism_base, backend.meta)
     enh, gene = pairs[0]
@@ -5574,10 +4672,8 @@ def _test_ism_levers(check: _Check,
           "P=4 %s vs P=10[:4] %s"
           % (np.round(draws4, 6), np.round(draws10[:4], 6)))
 
-    # tss_width=128 is the single-bin readout. It must be exactly the
-    # TSS bin, and unlike every even width it must NOT depend on
-    # strand: the downstream tie-break applies only when k is even and
-    # there is no middle bin to land on.
+    # tss_width=128 reads exactly the TSS bin on either strand: the
+    # downstream tie-break applies only to an even number of bins.
     backend = make_backend(base, "synthetic")
     rho = resolve(base, backend.meta)
     for gene in {g.gid: g for _, g in pairs}.values():
@@ -5600,13 +4696,9 @@ def _test_ism_levers(check: _Check,
 def _test_overrides(check: _Check,
                     base: Dict[str, Any],
                     ism_base: Dict[str, Any]) -> None:
-    """`--set` is indistinguishable from writing the value in the config.
-
-    So the test is an equality against the config form, plus one case
-    per kind of value. A string that survived coercion untyped would
-    fail the domain check later, and the error would then point at the
-    value rather than at the parsing.
-    """
+    """`--set` equals writing the value in the config, checked per kind of
+    value: an uncoerced string would fail later, blaming the value rather
+    than the parsing."""
     flags = ["ism_shuffles=4", "tss_major=true", "cell_type=all",
              "ism_inner_mean=strand,replicate",
              'pair_filters={"min_tss_distance": 1000}',
@@ -5615,8 +4707,7 @@ def _test_overrides(check: _Check,
     check("--set coerces int",
           ov["ism_shuffles"] == 4 and isinstance(ov["ism_shuffles"], int))
     check("--set coerces bool", ov["tss_major"] is True)
-    # No float-coercion check: no parameter currently declares
-    # kind="float". Add one here if a float parameter is introduced.
+    # Add a float case when a parameter declares kind="float" (none does).
     check("--set coerces a comma set",
           ov["ism_inner_mean"] == ("strand", "replicate"))
     check("--set coerces a JSON dict",
@@ -5640,8 +4731,6 @@ def _test_overrides(check: _Check,
             check("--set rejects %s" % (bad_set,), False, "accepted it")
         except ConfigError:
             check("--set rejects %s" % (bad_set,), True)
-    # An override reaches the SAME validator, so it cannot arrive at a
-    # state a config file could not.
     try:
         validate(fill_defaults(
             apply_overrides(dict(base), ["track_abs_order=before"])))
@@ -5652,14 +4741,9 @@ def _test_overrides(check: _Check,
 
 
 def _test_anchor_provenance(check: _Check, base: Dict[str, Any]) -> None:
-    """An anchor table is checked against the ANCHOR's cell type.
-
-    A table is built with one readout cell type and consumed by a run
-    with another, so `validate_anchors` must compare against
-    `tss_major_cell_type` and not `cell_type`. Compare against
-    `cell_type` and every cell-type-agnostic run is rejected against
-    the K562 anchors that are exactly what it should use.
-    """
+    """An anchor table is checked against the anchor's cell type
+    (`tss_major_cell_type`), not the readout's: a cell-type-agnostic run
+    reads `all` with K562 anchors."""
     anchored = dict(base, tss_major=True, tss_major_assay="cage")
     check("major_tss_cell_type follows cell_type when unset",
           major_tss_cell_type(dict(anchored, cell_type="all")) == "all")
@@ -5686,18 +4770,13 @@ def _test_anchor_provenance(check: _Check, base: Dict[str, Any]) -> None:
               "accepted it")
     except ConfigError:
         check("a genuinely wrong anchor cell type still raises", True)
-    # An ABSENT field is unknown, not matching: silence there would
-    # hide a genuine provenance mismatch behind a clean run.
     missing = {k: v for k, v in prov.items() if k != "gencode"}
     warns = validate_anchors(missing, agnostic, "x.tsv")
     check("a missing provenance field warns rather than passing "
           "silently",
           any("records no gencode" in w for w in warns),
           "got %s" % warns)
-    # use_tf_gamma has three states, not two: recorded true, recorded
-    # false, and never recorded. The third has to warn like the second.
-    # It is fixed at True on the theta side, so only the anchor table's
-    # value varies, and it is the half that warns.
+    # The run's use_tf_gamma is fixed at true, so only the table's varies.
     for val, want in (("true", False), ("false", True),
                       ("unrecorded", True), ("", True)):
         warns = validate_anchors(dict(prov, use_tf_gamma=val), agnostic,
@@ -5718,16 +4797,9 @@ def _test_anchor_provenance(check: _Check, base: Dict[str, Any]) -> None:
 def _test_unreachable_gene(check: _Check,
                            pairs: List[Tuple[Enhancer, Gene]],
                            base: Dict[str, Any]) -> None:
-    """A gene no window reaches, under skipping, sharding and topping up.
-
-    The cohort is the toy one plus a gene whose only enhancers sit
-    10 Mb away, which is the case the skip exists for: no window can
-    contain them, every arm returns OUT-OF-WINDOW, and the model call
-    that produced the map was spent on nothing. Each claim below is
-    exact rather than approximate, because these are optimisations on
-    the hot path of every arm and a score that moved by 1e-15 would
-    still be a correctness bug.
-    """
+    """A gene no window reaches (enhancers 10 Mb away, so its model call
+    would score nothing), under skipping, sharding and topping up. Checked
+    exactly: these optimisations sit on every arm's path."""
     far_gene = Gene(gid="FARGENE", chrom="chr1", strand="+",
                     provided_tss=SYNTH_SEQ_LEN // 2,
                     gencode_tss=(SYNTH_SEQ_LEN // 2,),
@@ -5747,20 +4819,21 @@ def _test_unreachable_gene(check: _Check,
                        ("ism", ism_cfg)):
         rows_far, stats_far = run_experiment(
             far_pairs, cfg, make_backend(cfg, "synthetic"))
+        rows_ref, stats_ref = run_experiment(pairs, cfg,
+                                             make_backend(cfg, "synthetic"))
         seen_genes = {r["gene"] for r in rows_far}
+        # The far gene costs no model call: the run without it makes as many.
         check("skip fires on a gene with nothing scoreable (%s)" % label,
-              stats_far.gpu_calls > 0
+              stats_far.gpu_calls == stats_ref.gpu_calls
               and len(seen_genes) == n_far_genes,
-              "gpu_calls=%d genes=%d"
-              % (stats_far.gpu_calls, len(seen_genes)))
+              "gpu_calls=%d, %d without the far gene; genes=%d"
+              % (stats_far.gpu_calls, stats_ref.gpu_calls, len(seen_genes)))
         far_rows = [r for r in rows_far if r["gene"] == "FARGENE"]
         check("the skipped gene still gets its rows, at OUT-OF-WINDOW "
               "(%s)" % label,
               len(far_rows) == 2
               and all(r["score"] == 0.0 for r in far_rows),
               "%s" % [(r["enhancer"], r["score"]) for r in far_rows])
-        rows_ref, _ = run_experiment(pairs, cfg,
-                                     make_backend(cfg, "synthetic"))
         ref = {(r["gene"], r["enhancer"]): r["score"] for r in rows_ref}
         got = {(r["gene"], r["enhancer"]): r["score"] for r in rows_far
                if r["gene"] != "FARGENE"}
@@ -5769,12 +4842,8 @@ def _test_unreachable_gene(check: _Check,
               "differ on %s"
               % [k for k in ref if ref.get(k) != got.get(k)][:3])
 
-    # Sharding then merging. The failure mode here is specifically
-    # ORDER rather than value: the paper's bootstrap numbers its
-    # resampling units in table order, so a merged table holding all the
-    # right numbers in the wrong order moves the published intervals. A
-    # value-only check would pass while they drifted, so compare the row
-    # SEQUENCE and not a dict keyed by pair.
+    # Sharding then merging, compared as a row sequence: a bootstrap that
+    # numbers its resampling units in table order moves with the order.
     global SHARD
 
     def without_rank(rows):
@@ -5795,8 +4864,7 @@ def _test_unreachable_gene(check: _Check,
                           stats.shard == "%d/%d" % (i, n_shards),
                           "got %r" % stats.shard)
                     parts.extend(rows)
-                # What a shard-combining step does: a stable sort on
-                # the recorded rank.
+                # Merging is a stable sort on the recorded rank.
                 parts.sort(key=lambda r: r["_gene_rank"])
                 check("%d shards merge BIT-IDENTICALLY to one run, in "
                       "order (%s)" % (n_shards, label),
@@ -5811,12 +4879,9 @@ def _test_unreachable_gene(check: _Check,
         finally:
             SHARD = (0, 1)
 
-    # The claim a top-up rests on: a score is a pure function of (gene,
-    # enhancer, theta), so scoring one gene alone gives bit-identical
-    # rows to scoring it inside the whole cohort. If any cohort-wide
-    # quantity ever leaks into a row, whether a normaliser taken over
-    # all pairs, a rank, or a running statistic, this is the test that
-    # fails, and it fails before a topped-up table can be published.
+    # A top-up rests on a score being a pure function of (gene, enhancer,
+    # theta): a gene scored alone gives its rows of the full run, bit for
+    # bit. A cohort-wide quantity leaking into a row fails here.
     global ONLY_GENES
     try:
         whole, _ = _synthetic_run(far_pairs, base)
@@ -5863,19 +4928,9 @@ def _test_validator(check: _Check, base: Dict[str, Any]) -> None:
     bad = [
         ("relative statistic on a logged scalar",
          dict(ism_cfg, ism_statistic="rel_abs_diff", log_scalar=True)),
-        # No "attention on model X" case here: all three trunks do
-        # attend, so refusing by metadata would encode a false claim
-        # about the model. The real guard is a capability check in
-        # `check_backend` against a backend that does not IMPLEMENT
-        # `attention`, which `_test_backend_capabilities` exercises.
-        #
-        # unified-t1's readout-scheme pairing. The model is Borzoi
-        # deliberately, not `base`'s Enformer: Enformer owns no RNA-seq
-        # track set, so on Enformer the rnaseq case is refused several
-        # rules earlier for having no track set and the assertion would
-        # pass for entirely the wrong reason. Borzoi owns both
-        # ("cage","k562") and ("rnaseq","k562"), so both cells here are
-        # representable and only the pairing rule can reject them.
+        # unified-t1's readout-scheme pairing, on Borzoi: it owns both
+        # sets, so only the pairing rule can refuse (Enformer has no
+        # RNA-seq set and would be refused earlier, for another reason).
         ("cage@exons under unified-t1",
          dict(base, model="borzoi", _protocol="unified-t1",
               assay="cage", region="exons", tss_width=None)),
@@ -5926,13 +4981,8 @@ def _test_validator(check: _Check, base: Dict[str, Any]) -> None:
         except ConfigError:
             check(f"refuses: {label}", True)
 
-    # The readout-scheme rule is SCOPED to unified-t1, and refuses for
-    # the stated reason. The scoping is what matters: an incoherent
-    # readout must stay expressible when no protocol claims it, because
-    # a reproduction config has to be free to mirror what a paper
-    # actually did. If the rule ever leaks out of unified-t1 it
-    # silently removes that freedom, and nothing else here would
-    # notice.
+    # The readout-scheme rule is scoped to unified-t1: elsewhere a
+    # reproduction config must stay free to mirror what a paper did.
     incoherent = dict(base, model="borzoi", assay="rnaseq", region="tss",
                       tss_width=384)
     scoped = "rnaseq@tss is ACCEPTED with no _protocol"
@@ -5969,7 +5019,6 @@ def _test_validator(check: _Check, base: Dict[str, Any]) -> None:
             check(f"unified-t1 accepts {assay}@{region} on {model}",
                   False, str(e))
 
-    # Unknown config keys are rejected.
     try:
         fill_defaults({"model": "enformer", "sigma": 300})
         check("rejects unknown key", False, "accepted 'sigma'")
@@ -5977,20 +5026,155 @@ def _test_validator(check: _Check, base: Dict[str, Any]) -> None:
         check("rejects unknown key", True)
 
 
+def _test_refusals(check: _Check,
+                   pairs: List[Tuple[Enhancer, Gene]],
+                   base: Dict[str, Any]) -> None:
+    """What the engine cannot run is refused before any model call; each
+    case would otherwise score a different table, crash mid-run, or be
+    refused only after the run."""
+    ism = dict(base, method="ism", enh_agg="point", enh_span=None,
+               normalise="none")
+    agnostic_ag = dict(base, model="alphagenome", cell_type="all",
+                       tss_major=True, tss_major_assay="cage",
+                       tss_major_cell_type="k562")
+    ap = _build_parser()
+
+    def flags(argv: List[str], th: Dict[str, Any]) -> Callable[[], None]:
+        return lambda: _check_flags(ap.parse_args(argv), th)
+
+    def major(th: Dict[str, Any]) -> Callable[[], int]:
+        backend = make_backend(th, "synthetic")
+        return lambda: major_tss(pairs[0][1], th, resolve(th, backend.meta),
+                                 backend)
+
+    class WrongTokens(SyntheticBackend):
+        """Attention on a coarser grid than the output bins."""
+        def attention(self, x, replicate, how):
+            n = self.meta.n_bins // 4
+            return np.full((n, n), 1.0 / n)
+
+    wrong = WrongTokens(ENFORMER_META)
+    cases = (
+        ("a misspelt model", "'enformerr' is not one of",
+         lambda: validate(dict(base, model="enformerr"))),
+        ("a null where the setting has none", "abs_map is null",
+         lambda: validate(dict(base, abs_map=None))),
+        ("an integer setting given a float", "384.0 is not an integer",
+         lambda: validate(dict(base, tss_width=384.0))),
+        ("an integer setting given true", "True is not an integer",
+         lambda: validate(dict(base, replicates=True))),
+        ("a true/false setting given 1", "1 is not true or false",
+         lambda: validate(dict(base, log_scalar=1))),
+        ("a misspelt pair_filters key", "a mapping with keys among",
+         lambda: validate(dict(base, pair_filters={"min_tss_distanc": 1000}))),
+        ("pair_filters that is not a mapping", "a mapping with keys among",
+         lambda: validate(dict(base, pair_filters=[1000]))),
+        ("a major-TSS set the model does not declare", "has no track set",
+         lambda: validate(dict(base, tss_major=True, tss_major_assay="procap"))),
+        ("attention on 128 bp tokens over 32 bp bins", "attends on 128 bp",
+         lambda: validate(dict(base, model="borzoi", method="attention"))),
+        ("readout_anchor=gene-tss with anchor=each-tss",
+         "anchor=each-tss is not supported",
+         lambda: validate(dict(base, anchor="each-tss", anchor_agg="mean",
+                               readout_anchor="gene-tss"))),
+        ("an unknown _protocol", "is unknown",
+         lambda: fill_defaults({"_protocol": "linder2O25"})),
+        ("a null where none is a value (tta)", "null is ambiguous",
+         lambda: fill_defaults(apply_overrides({}, ["tta=null"]))),
+        ("--set with a malformed integer", "expected an integer",
+         lambda: apply_overrides({}, ["seed=abc"])),
+        ("--set with a malformed mapping", "neither JSON nor YAML",
+         lambda: apply_overrides({}, ["pair_filters=[1,2"])),
+        ("--ism-draws on a gradient arm", "--ism-draws is meaningless",
+         flags(["--ism-draws", "d.npz"], base)),
+        ("--ism-draws with anchor=each-tss", "one draw shape per run",
+         flags(["--ism-draws", "d.npz"],
+               dict(ism, anchor="each-tss", anchor_agg="mean"))),
+        ("--free-grid on an ISM arm", "--free-grid is meaningless",
+         flags(["--free-grid"], ism)),
+        # main adds --free-grid to --free-mean-subtract, as here
+        ("--free-mean-subtract on an ISM arm", "--free-mean-subtract needs",
+         flags(["--free-mean-subtract", "--free-grid"], ism)),
+        ("--free-mean-subtract on an attention arm",
+         "--free-mean-subtract needs",
+         flags(["--free-mean-subtract", "--free-grid"],
+               dict(base, method="attention"))),
+        ("--free-mean-subtract with bin_abs_order=before",
+         "incompatible with bin_abs_order=before",
+         flags(["--free-mean-subtract", "--free-grid"],
+               dict(base, bin_abs_order="before"))),
+        ("the major-TSS search on a set AlphaGenome does not return",
+         "pass --anchors", flags([], agnostic_ag)),
+        ("...and in major_tss itself", "pass --anchors", major(agnostic_ag)),
+        ("an attention map with fewer tokens than bins",
+         "ModelMeta.attention_bp",
+         lambda: attention_map(np.zeros((wrong.meta.seq_len, 4)),
+                               window_at(0, wrong.meta.seq_len), 1,
+                               dict(base, method="attention"), wrong)),
+    )
+    for label, words, f in cases:
+        try:
+            f()
+            check(f"refuses: {label}", False, "accepted it")
+        except ConfigError as exc:
+            # refused for its own reason: a refusal for another reason
+            # would hide the loss of this one
+            check(f"refuses: {label}", words in str(exc), str(exc))
+    check("...but runs the major-TSS search from --anchors",
+          _check_flags(ap.parse_args(["--anchors", "a.tsv"]), agnostic_ag)
+          is None)
+
+    # Borzoi's code un-squashes per set: a set without constants would
+    # get the identity. The cell type is one Borzoi does not declare.
+    BORZOI_META.tracks[("cage", "rand1-s0")] = (306, 307)
+    try:
+        validate(dict(base, model="borzoi", cell_type="rand1-s0",
+                      inverse_transform=True))
+        refused = False
+    except ConfigError as e:
+        refused = "transform constants" in str(e)
+    finally:
+        del BORZOI_META.tracks[("cage", "rand1-s0")]
+    check("refuses: inverse_transform on a set without transform constants",
+          refused)
+
+    geometry = dict(name="x", seq_len=8192, bin_size=128, n_bins=64,
+                    has_attention=False, scalar_is_squashed=False,
+                    transform_generation="none", log_base="e",
+                    has_strand_column=False, tracks={})
+    for label, bad in (("an off-centre output grid", {"n_bins": 63}),
+                       ("an unknown transform", {"transform_generation": "Old"}),
+                       ("an unknown log base", {"log_base": 2})):
+        try:
+            ModelMeta(**dict(geometry, **bad))
+            check(f"ModelMeta refuses {label}", False, "accepted it")
+        except ValueError:
+            check(f"ModelMeta refuses {label}", True)
+
+    check("a null setting takes its default (the protocol's first)",
+          fill_defaults({"abs_map": None})["abs_map"] is True
+          and fill_defaults({"_protocol": "avsec2021",
+                             "mean_subtract": None})["mean_subtract"] is False
+          and fill_defaults(apply_overrides(
+              {}, ["ism_inner_mean=null"]))["ism_inner_mean"] == ())
+    check("--set reads the YAML flow form of a mapping",
+          apply_overrides({}, ["pair_filters={require_gene_in_annotation: "
+                               "true}"])["pair_filters"]
+          == {"require_gene_in_annotation": True})
+    check("the calico warning is not printed for Enformer",
+          not any("calico" in w for w in validate(dict(base, log_scalar=True)))
+          and any("calico" in w for w in validate(dict(
+              base, model="borzoi", log_scalar=True))))
+
+
 def _test_out_of_window(check: _Check,
                         pairs: List[Tuple[Enhancer, Gene]],
                         base: Dict[str, Any]) -> None:
     """`out_of_window` and the `in_window` column agree on reachability.
-
-    `pair_in_window` claims that reachability can be read off a row
-    without knowing the policy. That holds only if its geometric
-    predicate agrees with the one `reduce_pair` applies to
-    `M.shape[0]`, which is a different expression of what should be the
-    same fact. Rather than assume it, the two are pinned together:
-    `drop` keeps exactly the rows `zero` marks reachable. If a map's
-    length ever stops equalling its window's length, this fails here
-    instead of silently mislabelling coverage in a headline comparison.
-    """
+    `pair_in_window` and `reduce_pair` (on `M.shape[0]`) decide it by
+    different expressions, so `drop` must keep exactly the rows `zero`
+    marks in_window, which fails if a map's length ever differs from its
+    window's."""
     far = list(pairs) + [(Enhancer("chr1", 10 ** 7, 10 ** 7 + 500,
                                    "FAR"), pairs[0][1])]
     kept: Dict[str, List[Dict[str, Any]]] = {}
@@ -6032,27 +5216,16 @@ def _test_out_of_window(check: _Check,
 def _test_free_grid(check: _Check,
                     pairs: List[Tuple[Enhancer, Gene]],
                     base: Dict[str, Any]) -> None:
-    """The post-map overlays are free, and they are also correct.
+    """The post-map grid costs no model call and equals dedicated runs.
 
-    Scoring the {gaussian,sum} x {global,none} grid from one set of
-    maps must give BIT-IDENTICAL numbers to running each cell as its
-    own experiment, and must not cost an extra model call. "Close" is
-    not the bar: these columns are meant to be usable in a table
-    interchangeably with dedicated runs, so any discrepancy at all
-    means the overlay is not the same computation.
-
-    The same bar covers `mean_subtract`, whose two variants must come
-    out of ONE backward pass. That rests on an algebraic identity, the
-    variants being A and A - m for A the reference-base gradient and m
-    the per-position four-base mean, and on the variant being formed
-    BEFORE the absolute value, since |A - m| != |A| - |m|.
+    Each {gaussian, sum} x {global, none} cell must equal a run of that
+    cell bit for bit, since the columns stand in for such runs; so must
+    both `mean_subtract` variants of the two-channel map, A and A - m (A
+    the reference-base gradient, m the per-position four-base mean),
+    formed before |.| since |A - m| != |A| - |m|.
     """
-    # This also guards the trap in `build_free_grid`: `gaussian` and
-    # `sum` need mutually exclusive window parameters, so a cell that
-    # forgets to null the other's leaves a leftover `enh_span` or
-    # `gaussian_sigma` in the overlay. That failure is silent,
-    # producing plausible numbers from the wrong geometry, and only a
-    # comparison against a real run catches it.
+    # Only this comparison catches a cell that keeps the other geometry's
+    # enh_span or gaussian_sigma (build_free_grid must null it).
     global FREE_GRID
     grid_base = dict(base, enh_agg="gaussian", enh_span=None,
                      gaussian_sigma=329, gaussian_truncate=2,
@@ -6125,8 +5298,7 @@ def _test_free_grid(check: _Check,
                 check(f"two-channel {col} == a dedicated "
                       f"mean_subtract={ms} run",
                       worst == 0.0, f"max |delta| = {worst:.3e}")
-        # The two variants must actually differ, or the checks above
-        # are vacuous.
+        # The variants must differ, or the checks above are vacuous.
         spread = max(abs(float(r["score__g1000t2-global-ms1"])
                          - float(r["score__g1000t2-global-ms0"]))
                      for r in ms_rows)
@@ -6140,16 +5312,10 @@ def _test_free_grid(check: _Check,
 def _test_free_replicate_order(check: _Check,
                                pairs: List[Tuple[Enhancer, Gene]],
                                base: Dict[str, Any]) -> None:
-    """`replicate_abs_order` is a free axis, where it is live at all.
-
-    It is decided inside `merge_maps`, that is after the maps exist, so
-    it is free, but only if the grid is handed the UNMERGED store. Two
-    things to establish: that the axis appears exactly where it is live
-    (replicates > 1) and nowhere else, since at one replicate
-    `merge_maps` is a no-op and the extra columns would be exact
-    duplicates; and that each cell reproduces a dedicated run of that
-    `replicate_abs_order` bit for bit.
-    """
+    """`replicate_abs_order` is a free axis wherever replicates > 1:
+    `merge_maps` applies it after the maps exist, so the grid needs the
+    unmerged store. Each cell equals a dedicated run; at one replicate the
+    axis is absent (its columns would be duplicates)."""
     global FREE_GRID
     rep_base = dict(base, model="borzoi", replicates=4,
                     replicate_abs_order="before", enh_agg="gaussian",
@@ -6180,12 +5346,31 @@ def _test_free_replicate_order(check: _Check,
               "different", spread > 1e-12, f"max |delta| = {spread:.3e}")
     finally:
         FREE_GRID = ()
-    # And it must be absent at replicates=1, where merge_maps is a
-    # no-op.
+    # The two-channel map on merged replicates: the -ms1 cells form
+    # mean(A) - mean(m) where a dedicated run forms mean(A - m), equal to
+    # rounding; -ms0 subtracts nothing and stays exact.
+    global FREE_MEAN_SUBTRACT
+    FREE_MEAN_SUBTRACT = True
+    FREE_GRID = build_free_grid(rep_base)
+    try:
+        ms_rows, _ = _synthetic_run(pairs, rep_base)
+    finally:
+        FREE_MEAN_SUBTRACT = False
+        FREE_GRID = ()
+    for ms, tol in ((True, 1e-12), (False, 0.0)):
+        dedicated, _ = _synthetic_run(pairs, dict(
+            rep_base, replicate_abs_order="after", mean_subtract=ms))
+        col = f"score__g1000t2-global-ms{int(ms)}-rafter"
+        worst = max(abs(float(a[col]) - float(b["score"]))
+                    / max(abs(float(b["score"])), 1e-300)
+                    for a, b in zip(ms_rows, dedicated))
+        check(f"two-channel {col} == a dedicated run"
+              + (" to rounding" if tol else ""), worst <= tol,
+              f"max relative |delta| = {worst:.3e}")
     FREE_GRID = build_free_grid(dict(base, model="borzoi", replicates=1))
     check("replicate_abs_order is OMITTED at replicates=1 (it would be "
           "duplicate columns)",
-          not any("-r" in c.rsplit("-", 1)[-1]
+          not any(c.endswith(("-rbefore", "-rafter"))
                   for c in free_grid_columns()),
           f"{free_grid_columns()[:4]}")
     FREE_GRID = ()
@@ -6194,12 +5379,8 @@ def _test_free_replicate_order(check: _Check,
 def _test_receptive_field(check: _Check,
                           pairs: List[Tuple[Enhancer, Gene]],
                           base: Dict[str, Any]) -> None:
-    """The stand-in backend has a receptive field to attribute over.
-
-    A property of the stand-in rather than of the algorithm. Without a
-    receptive field a distal enhancer's gradient would be exactly zero
-    and every distal assertion elsewhere would hold vacuously.
-    """
+    """The stand-in has a receptive field: scores decay with distance, so
+    no distal check elsewhere passes on gradients that are exactly zero."""
     for method in ("gradient", "attention"):
         theta = dict(base, method=method)
         rows, _ = _synthetic_run(pairs, theta)
@@ -6218,17 +5399,11 @@ def _test_receptive_field(check: _Check,
 
 
 def _test_output_bin_geometry(check: _Check) -> None:
-    """Output-bin geometry on the real model metadata.
-
-    These models predict only the CENTRE of their input, so an
-    input-bin index is not an output-bin index. Using one as the other
-    reads the target signal a crop width away and raises nothing,
-    because the wrong index is still in range: on Enformer it would
-    place the "CAGE at TSS" scalar 40,960 bp downstream of the TSS. The
-    stand-in backend is uncropped and cannot exercise this, so it is
-    asserted against the real geometries instead. Borzoi's pin is 16
-    bins, its prediction-time crop, and not the much wider crop it was
-    trained with; prediction time is what the CRISPRi runners use.
+    """Output-bin geometry on the real model metadata (the stand-in is
+    uncropped). The models predict only the centre of their input, and an
+    input-bin index read as an output bin stays in range: on Enformer the
+    TSS readout would sit 40,960 bp downstream. Borzoi's crop is its
+    prediction-time 16 bins, which scoring uses, not its training crop.
     """
     exon_readout = dict(region="exons", bin_overlap="any")
     for meta, want_crop in ((ENFORMER_META, 320), (BORZOI_META, 16),
@@ -6262,10 +5437,8 @@ def _test_output_bin_geometry(check: _Check) -> None:
                   bin_of(meta.seq_len - 1, window, meta) is None,
                   f"got {bin_of(meta.seq_len - 1, window, meta)}")
 
-        # READOUT-BINS' exon branch must live on the SAME grid as
-        # bin_of. Nothing else catches a mismatch, because every Avsec
-        # 2021 arm uses region=tss and goes through bin_of. A one-base
-        # exon must land in exactly the bin bin_of names.
+        # readout_bins' exon branch on bin_of's grid (region=tss arms never
+        # reach it): a one-base exon lands in the bin bin_of names.
         for pos in (first, centre, last):
             gene = Gene(gid="X", chrom="chrN", strand="+",
                         provided_tss=centre, gencode_tss=(centre,),
@@ -6288,12 +5461,9 @@ def _test_output_bin_geometry(check: _Check) -> None:
 def _test_bin_overlap(check: _Check,
                       pairs: List[Tuple[Enhancer, Gene]],
                       base: Dict[str, Any]) -> None:
-    """`bin_overlap`: a bp interval read on a coarse grid.
-
-    Enformer's attention lives on 128 bp tokens, so a 2 kb window is
-    15.625 tokens and cannot be taken exactly. The three readings must
-    differ, and must differ only on the grid.
-    """
+    """`bin_overlap`: a bp interval read on Enformer's 128 bp attention
+    tokens, where 2 kb is 15.625 tokens. The three readings differ, and
+    only on that grid."""
     bin_size = 128
     ones = np.ones(SYNTH_SEQ_LEN)      # counts tokens when summed
     window = Window(0, SYNTH_SEQ_LEN)
@@ -6325,8 +5495,7 @@ def _test_bin_overlap(check: _Check,
     check("bin_overlap does not touch a bp-resolution gradient window",
           all(abs(x["score"] - y["score"]) < 1e-12
               for x, y in zip(rows_any, rows_maj)))
-    # It does change the exon readout, so it is GPU-forcing off the
-    # attention path.
+    # Off the attention path it moves the readout, so it keys the cache.
     check("bin_overlap is in the cache key off the attention path",
           "bin_overlap" in gpu_subset(dict(base, method="gradient"))
           and "bin_overlap"
@@ -6336,22 +5505,10 @@ def _test_bin_overlap(check: _Check,
 def _test_ism_edge_clipping(check: _Check,
                             pairs: List[Tuple[Enhancer, Gene]],
                             base: Dict[str, Any]) -> None:
-    """ISM clips a perturbation window at the input edge.
-
-    An enhancer whose midpoint is inside the window is scoreable even
-    when its 2 kb perturbation span crosses the edge, so the span is
-    clipped rather than the pair dropped. On Fulco a dozen pairs sit in
-    exactly that band, just inside Enformer's 98,304 bp half-window;
-    dropping them would score them 0.0 while gradient and attention
-    scored them normally.
-
-    ISM-MAP is called directly with an explicit window, which isolates
-    the clipping arithmetic from anchor resolution and asserts what
-    matters: that the enhancer gets a perturbation draw at all.
-    Asserting a score > 0 end to end would pass vacuously, since the
-    stand-in's response 98 kb from the anchor underflows to 0.0 either
-    way.
-    """
+    """ISM clips a perturbation span at the input edge rather than drop a
+    pair whose midpoint is inside, which gradient and attention score (a
+    dozen Fulco pairs sit just inside Enformer's half-window). Checked as a
+    draw from `ism_map` itself, which keeps anchor resolution out of it."""
     theta = dict(base, method="ism", enh_agg="point", enh_span=None,
                  ism_shuffles=1, ism_mode="random-replace",
                  ism_statistic="abs_mean_diff", normalise="none",
@@ -6371,13 +5528,9 @@ def _test_ism_edge_clipping(check: _Check,
 
 
 def _test_perturb(check: _Check) -> None:
-    """Every `ism_mode` is a valid, local, in-place edit.
-
-    Cheap invariants, but the ISM arm is the one reproducing Avsec
-    2021's Figure 2b, and a perturbation that silently leaked outside
-    [p, q) or stopped being a one-hot would look exactly like a
-    disagreement with the published recipe rather than a bug.
-    """
+    """Every `ism_mode` edits a copy, only inside [p, q), and keeps a
+    one-hot where it should: a leak would pass for a disagreement with the
+    published recipe (the ISM arm reproduces Avsec 2021's Figure 2b)."""
     rng = np.random.RandomState(0)
     length = 8192
     x = np.zeros((length, 4), dtype="float32")
@@ -6426,11 +5579,8 @@ def _test_perturb(check: _Check) -> None:
             counts[a * 4 + b] += 1
         return counts
 
-    # The distinction the two similarly named modes turn on.
-    # `eulerian-dinuc-shuffle` must reproduce the dinucleotide count
-    # vector exactly, and `dinuc-shuffle` must not: were they to agree,
-    # the two modes would have collapsed into one and the sweep would
-    # be measuring nothing.
+    # eulerian-dinuc-shuffle keeps the dinucleotide counts exactly and
+    # dinuc-shuffle does not; if both did, the two modes would be one.
     ref = dinuc_counts(x[p:q])
     check("perturb eulerian-dinuc-shuffle preserves dinucleotide "
           "counts EXACTLY",
@@ -6465,9 +5615,8 @@ def _test_perturb(check: _Check) -> None:
               np.sort(perturb(x, p, q, "mononuc-shuffle",
                               rng)[p:q].argmax(1)),
               np.sort(x[p:q].argmax(1)))))
-    # genomic-replace must copy real sequence from OUTSIDE the
-    # perturbed span and away from the TSS, so that the promoter can
-    # never be duplicated into the enhancer slot.
+    # genomic-replace copies real sequence from outside the span and away
+    # from the TSS, so the promoter never lands in the enhancer slot.
     span = q - p
     guard = min(5000, length // 20)
     donor_ok = []
@@ -6501,14 +5650,8 @@ def _test_definition_matches_driver(check: _Check,
         "gradient, enhancer-anchored": dict(base, anchor="enhancer"),
         "gradient, rc+shift TTA": dict(base, tta="rc+shift",
                                        tta_shift_bp=3),
-        # The case that guards the random draw. `avsec8` is the only
-        # tta whose augmentation set depends on something other than
-        # theta, so it is the only one that can make the definition and
-        # the driver disagree: score_pair scores one pair in isolation
-        # while run_experiment walks a gene list, and any RNG that
-        # streamed with that walk would give them different eights.
-        # Equality here asserts that the draw is keyed on the gene and
-        # on nothing else.
+        # avsec8 draws its eight augmentations at random: equality asserts
+        # the draw is keyed on the gene alone, not on the driver's walk.
         "gradient, Avsec 2021 random-8 TTA": dict(base, tta="avsec8",
                                                   tta_shift_bp=3),
         "gradient, 4 replicates": dict(base, replicates=4),
@@ -6526,12 +5669,8 @@ def _test_definition_matches_driver(check: _Check,
             ism_shuffles=10, normalise="none", log_scalar=False,
             anchor="each-tss", anchor_agg="mean",
             ism_inner_mean=("tss",)),
-        # MERGE-AUGMENTATIONS is a branch in both the definition and
-        # the driver, so their agreement has to be re-established on
-        # it, and in more than one case, because the merge interacts
-        # with the loops around it: replicates, and an
-        # enhancer-dependent anchor that moves the whole block inside
-        # the pair loop.
+        # The augmentation merge is a branch of both paths, crossed with
+        # the loops around it: replicates, and enhancer anchors.
         "gradient, tta_abs_order=after": dict(base, tta="rc",
                                               tta_abs_order="after"),
         "gradient, tta_abs_order=after x 4 reps": dict(
@@ -6540,10 +5679,8 @@ def _test_definition_matches_driver(check: _Check,
             base, tta="rc", tta_abs_order="after", anchor="enhancer"),
         "attention, tta_abs_order=after": dict(
             base, method="attention", tta="rc", tta_abs_order="after"),
-        # The same for the replicate axis, including BOTH axes at once,
-        # which is what Linder 2025's Borzoi gradient arm is.
-        # `merge_maps` collapses two axes in one pass and its output
-        # shape has to stay consistent with what COMBINE is then told.
+        # The replicate merge, and both at once (Linder 2025's Borzoi
+        # gradient arm): the merged maps must match the counts combine gets.
         "gradient, replicate_abs_order=after": dict(
             base, replicates=4, replicate_abs_order="after"),
         "gradient, both abs_orders=after": dict(
@@ -6574,14 +5711,50 @@ def _test_definition_matches_driver(check: _Check,
               f"{n} pairs, max |delta| = {worst:.3e}")
 
 
-def _test_post_map_cache(check: _Check, base: Dict[str, Any]) -> None:
-    """The per-gene `PostMapCache` and the Gaussian memo change no number.
+def _test_artefact_cache(check: _Check,
+                         pairs: List[Tuple[Enhancer, Gene]],
+                         base: Dict[str, Any]) -> None:
+    """An artefact is shared only where it is the same artefact: under
+    anchor=enhancer two elements with one midpoint share a window and its
+    gradient map, but each gets its own ISM draws."""
+    gene = pairs[0][1]
+    mid = gene.provided_tss + 900
+    wide = Enhancer(gene.chrom, mid - 900, mid + 900, "WIDE")
+    narrow = Enhancer(gene.chrom, mid - 100, mid + 100, "NARROW")
+    ism = dict(base, method="ism", enh_agg="point", enh_span=None,
+               normalise="none", ism_shuffles=2, ism_mode="random-replace",
+               anchor="enhancer")
+    both, _ = _synthetic_run([(wide, gene), (narrow, gene)], ism)
+    alone, _ = _synthetic_run([(narrow, gene)], ism)
+    s = {r["enhancer"]: r["score"] for r in both}
+    check("ISM: an element sharing a window gets its own draws",
+          s["NARROW"] == alone[0]["score"] != 0.0,
+          f"{s['NARROW']!r} beside its sibling, {alone[0]['score']!r} alone")
+    rows, stats = _synthetic_run([(wide, gene), (narrow, gene)],
+                                 dict(base, anchor="enhancer"))
+    check("gradient: two elements with one midpoint share one map",
+          stats.gpu_calls == 1 and stats.cache_hits == 1,
+          f"{stats.gpu_calls} maps, {stats.cache_hits} cache hits")
 
-    Every reduction, divisor and mean_subtract variant is scored on the
-    same maps with and without the cache and must agree exactly, not
-    approximately: the cache reorders no arithmetic, so any difference
-    at all means it served the wrong array.
-    """
+    far_tss = Gene(gid="FARTSS", chrom="chr1", strand="+", provided_tss=1000,
+                   gencode_tss=(1000,),
+                   exons=((20_000, 20_200), (20_600, 20_800)))
+    enh = Enhancer("chr1", 20_300, 20_500, "E")
+    th = dict(base, anchor="gene-midpoint", readout_anchor="gene-tss")
+    rows, _ = _synthetic_run([(enh, far_tss)], th)
+    backend = make_backend(th, "synthetic")
+    defn = score_pair(enh, far_tss, th, resolve(th, backend.meta), backend)
+    check("an unpredicted gene-tss readout is out of window in both the "
+          "driver and score_pair",
+          len(rows) == 1 and rows[0]["score"] == defn == 0.0
+          and rows[0]["in_window"] is False,
+          f"driver {rows[0] if rows else None}, definition {defn!r}")
+
+
+def _test_post_map_cache(check: _Check, base: Dict[str, Any]) -> None:
+    """The per-gene `PostMapCache` and the Gaussian memo change no number:
+    the cache reorders no arithmetic, so any difference means it served
+    the wrong array."""
     rng = np.random.default_rng(7)
     L = 6000
     maps = {"1-D": rng.standard_normal(L),
@@ -6640,14 +5813,10 @@ def _test_post_map_cache(check: _Check, base: Dict[str, Any]) -> None:
 def _test_frame_guard(check: _Check,
                       pairs: List[Tuple[Enhancer, Gene]],
                       base: Dict[str, Any]) -> None:
-    """The readout follows the augmentation, on every real geometry.
-
-    The synthetic backend has no rc symmetry, so it cannot see a readout
-    left in the forward frame on an rc pass; the exact probe has that
-    symmetry. On each model's real geometry the probe must certify an
-    rc + shift readout, and must CATCH the forward-frame readout when
-    `frame_for` is replaced by one that ignores the augmentation.
-    """
+    """The readout follows the augmentation, on every real geometry: the
+    frame probe, which has the rc symmetry the stand-in lacks, certifies an
+    rc + shift readout and catches a `frame_for` that ignores the
+    augmentation."""
     cases = ((ENFORMER_META, dict(model="enformer", assay="cage",
                                   cell_type="k562", region="tss",
                                   tss_width=384)),
@@ -6711,6 +5880,11 @@ def _test_frame_guard(check: _Check,
     check("run_experiment records the agreement gate",
           FRAME_REPORT.get("agreement", {}).get("status")
           in ("passed", "no-pairs"), str(FRAME_REPORT.get("agreement")))
+    # Attention computes no gene readout, so the gate has nothing to compare.
+    _synthetic_run(pairs, dict(th, method="attention"))
+    check("the agreement gate says when the backend reports no readout",
+          FRAME_REPORT.get("agreement", {}).get("status") == "no-readout",
+          str(FRAME_REPORT.get("agreement")))
 
 
 def _test_abs_order_vacuity(check: _Check,
@@ -6718,27 +5892,14 @@ def _test_abs_order_vacuity(check: _Check,
                             base: Dict[str, Any]) -> None:
     """What the `abs_order` equality cases do and do not establish.
 
-    The four `tta_abs_order=after` cases in
-    `_test_definition_matches_driver` would pass identically if the
-    branch were a no-op. They are not vacuous: the two orientations'
-    maps really do differ, so MERGE-AUGMENTATIONS averages two
-    different arrays. But their signs agree at every position, so
-    Jensen is tight, mean_a |M_a| == |mean_a M_a| exactly, and the two
-    orderings coincide. Nothing on the stand-in can separate them.
-
-    That sign agreement is structural rather than luck. The stand-in's
-    forward is linear in the one-hot, so dy[b,t]/dx[i,k] = K[k,t]*w[i]
-    and the reference-channel map is w[i]*f(ref[i]): positionally
-    separable, with a positive envelope w. Reversing the sequence
-    permutes the envelope and so changes every magnitude, but a
-    position's sign depends only on its reference base, which the
-    reverse-complement pass reads at the same locus. `mean_subtract`
-    does not help, subtracting a per-position multiple of the same
-    w[i] and leaving w[i]*(f(ref[i]) - mean f).
-
-    Whether the ordering moves a SCORE is therefore a question only a
-    real model can answer. The checks below record that, rather than
-    letting four green lines elsewhere stand as evidence that it does.
+    The `tta_abs_order=after` cases of `_test_definition_matches_driver`
+    merge maps that differ but agree in sign at every position, so
+    mean_a |M_a| == |mean_a M_a| and the two orders coincide. That is
+    structural: the stand-in is linear in the one-hot, so its map is
+    w[i] * f(ref[i]) with a positive envelope w; the rc pass reads each
+    reference base at the same locus, and mean_subtract leaves
+    w[i] * (f(ref[i]) - mean f). Only a real model can show the order
+    moving a score; these checks record that.
     """
     theta_before = dict(base, tta="rc", tta_abs_order="before",
                         normalise="none")
@@ -6766,11 +5927,8 @@ def _test_abs_order_vacuity(check: _Check,
           and np.all(np.sign(orient[0][nz]) == np.sign(orient[1][nz])),
           "signs differ somewhere, which would make the score-level "
           "check below meaningful")
-    # The replicate axis has the same status for the same reason: the
-    # four maps differ in magnitude while their signs agree, so
-    # `replicate_abs_order` is vacuous here too. Asserted rather than
-    # assumed, because a stand-in whose signs ever varied would make
-    # the `after` equality cases meaningful and this reasoning wrong.
+    # Replicates likewise: maps that differ, signs that agree. Asserted, as
+    # a stand-in whose signs varied would make this reasoning wrong.
     theta_rep = dict(base, replicates=4, normalise="none")
     backend_rep = make_backend(theta_rep, "synthetic")
     rho_rep = resolve(theta_rep, backend_rep.meta)
@@ -6803,7 +5961,9 @@ def _test_abs_order_vacuity(check: _Check,
 
 
 def _test_shipped_configs(check: _Check) -> None:
-    """Every shipped config validates and resolves."""
+    """Every config at the top of configs/ validates and resolves
+    (configs/preprint/ needs score.py's add-ons; every ledger row's config is
+    resolved by tests/test_release_consistency.py)."""
     cfg_dir = os.path.join(_HERE, "configs")
     if os.path.isdir(cfg_dir):
         names = sorted(f for f in os.listdir(cfg_dir)
@@ -6822,14 +5982,9 @@ def _test_shipped_configs(check: _Check) -> None:
 
 
 def _test_backend_capabilities(check: _Check, base: Dict[str, Any]) -> None:
-    """Optional backend methods: capability detection and fail-fast.
-
-    The contract is that only `forward` is mandatory, and a backend
-    serves exactly the methods its implemented functions support.
-    Enforced rather than documented, because the failure it prevents
-    (NotImplementedError mid-run, after weights are loaded and 78k
-    pairs are read) is expensive and easy to introduce.
-    """
+    """Optional backend methods: only `forward` is mandatory, and a backend
+    serves exactly the methods it implements, refused before the run, not
+    as a NotImplementedError after the weights and pairs have loaded."""
     meta = MODEL_META["enformer"]
 
     class ForwardOnly(Backend):
@@ -6852,6 +6007,15 @@ def _test_backend_capabilities(check: _Check, base: Dict[str, Any]) -> None:
           caps_forward == {"forward": True, "scalar_gradient": False,
                            "attention": False},
           str(caps_forward))
+    class DuckForward:
+        """An adapter that does not subclass Backend."""
+        def forward(self, x, replicate):
+            return np.zeros((meta.n_bins, 8))
+
+    check("capabilities: a method a duck-typed backend lacks is missing",
+          backend_capabilities(DuckForward())
+          == {"forward": True, "scalar_gradient": False, "attention": False},
+          str(backend_capabilities(DuckForward())))
     check("capabilities: UnavailableBackend declares nothing, despite "
           "overriding all three",
           backend_capabilities(UnavailableBackend(meta, "x"))
@@ -6863,15 +6027,14 @@ def _test_backend_capabilities(check: _Check, base: Dict[str, Any]) -> None:
         theta = dict(base, method=method)
         if method == "ism":
             theta = fill_defaults(dict(theta, ism_shuffles=1,
-                                       ism_mode="shuffle"))
+                                       ism_mode="dinuc-shuffle"))
         try:
             check_backend(theta, backend)
             return None
         except ConfigError as exc:
             return str(exc)
 
-    # Forward-only: ISM runs, gradient and attention are refused BY
-    # NAME.
+    # Forward-only: ISM runs; gradient and attention are refused by name.
     check("fail-fast: forward-only serves ism",
           refusal(ForwardOnly(), "ism") is None)
     for method, needed in (("gradient", "scalar_gradient"),
@@ -6911,16 +6074,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="override one parameter, repeatable. Applied after the "
              "config and validated identically, so an override cannot "
              "reach a state a config could not, and --manifest records "
-             "the theta it produced")
+             "the protocol it produced")
     ap.add_argument("--out",
                     help="TSV of per-pair scores (default: stdout)")
     ap.add_argument("--manifest",
                     help="write the resolved run manifest here as JSON")
     ap.add_argument("--backend", default="real",
-                    choices=("real", "synthetic"))
+                    choices=("real", "synthetic"),
+                    help="real: the config's model (its weights, --fasta); "
+                         "synthetic: a stand-in model on 12 toy pairs, no "
+                         "weights or genome")
     ap.add_argument("--fasta",
-                    help="indexed reference FASTA, required by a real "
-                         "backend")
+                    help="uncompressed reference FASTA, required by a real "
+                         "backend (its .fai index is written beside it on "
+                         "first use)")
     ap.add_argument("--anchors",
                     help="TSV of precomputed MAJOR-TSS per gene; "
                          "without it every candidate TSS costs a "
@@ -6928,16 +6095,18 @@ def _build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--device", default="cuda",
                     help="torch device for a real backend")
     ap.add_argument("--print-config", action="store_true",
-                    help="resolve and validate θ, print it, run nothing")
+                    help="resolve and validate the protocol, print it as "
+                         "JSON, score nothing")
     ap.add_argument("--self-test", action="store_true",
                     help="check the algorithm's numerical identities "
                          "and exit; needs no data and no accelerator")
     ap.add_argument(
         "--ism-draws", metavar="PATH.npz", default=None,
-        help="method=ism only: write the raw per-shuffle signed "
-             "differences here, which leaves every ism_statistic and "
-             "every ism_inner_mean subset recoverable as "
-             "post-processing rather than as another full ISM wave")
+        help="method=ism only, and not anchor=each-tss (one draw shape "
+             "per run): write the raw per-shuffle signed differences "
+             "here, which leaves every ism_statistic and every "
+             "ism_inner_mean subset recoverable by post-processing "
+             "rather than by another full ISM run")
     ap.add_argument(
         "--shard", metavar="I/N", default=None,
         help="score only the genes whose global rank %% N == I, to "
@@ -6948,10 +6117,13 @@ def _build_parser() -> argparse.ArgumentParser:
              "merge -- never concatenate")
     ap.add_argument(
         "--only-genes", metavar="GID[,GID...]", default=None,
-        help="score only these gene IDs, each keeping its GLOBAL gene "
-             "rank so the rows are a subsequence of a full run's. For "
-             "topping up an otherwise-complete table. A gene ID absent from the cohort is a fatal "
-             "error, not an empty table")
+        help="score only these gene keys (Ensembl ids, or symbols on "
+             "symbol-keyed screens); their rows equal a full run's, in "
+             "its order. To top up a sharded run, pass the same --shard "
+             "I/N: the rows then carry `_gene_rank`, and "
+             "scripts/merge_shards.py merges them with the other shards. "
+             "A gene key absent from the cohort is a fatal error, not an "
+             "empty table")
     ap.add_argument(
         "--free-grid", action="store_true",
         help="also emit every post-map reduction in FREE_GRID as a "
@@ -6961,30 +6133,24 @@ def _build_parser() -> argparse.ArgumentParser:
              "ISM arm reduces at enh_agg=point and has no window to "
              "re-pool, where --ism-draws is the same idea")
     ap.add_argument(
-        "--multi-channels", action="store_true",
-        help="DESIGN B, assay=multi only: one backward pass per assay "
-             "instead of one for their summed log, returning an "
-             "(L, 2N) map on which every weighting over the assays, "
-             "and every subset, is a post-map reduction. Roughly N "
-             "times the cost")
-    ap.add_argument(
         "--free-mean-subtract", action="store_true",
         help="add mean_subtract to the free grid by making the "
              "gradient map carry TWO channels, the reference-base "
              "gradient and the per-position mean over the four bases, "
              "so both variants come from one backward pass. Requires "
-             "bin_abs_order=after. Implies --free-grid")
+             "method=gradient and bin_abs_order=after. Implies "
+             "--free-grid. Where maps are merged (replicate_abs_order or "
+             "tta_abs_order after, with several maps) the -ms1 cells and "
+             "`score` form mean(A) - mean(m) where a run without the flag "
+             "forms mean(A - m): equal in value, not in the last bits")
     return ap
 
 
 def _apply_scope_flags(args: argparse.Namespace,
                        ap: argparse.ArgumentParser) -> None:
-    """Set the switches that narrow what this process computes.
-
-    None of the three is a scientific choice, so none is a Param: they
-    say which rows one process computes and what it records along the
-    way, never what a row means.
-    """
+    """Set the switches that narrow what this process computes. Not Params:
+    they choose which rows a process computes and what it records, never
+    what a row means."""
     global ISM_DRAWS, SHARD, ONLY_GENES
     if args.ism_draws:
         ISM_DRAWS = []
@@ -7004,65 +6170,53 @@ def _apply_scope_flags(args: argparse.Namespace,
         ONLY_GENES = frozenset(gids)
 
 
-def _configure_multi_channels(theta: Dict[str, Any],
-                              free_mean_subtract: bool) -> None:
-    """Switch design B on: one channel pair per assay group."""
-    global MULTI_CHANNEL, MULTI_MIX, MULTI_MIX_NAMES, CO_W
-    if theta["assay"] != "multi":
-        raise ConfigError(
-            "--multi-channels requires assay=multi: it splits the "
-            "summed-log readout into one backward pass per assay "
-            "GROUP, and there are no groups for "
-            f"assay={theta['assay']!r}")
-    if free_mean_subtract:
-        raise ConfigError(
-            "--multi-channels is incompatible with "
-            "--free-mean-subtract: "
-            "the extra channels occupy the same slot")
-    grp = MULTI_GROUPS.get((MODEL_META[theta["model"]].name,
-                            theta["assay"], theta["cell_type"]), ())
-    if not grp:
-        raise ConfigError(
-            "--multi-channels: no MULTI_GROUPS entry for "
-            f"({theta['model']}, {theta['assay']}, "
-            f"{theta['cell_type']})")
-    MULTI_CHANNEL = True
-    MULTI_MIX_NAMES = grp
-    MULTI_MIX = build_multi_mix(len(grp), tuple(n for n, _ in grp))
-    # The primary `score` column is the eqlog mix: no weight on the
-    # raw channels, 1/N on the log ones.
-    CO_W = tuple([0.0] * len(grp) + [1.0 / len(grp)] * len(grp))
-    print(f"design B: {len(grp)} assay channels x 2 = "
-          f"{2*len(grp)}-channel map, {len(MULTI_MIX)} mixes x 2 "
-          f"normalise = {len(MULTI_MIX)*2} columns "
-          f"({', '.join(n for n, _ in grp)})", file=sys.stderr)
+def _check_flags(args: argparse.Namespace, theta: Dict[str, Any]) -> None:
+    """Refuse a flag this configuration cannot honour, before any model or
+    screen is loaded: refused after the run, it would cost the run."""
+    method = theta["method"]
+    if args.ism_draws:
+        refuse(method != "ism",
+               f"--ism-draws is meaningless for method={method!r}: only the "
+               "ISM path produces per-shuffle draws. Refusing rather than "
+               "writing an empty file, which would look like a run that "
+               "recorded nothing.")
+        refuse(theta["anchor"] == "each-tss",
+               "--ism-draws stores one draw shape per run, and "
+               "anchor=each-tss gives each gene its own number of TSS windows")
+    # Checked before --free-grid, which main switches on with it, so the
+    # refusal names the flag that was given.
+    if args.free_mean_subtract:
+        refuse(method != "gradient",
+               "--free-mean-subtract needs the gradient map's second "
+               f"channel, which method={method!r} does not produce")
+        refuse(theta["bin_abs_order"] == "before",
+               "--free-mean-subtract is incompatible with "
+               "bin_abs_order=before: that setting takes |.| per "
+               "readout bin inside GRADIENT-MAP, before the bins are "
+               "summed, so the mean_subtract variant can no longer "
+               "be formed after the fact (|A - m| != |A| - |m|). Use "
+               "bin_abs_order=after, which is the backbone.")
+    if args.free_grid:
+        refuse(method not in ("gradient", "attention"),
+               "--free-grid is meaningless for "
+               f"method={method!r}: only the gradient and "
+               "attention arms produce a re-poolable map. An ISM arm "
+               "already reduces at enh_agg=point, so there is no window "
+               "to re-weight; use --ism-draws, which is the same idea "
+               "for ism_statistic. Refusing rather than emitting four "
+               "identical columns.")
+    if (theta["tss_major"] and theta["anchor"] == "single-tss"
+            and not args.anchors):
+        why = major_tss_unreadable(theta, MODEL_META[theta["model"]])
+        refuse(why is not None, str(why))
 
 
 def _configure_free_grid(theta: Dict[str, Any],
                          free_mean_subtract: bool) -> None:
-    """Switch the post-map reduction grid on."""
+    """Switch the post-map reduction grid on (`_check_flags` has refused
+    the combinations it cannot serve)."""
     global FREE_GRID, FREE_MEAN_SUBTRACT
-    if theta["method"] not in ("gradient", "attention"):
-        raise ConfigError(
-            "--free-grid is meaningless for "
-            f"method={theta['method']!r}: only the gradient and "
-            "attention arms produce a re-poolable map. An ISM arm "
-            "already reduces at enh_agg=point, so there is no window "
-            "to re-weight; use --ism-draws, which is the same idea "
-            "for ism_statistic. Refusing rather than emitting four "
-            "identical columns.")
     if free_mean_subtract:
-        # Forming the mean_subtract variant after the fact needs the
-        # map to stay linear, and bin_abs_order=before takes |.| per
-        # readout bin before the bins are summed.
-        if theta["bin_abs_order"] == "before":
-            raise ConfigError(
-                "--free-mean-subtract is incompatible with "
-                "bin_abs_order=before: that setting takes |.| per "
-                "readout bin inside GRADIENT-MAP, before the bins are "
-                "summed, so the mean_subtract variant can no longer "
-                "be formed after the fact (|A - m| != |A| - |m|). Use "
-                "bin_abs_order=after, which is the backbone.")
         FREE_MEAN_SUBTRACT = True
     FREE_GRID = build_free_grid(theta)
     cols = free_grid_columns()
@@ -7076,22 +6230,15 @@ def _configure_free_grid(theta: Dict[str, Any],
 def _output_fields(sharded: bool) -> List[str]:
     """The score table's columns, in the order they are written.
 
-    `in_window` sits among the pair attributes rather than among the
-    score columns because it describes the pair -- whether the
-    enhancer falls inside the model's input window -- and not any
-    reduction of the map. Readers key columns by name, so a table that
-    lacks the column means "unknown", never False.
-
-    `_gene_rank` rides only on a shard's partial table, so an
-    unsharded run writes the same columns whether or not sharding
-    exists.
+    `in_window` describes the pair (inside the model's window or not), so
+    it sits with the pair attributes; readers key columns by name, and a
+    table without it means "unknown", never False. `_gene_rank` is on a
+    shard's table only.
     """
     fields = ["screen", "gene", "enhancer", "chrom", "start", "end",
               "distance_to_tss", "in_window", "score"]
     if FREE_GRID:
         fields += list(free_grid_columns())
-    if MULTI_CHANNEL:
-        fields += list(multi_mix_columns())
     if sharded:
         return ["_gene_rank"] + fields
     return fields
@@ -7099,13 +6246,9 @@ def _output_fields(sharded: bool) -> List[str]:
 
 def _runtime_record(args: argparse.Namespace,
                     backend: Backend) -> Dict[str, Any]:
-    """What the manifest records about how the run was invoked.
-
-    `--backend synthetic` builds its pairs from `toy_cohort()` and
-    never calls `load_screen`, so neither the anchor table nor the
-    FASTA is read. Recording their paths anyway would leave the
-    manifest asserting an input that never reached the computation.
-    """
+    """What the manifest records about how the run was invoked. A synthetic
+    run builds `toy_cohort()` and reads no anchors or FASTA, so it records
+    neither path."""
     used_cohort = args.backend != "synthetic"
     runtime = {"backend": args.backend,
                "fasta": args.fasta if used_cohort else None,
@@ -7115,7 +6258,13 @@ def _runtime_record(args: argparse.Namespace,
                "device": args.device,
                # the frame guard's certificate for this run: the probe's
                # report and the agreement gate's verdict
-               "frame_guard": dict(FRAME_REPORT)}
+               "frame_guard": dict(FRAME_REPORT),
+               # the flags that shape the table's columns and rows
+               "free_grid": bool(FREE_GRID),
+               "free_mean_subtract": FREE_MEAN_SUBTRACT,
+               "only_genes": sorted(ONLY_GENES) if ONLY_GENES else None}
+    if ADDONS:
+        runtime["addons"] = list(ADDONS)
     if hasattr(backend, "provenance"):
         runtime.update(backend.provenance())
     return runtime
@@ -7123,12 +6272,6 @@ def _runtime_record(args: argparse.Namespace,
 
 def _write_ism_draws(path: str, theta: Dict[str, Any]) -> None:
     """Write the run's raw per-shuffle ISM differences to `path`."""
-    if theta["method"] != "ism":
-        raise ConfigError(
-            f"--ism-draws is meaningless for method={theta['method']!r}"
-            ": only the ISM path produces per-shuffle draws. Refusing "
-            "rather than writing an empty file, which would look like "
-            "a run that recorded nothing.")
     if not ISM_DRAWS:
         raise ConfigError(
             "--ism-draws was requested but no draws were recorded. "
@@ -7152,34 +6295,42 @@ def _write_ism_draws(path: str, theta: Dict[str, Any]) -> None:
         ism_mode=np.array(theta["ism_mode"]),
         ism_statistic_used=np.array(theta["ism_statistic"]),
         ism_inner_mean_used=np.array(list(theta["ism_inner_mean"]),
-                                     dtype=object),
+                                     dtype=str),
         seed=np.array(theta["seed"]))
     print(f"wrote {len(ISM_DRAWS):,} pairs of raw ISM draws to {path}",
           file=sys.stderr)
 
 
 def _packages_hint(model: str, exc: BaseException) -> str:
-    """What to install when a backend's import fails."""
-    return (f"{exc}. The {model} backend needs its packages: pip install "
-            f"-r requirements-{model}.txt, in a virtual environment of its "
-            "own")
+    """What to install when a backend's import fails: its requirements file
+    where the repository has one, else what its registration says."""
+    req = f"requirements-{model}.txt"
+    if os.path.exists(os.path.join(_HERE, req)):
+        how = f"pip install -r {req}, in a virtual environment of its own"
+    else:
+        how = BACKEND_REQUIREMENTS.get(
+            model, "an adapter (docs/extending.md#add-a-model)")
+    return f"{exc}. The {model} backend needs its packages: {how}"
 
 
-def _first_run_checks(args: argparse.Namespace,
-                      theta: Dict[str, Any]) -> None:
-    """Say what a real-backend run is missing before a model is loaded.
-
-    Each of these would otherwise surface after the weights have loaded,
-    or as an exception from inside torch.
-    """
+def _first_run_checks(args: argparse.Namespace) -> None:
+    """Say what a real-backend run is missing before a model is loaded,
+    not after the weights load or from inside torch."""
     if not args.fasta:
         raise ConfigError("no reference genome. Pass --fasta <hg38.fa>")
     if not os.path.exists(args.fasta):
         raise ConfigError(f"reference FASTA not found: {args.fasta}")
+    if args.anchors:
+        fh = _open_data(args.anchors)       # as load_screen will open it
+        if fh is None:
+            raise ConfigError(f"anchor table not found: {args.anchors}")
+        fh.close()
     try:
         import torch
-    except ImportError as exc:
-        raise ConfigError(_packages_hint(theta["model"], exc)) from None
+    except ImportError:
+        # A backend in another framework needs no torch; one that does
+        # says so when it is built (make_backend's ImportError).
+        return
     if str(args.device).startswith("cuda") and not torch.cuda.is_available():
         raise ConfigError(f"--device {args.device}: no CUDA GPU is "
                           "available. Pass --device cpu to run on the CPU")
@@ -7203,20 +6354,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     """Parse the command line, score one arm, and write its table."""
     ap = _build_parser()
     args = ap.parse_args(argv)
+    if args.self_test:
+        # Before the scope flags: the self-test's runs set their own.
+        return self_test()
     if args.free_mean_subtract:
         args.free_grid = True
     _apply_scope_flags(args, ap)
-
-    if args.self_test:
-        return self_test()
     if not args.config:
         ap.error("--config is required (or use --self-test)")
 
     theta = fill_defaults(
         apply_overrides(load_config(args.config), args.set))
     warns = validate(theta)
-    if args.multi_channels:
-        _configure_multi_channels(theta, args.free_mean_subtract)
+    _check_flags(args, theta)
     rho = resolve(theta)
     rho.warnings = warns
 
@@ -7226,13 +6376,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for w in warns:
             print(f"WARNING: {w}", file=sys.stderr)
         return 0
+    if args.free_grid:
+        _configure_free_grid(theta, args.free_mean_subtract)
+    # The outputs are written after the run, so a folder that is not there
+    # would cost the run.
+    for flag, path in (("--out", args.out), ("--manifest", args.manifest),
+                       ("--ism-draws", args.ism_draws)):
+        folder = os.path.dirname(os.path.abspath(path or "."))
+        refuse(bool(path) and not os.path.isdir(folder),
+               f"{flag} {path}: the folder {folder} does not exist")
 
-    # Build and check the backend before reading the cohort. Both steps
-    # are cheap next to load_screen (Gasperini is 78k rows) and to the
-    # run itself, so a backend that cannot serve theta["method"] says
-    # so before either.
+    # Build and check the backend before reading the cohort (78k rows for
+    # Gasperini), so a backend that cannot serve the method says so first.
     if args.backend == "real":
-        _first_run_checks(args, theta)
+        _first_run_checks(args)
     try:
         backend = make_backend(theta, args.backend, device=args.device,
                                fasta=args.fasta)
@@ -7245,29 +6402,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     else:
         set_reference(args.fasta)
         pairs = load_screen(theta, anchors_path=args.anchors)
-
-    if args.free_grid:
-        _configure_free_grid(theta, args.free_mean_subtract)
+        rho.warnings = warns + [w for w in LOAD_WARNINGS if w not in warns]
 
     rows, stats = run_experiment(pairs, theta, backend)
     fields = _output_fields(bool(stats.shard))
     if not stats.shard:
-        # `_gene_rank` is a shard's merge key and nothing else, so an
-        # unsharded table does not carry it.
+        # `_gene_rank` is a shard's merge key only.
         for r in rows:
             r.pop("_gene_rank", None)
     runtime = _runtime_record(args, backend)
+    # The table first, so a failure below cannot cost the run its output.
+    _write_table(rows, fields, args.out)
     if args.ism_draws is not None:
         _write_ism_draws(args.ism_draws, theta)
-    _write_table(rows, fields, args.out)
-
-    # The manifest is an auxiliary artefact, so it is written after the
-    # score table: a failure here cannot cost the run its primary
-    # output.
     if args.manifest:
         with open(args.manifest, "w") as fh:
             json.dump(manifest(theta, rho, stats, runtime), fh,
                       indent=2, sort_keys=True)
+    # The configuration's warnings; load_screen printed its own as it read.
     for w in warns:
         print(f"WARNING: {w}", file=sys.stderr)
     print(f"scored {stats.pairs_scored} pairs, dropped "
@@ -7281,30 +6433,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 # ============================================================================
 
 #: screen -> (pair table, the column its genes are keyed on).
-#:
-#: `gasperini2019-linder` is deliberately a separate identifier from
-#: `gasperini2019` even though both come from GSE120861: the two papers
-#: filter that source differently -- Linder keeps the rows with no
-#: empirical p-value as negatives and applies no promoter filter, Avsec
-#: does the reverse -- so one table cannot serve both without scoring
-#: one paper's protocol on the other's cohort.
-#:
-#: `gschwind` keys on `gene_id` and not on `gene_symbol` because that is
-#: the join the paper itself describes, and because it has to be: 465 of
-#: the source table's 10,356 rows carry a symbol GENCODE has since renamed (H1FX,
-#: C19orf43, the whole HIST1 and ATP5 families), so a symbol join would
-#: quietly lose 88 genes where the id join loses two.
+#: `gasperini2019` and `gasperini2019-linder` filter GSE120861 as Avsec et
+#: al. and Linder et al. did (Linder keeps rows without an empirical p-value
+#: as negatives and applies no promoter filter; Avsec the reverse), so each
+#: protocol has its own cohort. `gschwind` joins on `gene_id`, as
+#: its paper does: 465 of its 10,356 rows carry a symbol GENCODE has since
+#: renamed (H1FX, C19orf43, the HIST1 and ATP5 families), and a symbol join
+#: would lose 88 genes where the id join loses two.
 SCREEN_TABLES = {
     "fulco2019": ("inputs/fulco2019.hg38.tsv", "gene_symbol"),
     "gasperini2019": ("inputs/gasperini2019.hg38.tsv", "gene_id"),
     "flowfish-plus": ("inputs/flowfish-plus.hg38.tsv", "gene_symbol"),
     "gasperini2019-linder": ("inputs/gasperini2019-linder.hg38.tsv",
                              "gene_id"),
-    # The Linder et al. (2025) authors' own pair tables, kept as separate
-    # identifiers so the two reconstructions above stay exactly what the
-    # paper's reproduction scored. Keyed on `gene_id`, resolved from the
-    # supplied annotation by the authors' own symbol rule; meant to run
-    # under `gencode: linder2025`, which is that annotation.
+    # The Linder et al. (2025) authors' own pair tables
+    # (inputs/linder2025-authors/README.md). gene_id comes from their
+    # annotation by their symbol rule, so run these under
+    # `gencode: linder2025`.
     "flowfish-plus-authors": ("inputs/flowfish-plus-authors.hg38.tsv",
                               "gene_id"),
     "gasperini2019-linder-authors": (
@@ -7312,67 +6457,38 @@ SCREEN_TABLES = {
     "gschwind": ("inputs/gschwind.hg38.tsv", "gene_id"),
 }
 
-#: GENCODE renamed these; the screens' tables carry the older symbols.
-#: Without the alias the gene has no GENCODE record and drops out of a
-#: 30- or 61-gene cohort. C19orf43 -> TRIR is a v32-era rename, while
-#: H1FX -> H1-10 arrived with the histone-gene renaming and so bites
-#: only the v41 cohorts.
+#: GENCODE renamed these (TRIR by v32, H1-10 by v41); the screens' tables
+#: carry the older symbols, and a gene with no record would drop out of
+#: its 30- or 61-gene cohort.
 SYMBOL_ALIASES = {"C19orf43": "TRIR", "H1FX": "H1-10"}
 
-#: Retired-to-current gene-ID map, for screens keyed on `gene_id`.
-#:
-#: GENCODE occasionally retires a gene's stable ID and reissues the same
-#: locus under a new one, which breaks an ID join even though the gene
-#: is still annotated. `SYMBOL_ALIASES` cannot help there, because an
-#: ID-keyed screen is a direct `by_id` lookup with no symbol involved.
-#:
-#: Each entry is a claim that two IDs name the same gene, so each must
-#: be justified by coordinates rather than by symbol agreement alone.
+#: Retired -> current gene ID, for screens keyed on `gene_id` (GENCODE
+#: sometimes reissues a locus under a new ID, and an ID join has no symbol
+#: to fall back on). Each entry claims that two IDs name one gene: justify
+#: it by coordinates, not by symbol agreement alone.
 GENE_ID_ALIASES = {
-    # PAXX (a.k.a. C9orf142), v46 ENSG00000148362 -> v50
-    # ENSG00000310560. Same locus: the screen's TSS for the old ID is
-    # chr9:136,992,416 and v50's gene spans
-    # chr9:136,992,400-136,993,381 (+), 16 bp apart, same symbol, same
-    # chromosome. An ID reissue, not a different gene.
+    # PAXX (C9orf142), v46 -> v50, an ID reissue: the screen's TSS
+    # chr9:136,992,416 is 16 bp from v50's gene start
+    # (chr9:136,992,400-136,993,381, +), same symbol.
     "ENSG00000148362": "ENSG00000310560",
-    # LINC01033, v46 ENSG00000249069 -> v50 ENSG00000293676: a GENCODE
-    # two-gene merge, evidenced at transcript level rather than on the
-    # coordinate match and shared symbol that carry PAXX above. The
-    # merged locus loses the symbol, which is why a symbol lookup finds
-    # nothing, but v50's span chr5:54,310,711-54,415,238 is the exact
-    # union of the two v46 genes, 19 of the 20 v46 transcripts survive
-    # with not one start coordinate moved, and 39 of 41 v46 exon
-    # intervals are present exactly.
-    #
-    # Judge a merge on the transcript TSS set, not on the gene-level 5'
-    # end: here that 5' end is the merge partner's promoter ~10 kb
-    # away, while `anchor=each-tss` and `tss_major` read `all_tss`,
-    # whose nearest member is 28 bp from the screen's TSS in both
-    # releases.
-    #
-    # The alias restores 2 pairs, both positives, so the v50 cohort is
-    # 10,353 / 471, matching the denominator of every published bar it
-    # is compared against. It moves no scored number under
-    # `anchor: single-tss`, `tss_major: false`, `region: tss`, where
-    # every affected quantity is inert; the `gene-midpoint` and
-    # `region: exons` arms do see the merged locus, at TSS count
-    # 16 -> 23, exonic bp 3,566 -> 5,938 (+67%) and a centroid
-    # 26,728 bp away.
+    # LINC01033, v46 -> v50: a two-gene merge that drops the symbol. v50's
+    # chr5:54,310,711-54,415,238 is the union of the two v46 genes; 19 of
+    # their 20 transcripts keep their start, 39 of 41 exons are exact.
+    # Judge a merge on the transcript TSSs (`all_tss`, which each-tss and
+    # tss_major read; nearest 28 bp from the screen's TSS), not the gene's
+    # 5' end, here the partner's promoter ~10 kb away. Restores 2 positives
+    # (v50 cohort 10,353 / 471, the published denominator). Inert under
+    # single-tss, tss_major false and region tss; gene-midpoint and
+    # region=exons read the merged locus (16 -> 23 TSSs, exonic bp
+    # 3,566 -> 5,938, centroid 26,728 bp away).
     "ENSG00000249069": "ENSG00000293676",
 }
 
-#: Genes a release genuinely drops, with the reason. Empty, and
-#: deliberately kept: a release can retire a gene with no successor at
-#: all, and then dropping it explicitly, with the reason printed, beats
-#: both failing the run and silently shrinking the cohort. `load_screen`
-#: reports every entry it applies, so this is not a silent filter.
-#:
-#: The bar for an entry is that no successor can be identified honestly,
-#: and a merely nearby gene is not a successor. Aliasing to one would
-#: leave `provided_tss` alone, since the backbone reads the screen's own
-#: column, while substituting a different gene's TSS set and exon set,
-#: which `anchor=each-tss` and `region=exons` do read. Dropping a pair
-#: is honest; re-anchoring an arm to a merged locus is not.
+#: Genes a release drops for want of a successor, with the reason (none
+#: yet). `load_screen` reports each drop: better than failing the run or
+#: shrinking the cohort silently. A nearby gene is no successor: aliasing
+#: to it keeps the screen's TSS but swaps in another gene's TSS and exon
+#: sets, which each-tss and region=exons read.
 GENE_ID_RETIRED: Dict[str, str] = {}
 
 
@@ -7388,15 +6504,9 @@ def _open_data(path: str):
 
 
 def _load_gencode_defs(version: str = "v32") -> Dict[str, Any]:
-    """Transcript-5'-end definitions for one GENCODE release.
-
-    Parameterised by release because Avsec 2021 names v32 and Linder
-    2025 names v41, and 7.2% of the genes they share moved their 5' TSS
-    between the two. Serving v32 annotations to a v41 config would
-    re-anchor a twentieth of every cohort, so `Gene.gencode` carries the
-    release forward and `build_pair_table` refuses a mismatch rather
-    than scoring it.
-    """
+    """Transcript-5'-end definitions for one GENCODE release. 7.2% of the
+    genes v32 and v41 share moved their 5' TSS, so `Gene.gencode` carries
+    the release and `build_pair_table` refuses a mismatch."""
     path = os.path.join(_HERE, "data", f"gencode_{version}_tssdefs.json")
     fh = _open_data(path)
     if fh is None:
@@ -7407,16 +6517,11 @@ def _load_gencode_defs(version: str = "v32") -> Dict[str, Any]:
 
 def _load_exon_spans(version: str,
                      source: str = "all-transcripts") -> Dict[str, Any]:
-    """gene_id (stripped) -> merged half-open exonic intervals.
-
-    Only two settings read `Gene.exons`: `region = exons`, the log-sum
-    readout across a gene's exons, and the
-    `pair_filters.require_gene_in_annotation` filter. Both are Avsec
-    2026's, and the Linder et al. (2025) configs read the spans of the
-    annotation the authors supplied. Returns {} when no spans ship for
-    an annotation, which is the right answer for v32: every Avsec 2021
-    config is `region = tss` with no annotation filter. `source` is the
-    exception, since it exists to distinguish two transcript sets.
+    """gene_id (stripped) -> merged half-open exonic intervals, read by
+    anchor=gene-midpoint (the exon centroid), region=exons and
+    pair_filters.require_gene_in_annotation. {} where no spans ship (v32,
+    v41 all-transcripts), and `load_screen` refuses those settings there;
+    a missing basic-nort file is an error instead.
     """
     stem = f"gencode_{version}" + ("_basic_nort"
                                    if source == "basic-nort" else "")
@@ -7424,9 +6529,7 @@ def _load_exon_spans(version: str,
     fh = _open_data(path)
     if fh is None:
         if source == "basic-nort":
-            # Refuse rather than fall back to a different transcript
-            # set: the point of the parameter is that the two give
-            # different scalars.
+            # No fallback: the two transcript sets give different scalars.
             raise ConfigError(
                 f"exon_source=basic-nort needs {path} (or {path}.gz), "
                 "which is absent. Only the v41 basic-nort spans ship")
@@ -7439,13 +6542,10 @@ def _load_anchor_table(
         path: Optional[str]) -> Tuple[Dict[str, int], Dict[str, str]]:
     """gene key -> precomputed MAJOR-TSS, plus the `#!` provenance line.
 
-    Returning the provenance is the point. MAJOR-TSS depends only on
-    (model, gencode, tss_major_assay, cell_type), which is what makes it
-    cacheable across experiments: the Gasperini cohort alone is 82,979
-    forward passes. But anchors are keyed by GENE, so a file from the
-    wrong model joins perfectly and then scores silently against another
-    model's argmax, which is why the header is parsed out for
-    `validate_anchors` instead of being skipped with the comments.
+    MAJOR-TSS depends only on (model, gencode, tss_major_assay, cell_type),
+    so one table serves many runs (Gasperini alone is 82,979 forward
+    passes); but it joins by gene, so a table made for another model would
+    join cleanly. Hence the provenance, for `validate_anchors`.
     """
     if not path:
         return {}, {}
@@ -7471,23 +6571,16 @@ def _load_anchor_table(
     return out, prov
 
 
-#: Anchor-compatibility warnings from the most recent `load_screen`, on
-#: their way to the manifest: a guard that only prints leaves no durable
-#: record of having fired. Module-level rather than a return value,
-#: because `load_screen` runs before `run_experiment` and widening
-#: either signature would touch every caller for what is bookkeeping.
-#: Cleared per load, so a second load in one process cannot inherit the
-#: first one's warnings.
-ANCHOR_WARNINGS: List[str] = []
+#: Warnings of the latest `load_screen` (anchor provenance, rows whose TSS
+#: is not their gene's), for the manifest; module-level so load_screen's
+#: signature stays, and cleared per load.
+LOAD_WARNINGS: List[str] = []
 
 
 def validate_anchors(prov: Dict[str, str], theta: Dict[str, Any],
                      path: str) -> List[str]:
-    """Refuse an anchor file that was not computed for this theta.
-
-    Returns one warning per compatibility question the file's provenance
-    leaves open.
-    """
+    """Refuse an anchor file not computed for this theta; return a warning
+    per compatibility question its provenance leaves open."""
     warns: List[str] = []
     name = os.path.basename(path)
     if not prov:
@@ -7503,45 +6596,35 @@ def validate_anchors(prov: Dict[str, str], theta: Dict[str, Any],
     if theta["model"] not in prov.get("model", "").lower():
         raise ConfigError(
             f"anchor/config model mismatch: {name} was computed with "
-            f"model={prov.get('model')!r} but θ.model="
+            f"model={prov.get('model')!r} but the config's model="
             f"{theta['model']!r}. MAJOR-TSS is model-specific; these "
             "anchors would join by gene and score silently wrong.")
-    # The anchor's `cell_type` names the cell type the major TSS was
-    # argmaxed over, which is not always the one being read out: a
-    # cell-type-agnostic run reads out `all`, while the anchors it
-    # should use -- the ones the published agnostic bars were computed
-    # with -- are the k562 ones. So compare against the anchor's own
-    # concept rather than against theta["cell_type"].
+    # The anchor's cell_type is the one its argmax ran over, not always the
+    # readout's: a cell-type-agnostic run reads `all` with K562 anchors.
     expect = {"gencode": theta["gencode"],
               "tss_major_assay": theta["tss_major_assay"],
               "cell_type": major_tss_cell_type(theta)}
     for key, want_v in expect.items():
         want, got = str(want_v).lower(), prov.get(key, "").lower()
         if not got:
-            # An absent field is unknown, which is not the same as
-            # matching, so it warns rather than passing.
+            # Absent is unknown, not matching: a warning.
             warns.append(f"anchor table {name} records no {key}; "
-                         f"compatibility with θ.{key}={want!r} is "
+                         f"compatibility with the config's {key}={want!r} is "
                          "UNVERIFIED")
             continue
         if got != want:
             raise ConfigError(f"anchor/config {key} mismatch: {name} "
-                              f"has {key}={got!r}, θ has {want!r}")
+                              f"has {key}={got!r}, the config {want!r}")
     scr = prov.get("screen", "")
     if scr and not str(theta["screen"]).startswith(scr):
         warns.append(f"anchor table was exported for screen={scr!r} "
-                     f"but θ.screen={theta['screen']!r}; gene keys may "
-                     "not join")
-    # Three states, not two: recorded and matching, recorded and
-    # different, and not recorded at all. An anchor set whose
-    # provenance lacks the field says `unrecorded`, which means
-    # unknown rather than wrong, so it earns a warning instead of an
-    # assumption either way.
-    #
-    # Compared against what this run will actually use rather than
-    # against a hard-coded `true`: an anchor set computed with
-    # use_tf_gamma=false is legitimate, and a guard insisting on `true`
-    # would fire on exactly the run that is correct.
+                     f"but the config's screen={theta['screen']!r}; "
+                     "gene keys may not join")
+    # use_tf_gamma is a setting of the Enformer port only
+    if theta["model"] != "enformer":
+        return warns
+    # Recorded and matching, recorded and different, or unrecorded (unknown:
+    # a warning); compared with this run's setting, not a fixed `true`.
     tfg = prov.get("use_tf_gamma", "").lower()
     want = str(FROZEN_USE_TF_GAMMA).lower()
     if tfg not in ("true", "false"):
@@ -7568,11 +6651,7 @@ def _screen_table_path(screen: str) -> Tuple[str, str]:
             "exercise the algorithm without data.")
     rel, gene_key = SCREEN_TABLES[screen]
     path = os.path.join(_HERE, rel)
-    # Only the compressed table is checked in, so a fresh clone has
-    # `<screen>.hg38.tsv.gz` and no `<screen>.hg38.tsv`. Falling back to
-    # the compressed copy is what makes a fresh checkout runnable with
-    # no preparation step; gzip is lossless, so the reader below sees
-    # the same bytes either way.
+    # Only the gzipped table ships; the reader sees the same rows either way.
     if not os.path.exists(path) and os.path.exists(path + ".gz"):
         path += ".gz"
     if not os.path.exists(path):
@@ -7587,9 +6666,8 @@ def _annotation_index(gencode: str, exon_source: str) -> Tuple[
     defs = _load_gencode_defs(gencode)
     by_symbol: Dict[str, List[Any]] = {}
     for gid, d in defs.items():
-        # Stamp each record with its own key so a symbol hit can still
-        # find the gene's exons, which are indexed by gene id. `defs` is
-        # re-read from JSON per call, so the mutation stays local.
+        # A symbol hit finds its exons by this id; `defs` is read afresh
+        # per call, so the mutation stays local.
         d["_gid"] = gid.split(".")[0]
         by_symbol.setdefault(d["name"], []).append(d)
     by_id = {gid.split(".")[0]: d for gid, d in defs.items()}
@@ -7597,13 +6675,9 @@ def _annotation_index(gencode: str, exon_source: str) -> Tuple[
 
 
 def _record_by_id(stem: str, by_id: Dict[str, Any]) -> Tuple[Any, str]:
-    """A gene record by stable ID, following `GENE_ID_ALIASES`.
-
-    Returns the record and the reissued ID it was found under, or ""
-    when the screen's own ID was still current. That ID is tried first,
-    so where it is current the alias table is never consulted and stays
-    correct across releases.
-    """
+    """A gene record by stable ID, and the reissued ID it was found under,
+    or "": the screen's own ID is tried first, so `GENE_ID_ALIASES` is
+    consulted only where that ID is retired."""
     d = by_id.get(stem)
     if d is not None:
         return d, ""
@@ -7614,21 +6688,15 @@ def _record_by_id(stem: str, by_id: Dict[str, Any]) -> Tuple[Any, str]:
 
 def _record_by_symbol(sym: str, chrom: str,
                       by_symbol: Dict[str, List[Any]]) -> Any:
-    """A gene record by symbol, following `SYMBOL_ALIASES`.
-
-    The screen's own symbol is tried first and the alias only as a
-    fallback, rather than letting the alias override. An alias is
-    release-specific: H1FX -> H1-10 is correct for v41 but wrong for
-    v32, where the gene is still H1FX, so an unconditional override
-    would break every v32 cohort containing it. Fallback ordering
-    handles both releases without a version-keyed table.
-
-    Among the candidates, prefer the right chromosome, then a
-    protein-coding record, then the one annotating the most TSSs.
+    """A gene record by symbol: the screen's own first, its `SYMBOL_ALIASES`
+    entry only as a fallback (an alias is release-specific: v32 still names
+    H1FX). Only records on the row's chromosome count, as another
+    chromosome is another locus; prefer a protein-coding one, then the one
+    with the most TSSs.
     """
-    cands = (by_symbol.get(sym, [])
-             or by_symbol.get(SYMBOL_ALIASES.get(sym, sym), []))
-    cands = [c for c in cands if c["chrom"] == chrom] or cands
+    def on_chrom(s: str) -> List[Any]:
+        return [c for c in by_symbol.get(s, []) if c["chrom"] == chrom]
+    cands = on_chrom(sym) or on_chrom(SYMBOL_ALIASES.get(sym, sym))
     pc = [c for c in cands if c.get("type") == "protein_coding"] or cands
     if not pc:
         return None
@@ -7638,16 +6706,10 @@ def _record_by_symbol(sym: str, chrom: str,
 def _gene_from_row(key: str, row: Dict[str, str], rec: Dict[str, Any],
                    spans: Dict[str, Any], anchor: Optional[int],
                    gencode: str) -> Gene:
-    """Assemble one cohort gene from its screen row and GENCODE record.
-
-    `provided_tss` comes from the screen's own `tss` column, so
-    distances stay exactly those the table was verified against; the
-    model's anchor rides separately in `anchor_tss`. `exons` stays empty
-    unless the release's exon-span artefact exists, which is the right
-    answer for the v32 and v41 screens: every Avsec 2021 and Linder 2025
-    arm is region=tss and never reads it, while Avsec 2026 is
-    region=exons and needs the real intervals.
-    """
+    """One cohort gene from its first screen row and GENCODE record. One
+    TSS per gene: that row's `tss` is `provided_tss` for all the gene's
+    pairs; the model's anchor is `anchor_tss`; `exons` is empty where the
+    release ships no spans."""
     ex = spans.get(rec.get("_gid") or key.split(".")[0]) or ()
     return Gene(gid=key, chrom=row["chrom"],
                 strand=rec.get("strand", "+"),
@@ -7661,12 +6723,8 @@ def _gene_from_row(key: str, row: Dict[str, str], rec: Dict[str, Any],
 def _note_cohort_changes(screen: str, gencode: str,
                          reissued: Dict[str, str],
                          retired: Dict[str, str]) -> None:
-    """Announce the gene-ID aliases and drops one load applied.
-
-    An applied alias or an applied drop changes the cohort, so neither
-    may be silent. Printed to stderr because stdout can be the score
-    table.
-    """
+    """Announce the gene-ID aliases and drops a load applied (each changes
+    the cohort), on stderr: stdout can be the score table."""
     for old, new in sorted(reissued.items()):
         print(f"note: {screen}/GENCODE {gencode}: gene id {old} is "
               f"retired; using its reissued id {new} (GENE_ID_ALIASES)",
@@ -7678,28 +6736,35 @@ def _note_cohort_changes(screen: str, gencode: str,
 
 def load_screen(theta: Dict[str, Any], anchors_path: Optional[str] = None
                 ) -> List[Tuple[Enhancer, Gene]]:
-    """Read this theta's screen table into (Enhancer, Gene) pairs.
-
-    Fulco's `gene_id` column is empty in all 4,777 rows, so its genes
-    have to be keyed by `gene_symbol` (30 genes); Gasperini is the
-    reverse, with `gene_id` filled throughout. `SCREEN_TABLES` records
-    which column each screen joins on.
-    """
+    """Read this theta's screen table into (Enhancer, Gene) pairs, joined on
+    the column `SCREEN_TABLES` names (Fulco's `gene_id` is empty)."""
     screen, gencode = theta["screen"], theta["gencode"]
     path, gene_key = _screen_table_path(screen)
     by_id, by_symbol, spans = _annotation_index(gencode,
                                                 theta["exon_source"])
+    # Without exon spans these settings find no exons for any gene, and
+    # every pair would score 0 or be dropped.
+    needs = [s for s, on in (
+        ("anchor=gene-midpoint", theta["anchor"] == "gene-midpoint"),
+        ("region=exons", theta["region"] == "exons"),
+        ("pair_filters.require_gene_in_annotation",
+         bool((theta["pair_filters"] or {}).get("require_gene_in_annotation"))))
+        if on]
+    if needs and not spans:
+        shipped = sorted(f[len("gencode_"):f.index("_exon_spans")]
+                         .replace("_basic_nort", " (basic-nort)")
+                         for f in os.listdir(os.path.join(_HERE, "data"))
+                         if "_exon_spans.json" in f)
+        raise ConfigError(
+            f"the genes' exons are read by {' and '.join(needs)}, but "
+            f"GENCODE {gencode} ({theta['exon_source']}) ships no exon "
+            f"spans; data/ has them for {', '.join(shipped)}")
     anchors, anchor_prov = _load_anchor_table(anchors_path)
-    ANCHOR_WARNINGS.clear()
+    LOAD_WARNINGS.clear()
     if anchors_path:
-        # Refuse anchors computed for a different (model, gencode,
-        # assay, cell_type). Those four are MAJOR-TSS's only
-        # dependencies, which is both what makes the computation
-        # reusable across experiments and what has to be checked before
-        # reusing it.
         for w in validate_anchors(anchor_prov, theta, anchors_path):
-            print(f"  WARN {w}")
-            ANCHOR_WARNINGS.append(w)
+            print(f"  WARN {w}", file=sys.stderr)
+            LOAD_WARNINGS.append(w)
 
     genes: Dict[str, Gene] = {}
     pairs: List[Tuple[Enhancer, Gene]] = []
@@ -7707,6 +6772,7 @@ def load_screen(theta: Dict[str, Any], anchors_path: Optional[str] = None
     missing_anchor: set = set()
     reissued: Dict[str, str] = {}      # old id -> current id used
     retired_hits: Dict[str, str] = {}  # old id -> why it is dropped
+    other_tss: Dict[str, int] = {}     # gene -> rows not at its first row's tss
 
     opener = gzip.open if path.endswith(".gz") else open
     with opener(path, "rt") as fh:
@@ -7716,7 +6782,8 @@ def load_screen(theta: Dict[str, Any], anchors_path: Optional[str] = None
                 raise ConfigError(
                     f"{screen}: empty {gene_key!r} in {path}. Fulco "
                     "keys on gene_symbol, Gasperini on gene_id; "
-                    "SCREEN_TABLES picks per screen.")
+                    "register_screen's key names the column "
+                    "(docs/extending.md#add-a-screen).")
             if key not in genes:
                 if gene_key == "gene_id":
                     stem = key.split(".")[0]
@@ -7732,9 +6799,11 @@ def load_screen(theta: Dict[str, Any], anchors_path: Optional[str] = None
                     missing_gencode.add(key)
                     continue
                 a = anchors.get(key)
-                if anchors and a is None:
+                if anchors_path and a is None:   # an empty table anchors no gene
                     missing_anchor.add(key)
                 genes[key] = _gene_from_row(key, r, d, spans, a, gencode)
+            elif int(r["tss"]) != genes[key].provided_tss:
+                other_tss[key] = other_tss.get(key, 0) + 1
             pairs.append((Enhancer(chrom=r["chrom"],
                                    start=int(r["enhancer_start"]),
                                    end=int(r["enhancer_end"]),
@@ -7742,19 +6811,31 @@ def load_screen(theta: Dict[str, Any], anchors_path: Optional[str] = None
                           genes[key]))
 
     _note_cohort_changes(screen, gencode, reissued, retired_hits)
+    if other_tss:
+        w = (f"{screen}: {sum(other_tss.values())} rows of {len(other_tss)} "
+             "genes carry a tss other than their gene's first row (e.g. "
+             f"{sorted(other_tss)[:3]}); one TSS per gene is used, its first "
+             "row's: the single-tss window centre and the reference of "
+             "every pair's distance_to_tss")
+        print(f"note: {w}", file=sys.stderr)
+        LOAD_WARNINGS.append(w)
     if missing_gencode:
-        remedy = ("Add the retired->current id to GENE_ID_ALIASES "
-                  "(verify the two ids name the same LOCUS, not merely "
-                  "the same symbol), or, if the gene has no honest "
-                  "successor in this release, record it in "
-                  "GENE_ID_RETIRED with the reason"
+        remedy = ("From an add-on, map it to its successor with "
+                  "registry.put(score_eg.GENE_ID_ALIASES, old, new, "
+                  "'GENE_ID_ALIASES') (verify the two ids name the same "
+                  "LOCUS, not merely the same symbol), or, if the gene has "
+                  "no honest successor in this release, retire it explicitly "
+                  "with registry.put(score_eg.GENE_ID_RETIRED, gene_id, "
+                  "reason, 'GENE_ID_RETIRED')"
                   if gene_key == "gene_id" else
-                  "Add an alias to SYMBOL_ALIASES")
+                  "From an add-on, alias a renamed symbol with "
+                  "registry.put(score_eg.SYMBOL_ALIASES, old, new, "
+                  "'SYMBOL_ALIASES'); a symbol is looked up on its row's "
+                  "chromosome only")
         raise ConfigError(
             f"{screen}: {len(missing_gencode)} genes absent from "
-            f"GENCODE {gencode} (e.g. {sorted(missing_gencode)[:5]}). "
-            f"{remedy} -- rather than letting them drop, which would "
-            "silently shrink the cohort.")
+            f"GENCODE {gencode} (e.g. {sorted(missing_gencode)[:5]}); "
+            f"dropping them silently would shrink the cohort. {remedy}.")
     if missing_anchor:
         raise ConfigError(
             f"{screen}: --anchors supplied but {len(missing_anchor)} of "
@@ -7767,6 +6848,9 @@ def load_screen(theta: Dict[str, Any], anchors_path: Optional[str] = None
 
 
 if __name__ == "__main__":
+    # One engine module: a backend's `import score_eg` then gets this
+    # one, with its ConfigError and its settings, not a second copy.
+    sys.modules.setdefault("score_eg", sys.modules["__main__"])
     try:
         raise SystemExit(main())
     except ConfigError as exc:

@@ -1,12 +1,12 @@
-# Borzoi backend: scoring from sequence. Tested on Python 3.9.
+# Borzoi backend (backend_borzoi.py): scoring from sequence. Tested on Python 3.9. Flashzoi (backend_flashzoi.py)
+# runs in this environment too.
 #   python3.9 -m venv .venv-borzoi
 #   .venv-borzoi/bin/pip install -r requirements-borzoi.txt
 #
-# Keep this environment SEPARATE from the Enformer one; see the note in
-# requirements-enformer.txt for the transformers version conflict.
+# Keep this environment separate from Enformer's: requirements-enformer.txt pins an older transformers.
 #
-# Weights download automatically from the HuggingFace Hub
-# (johahi/borzoi-replicate-0 through -3). No manual step.
+# Weights: johahi/borzoi-replicate-0 to -3 at the commits in backend_borzoi.REVISIONS, downloaded from the Hugging Face
+# Hub on first use.
 numpy>=1.17
 PyYAML>=5.1
 pyfaidx>=0.8.1

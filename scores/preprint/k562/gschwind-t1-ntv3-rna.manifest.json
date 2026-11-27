@@ -1,0 +1,132 @@
+{
+ "name": null,
+ "overrides": [],
+ "config": {
+  "abs_map": true,
+  "anchor": "gene-midpoint",
+  "anchor_agg": null,
+  "assay": "rnaseq",
+  "bin_abs_order": "after",
+  "bin_overlap": "any",
+  "cell_type": "k562",
+  "enh_agg": "gaussian",
+  "enh_span": null,
+  "exon_source": "all-transcripts",
+  "gaussian_sigma": 300,
+  "gaussian_truncate": 4,
+  "gencode": "v50",
+  "inverse_transform": false,
+  "ism_inner_mean": [],
+  "ism_mode": "dinuc-shuffle",
+  "ism_shuffles": 10,
+  "ism_statistic": "abs_mean_diff",
+  "ism_window": 2000,
+  "log_scalar": true,
+  "mean_subtract": true,
+  "method": "gradient",
+  "model": "ntv3",
+  "normalise": "none",
+  "out_of_window": "zero",
+  "pair_filters": {
+   "require_gene_in_annotation": true
+  },
+  "readout_anchor": "window-centre",
+  "region": "exons",
+  "replicate_abs_order": "before",
+  "replicates": 1,
+  "screen": "gschwind",
+  "seed": 0,
+  "strand_mask": "auto",
+  "track_abs_order": "after",
+  "track_agg": "mean",
+  "tss_major": false,
+  "tss_major_assay": null,
+  "tss_major_cell_type": null,
+  "tss_width": null,
+  "tta": "none",
+  "tta_abs_order": "before",
+  "tta_shift_bp": null
+ },
+ "runtime": {
+  "backend": "NTv3 official modules, backend_ntv3.NTv3Backend",
+  "frame_guard": {
+   "agreement": {
+    "status": "inactive",
+    "why": "no rc augmentation"
+   },
+   "augmentations": [
+    "shift=0,rc=True",
+    "shift=1,rc=False",
+    "shift=-2,rc=False",
+    "shift=1,rc=True",
+    "shift=-3,rc=True"
+   ],
+   "checks": 50,
+   "geometry": {
+    "bin_size": 1,
+    "crop_bins": 327680,
+    "n_bins": 393216,
+    "seq_len": 1048576
+   },
+   "method": "gradient",
+   "model": "ntv3",
+   "readout": {
+    "assay": "rnaseq",
+    "cell_type": "k562",
+    "region": "exons",
+    "strands": [
+     "+",
+     "-"
+    ]
+   },
+   "status": "passed",
+   "teeth": "reading the forward frame on the rc pass changes the probe readout"
+  },
+  "absolute_tracks": [
+   1975,
+   1956,
+   1977,
+   1995,
+   2017,
+   1973,
+   2027,
+   2036,
+   1974,
+   1955,
+   1976,
+   1994,
+   2016,
+   1972,
+   2026,
+   2035
+  ],
+  "n_forward": 0,
+  "n_gradient": 1653,
+  "lean": {
+   "enc_halo": 2048,
+   "genes": 1653,
+   "q_chunk": null,
+   "regions": 5173,
+   "skips_on_host": false,
+   "tile_a": 65536,
+   "tile_c": 65536
+  },
+  "torch": "2.13.0+cu126",
+  "precision": "fp32",
+  "precision_flags": {
+   "cudnn_allow_tf32_default": true,
+   "gpu_capability": "8.9",
+   "gpu_name": "NVIDIA RTX 6000 Ada Generation",
+   "matmul_allow_tf32_default": false,
+   "tf32_capable": true,
+   "tf32_pinned_off": true
+  },
+  "device": "cuda"
+ },
+ "stats": {
+  "cache_hits": 0,
+  "gpu_calls": 1653,
+  "pairs_dropped": 0,
+  "pairs_scored": 10353
+ }
+}

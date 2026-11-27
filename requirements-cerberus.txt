@@ -1,0 +1,35 @@
+# Cerberus backend: scoring from sequence. Needs an NVIDIA GPU (its state-space scan is a Triton kernel). The preprint's
+# Cerberus runs used Python 3.13, torch 2.11.0 (CUDA 12.8), Triton 3.6.0, mamba-ssm 2.3.2.post1 and baskerville at
+# commit 34bfe56.
+#   python3.13 -m venv .venv-cerberus && . .venv-cerberus/bin/activate
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+#   pip install -r requirements-cerberus.txt
+#   pip install --no-build-isolation mamba-ssm==2.3.2.post1     # Cerberus calls only its Triton kernels
+#   pip install --no-deps "baskerville @ git+https://github.com/calico/baskerville.git@34bfe5630f581f319d28e326787ff216c4dbd226"
+#   export TRITON_F32_DEFAULT=ieee      # required: fp32 matrix products in the scan (the backend refuses to run without it)
+#
+# Weights: the eight folds f0c0..f7c0 of baskerville's releases/cerberus (Apache 2.0), about 4.4 GB:
+#   git clone https://github.com/calico/baskerville && git -C baskerville checkout 34bfe5630f581f319d28e326787ff216c4dbd226
+#   bash baskerville/releases/cerberus/download.sh all <dir>
+#   cp baskerville/releases/cerberus/params.json <dir>/
+#   export CERBERUS_WEIGHTS=<dir>
+# Each fold's SHA-256 is checked before it is loaded (backend_cerberus.FOLD_SHA256). The track table ships with this
+# repository (data/cerberus_targets_human.txt; licenses/baskerville-Apache-2.0.txt).
+numpy==2.4.6
+PyYAML==6.0.3
+pyfaidx==0.9.0.4
+triton==3.6.0
+einops==0.8.2
+safetensors==0.8.0
+huggingface_hub==0.36.2
+transformers==4.57.6
+borzoi-pytorch==0.5.1
+pandas==3.0.5
+scipy==1.17.1
+natsort==8.4.0
+tqdm==4.70.0
+zarr==3.3.0
+torchmetrics==1.6.1
+intervaltree==3.1.0
+packaging
+ninja

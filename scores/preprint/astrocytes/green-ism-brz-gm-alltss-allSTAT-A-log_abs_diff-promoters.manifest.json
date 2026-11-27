@@ -1,0 +1,123 @@
+{
+ "name": "green-ism-brz-gm-alltss-all",
+ "overrides": [],
+ "config": {
+  "abs_map": true,
+  "anchor": "gene-midpoint",
+  "anchor_agg": null,
+  "assay": "cage",
+  "bin_abs_order": "after",
+  "bin_overlap": "any",
+  "cell_type": "astrocytes",
+  "enh_agg": "point",
+  "enh_span": null,
+  "exon_source": "all-transcripts",
+  "gaussian_sigma": null,
+  "gaussian_truncate": null,
+  "gencode": "v50",
+  "inverse_transform": true,
+  "ism_inner_mean": [],
+  "ism_mode": "eulerian-dinuc-shuffle",
+  "ism_shuffles": 10,
+  "ism_statistic": "abs_mean_diff",
+  "ism_window": 2000,
+  "log_scalar": false,
+  "mean_subtract": true,
+  "method": "ism",
+  "model": "borzoi",
+  "normalise": "none",
+  "out_of_window": "zero",
+  "pair_filters": {
+   "require_gene_in_annotation": true
+  },
+  "readout_anchor": "window-centre",
+  "readout_tss_set": "all-transcripts",
+  "region": "all-tss",
+  "replicate_abs_order": "before",
+  "replicates": 4,
+  "screen": "green",
+  "seed": 0,
+  "strand_mask": "off",
+  "track_abs_order": "before",
+  "track_agg": "mean",
+  "tss_major": false,
+  "tss_major_assay": null,
+  "tss_major_cell_type": null,
+  "tss_width": 384,
+  "tta": "none",
+  "tta_abs_order": "before",
+  "tta_shift_bp": null
+ },
+ "runtime": {
+  "backend": "borzoi-pytorch",
+  "frame_guard": {
+   "agreement": {
+    "status": "inactive",
+    "why": "no rc augmentation"
+   },
+   "augmentations": [
+    "shift=0,rc=True",
+    "shift=32,rc=False",
+    "shift=-64,rc=False",
+    "shift=32,rc=True",
+    "shift=-96,rc=True"
+   ],
+   "checks": 40,
+   "geometry": {
+    "bin_size": 32,
+    "crop_bins": 16,
+    "n_bins": 16352,
+    "seq_len": 524288
+   },
+   "method": "ism",
+   "model": "borzoi",
+   "readout": {
+    "assay": "cage",
+    "cell_type": "astrocytes",
+    "region": "all-tss",
+    "strands": [
+     "+",
+     "-"
+    ]
+   },
+   "status": "passed",
+   "teeth": "reading the forward frame on the rc pass changes the probe readout"
+  },
+  "ism_fast": {
+   "batch_env": "5",
+   "dec_halo_bp": 2048,
+   "disabled": false,
+   "halo_bp": 4096,
+   "rf_bp": 1024,
+   "session": "BorzoiISMSession",
+   "stats": {
+    "batches": 5008,
+    "fallback": 0,
+    "oom_halvings": 0,
+    "sessions": 1360,
+    "variants": 25040
+   }
+  },
+  "precision": {
+   "cudnn_allow_tf32_default": true,
+   "gpu_capability": "8.9",
+   "gpu_name": "NVIDIA RTX 6000 Ada Generation",
+   "matmul_allow_tf32_default": false,
+   "tf32_capable": true,
+   "tf32_pinned_off": true
+  },
+  "device": "cuda"
+ },
+ "stats": {
+  "cache_hits": 0,
+  "gpu_calls": 53612,
+  "pairs_dropped": 0,
+  "pairs_scored": 2303
+ },
+ "derived": {
+  "from_run": "green-ism-brz-gm-alltss-all",
+  "statistic": "log_abs_diff",
+  "reduction": "strand-auto (both strands reduced to the gene strand)",
+  "promoters_only": true
+ }
+}

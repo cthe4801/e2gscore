@@ -4,9 +4,7 @@ _comment: >-
   Borzoi CAGE@TSS, single-TSS anchor, gene-readout normalisation only
   (log_scalar true, normalise none), the signed replicate maps averaged before
   the absolute value is taken (replicate_abs_order after). The
-  unnormalised-map Borzoi CAGE cell of the cross-gene normalisation figure. A
-  file rather than backbone + --set, because `--set normalise=none` coerces to
-  null.
+  unnormalised-map Borzoi CAGE cell of the cross-gene normalisation figure.
 abs_map: true
 anchor: single-tss
 anchor_agg: null

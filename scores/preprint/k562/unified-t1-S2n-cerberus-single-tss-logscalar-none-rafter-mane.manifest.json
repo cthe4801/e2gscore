@@ -1,0 +1,103 @@
+{
+ "name": null,
+ "overrides": [],
+ "config": {
+  "abs_map": true,
+  "anchor": "single-tss",
+  "anchor_agg": null,
+  "assay": "cage",
+  "bin_abs_order": "after",
+  "bin_overlap": "any",
+  "cell_type": "k562",
+  "enh_agg": "gaussian",
+  "enh_span": null,
+  "exon_source": "all-transcripts",
+  "gaussian_sigma": 300,
+  "gaussian_truncate": 4,
+  "gencode": "v50",
+  "inverse_transform": true,
+  "ism_inner_mean": [],
+  "ism_mode": "dinuc-shuffle",
+  "ism_shuffles": 10,
+  "ism_statistic": "abs_mean_diff",
+  "ism_window": 2000,
+  "log_scalar": true,
+  "mean_subtract": true,
+  "method": "gradient",
+  "model": "cerberus",
+  "normalise": "none",
+  "out_of_window": "zero",
+  "pair_filters": {
+   "require_gene_in_annotation": true
+  },
+  "readout_anchor": "window-centre",
+  "region": "tss",
+  "replicate_abs_order": "after",
+  "replicates": 8,
+  "screen": "gschwind-mane",
+  "seed": 0,
+  "strand_mask": "auto",
+  "track_abs_order": "after",
+  "track_agg": "mean",
+  "tss_major": false,
+  "tss_major_assay": null,
+  "tss_major_cell_type": null,
+  "tss_width": 384,
+  "tta": "none",
+  "tta_abs_order": "before",
+  "tta_shift_bp": null
+ },
+ "runtime": {
+  "backend": "cerberus via baskerville SeqNN (calico/baskerville releases/cerberus), backend_cerberus.CerberusBackend",
+  "frame_guard": {
+   "agreement": {
+    "status": "inactive",
+    "why": "no rc augmentation"
+   },
+   "augmentations": [
+    "shift=0,rc=True",
+    "shift=32,rc=False",
+    "shift=-64,rc=False",
+    "shift=32,rc=True",
+    "shift=-96,rc=True"
+   ],
+   "checks": 50,
+   "geometry": {
+    "bin_size": 32,
+    "crop_bins": 0,
+    "n_bins": 24576,
+    "seq_len": 786432
+   },
+   "method": "gradient",
+   "model": "cerberus",
+   "readout": {
+    "assay": "cage",
+    "cell_type": "k562",
+    "region": "tss",
+    "strands": [
+     "+",
+     "-"
+    ]
+   },
+   "status": "passed",
+   "teeth": "reading the forward frame on the rc pass changes the probe readout"
+  },
+  "baskerville_commit": "34bfe56",
+  "precision": {
+   "cudnn_allow_tf32_default": true,
+   "gpu_capability": "8.9",
+   "gpu_name": "NVIDIA RTX 6000 Ada Generation",
+   "matmul_allow_tf32_default": false,
+   "tf32_capable": true,
+   "tf32_pinned_off": true,
+   "triton_f32_default": "ieee"
+  },
+  "device": "cuda"
+ },
+ "stats": {
+  "cache_hits": 0,
+  "gpu_calls": 11504,
+  "pairs_dropped": 0,
+  "pairs_scored": 10353
+ }
+}

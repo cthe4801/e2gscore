@@ -1,14 +1,12 @@
-# Enformer backend: scoring from sequence. Tested on Python 3.9.
+# Enformer backend (backend_enformer.py): scoring from sequence. Tested on Python 3.9.
 #   python3.9 -m venv .venv-enformer
 #   .venv-enformer/bin/pip install -r requirements-enformer.txt
 #
-# Keep this environment SEPARATE from the Borzoi one. This file pins
-# transformers==4.56.2 while borzoi-pytorch needs >=4.57.6; installing both
-# leaves Borzoi with the older transformers and raises a torch "Cannot copy out
-# of meta tensor" error that looks like a hardware fault.
+# Keep this environment separate from every other model's: it pins transformers 4.56.2, borzoi-pytorch needs 4.57.6
+# or newer, and a shared environment fails with torch's "Cannot copy out of meta tensor".
 #
-# Weights download automatically from the HuggingFace Hub
-# (EleutherAI/enformer-official-rough). No manual step.
+# Weights: EleutherAI/enformer-official-rough at commit affe5713 (backend_enformer.REVISIONS), downloaded from the
+# Hugging Face Hub on first use.
 numpy>=1.17
 PyYAML>=5.1
 pyfaidx>=0.8.1

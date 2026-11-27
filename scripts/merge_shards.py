@@ -5,16 +5,15 @@ merge_shards.py — rebuild one score table from the partial tables of a `--shar
     python3 scripts/merge_shards.py --out <arm>.scores.tsv \
         <arm>.shard0.scores.tsv <arm>.shard1.scores.tsv
 
-WHY A MERGE AND NOT `cat`. The paper's bootstrap numbers the connected components of the
-gene-enhancer graph in the order pairs appear in the table, so the components each bootstrap draw
-picks, and with them every interval and p-value, depend on row order. Concatenating shard 0 then
-shard 1 gives genes in the order 0,2,4,...,1,3,5,..., which is a permutation of the unsharded
-order and would therefore move intervals while every row in the file is individually correct. That is
-the failure mode this script exists to prevent: it stable-sorts on the `_gene_rank` each shard
-recorded, which reproduces the unsharded order exactly, and drops the column so the merged file
-is indistinguishable from a single-process run.
+WHY A MERGE AND NOT `cat`. Concatenating shard 0 then shard 1 gives genes in the order
+0,2,4,...,1,3,5,...: every row is right, but the file is a permutation of the table a single-process
+run writes, so it is not byte-identical to it, and a statistic that numbers its resampling units in
+table order would draw other resamples. That is the failure mode this script exists to prevent: it
+stable-sorts on the `_gene_rank` each shard recorded, which reproduces the unsharded order exactly,
+and drops the column so the merged file is indistinguishable from a single-process run.
 
 Checks, all fatal:
+  * no shard is named twice (its rows would be written twice)
   * every input carries `_gene_rank` (a file without it is an unsharded table, not a shard)
   * the shards' gene ranks are DISJOINT (no gene computed twice)
   * the union of ranks is contiguous from 0 (no gene missing -- a died-early shard is the thing
@@ -41,6 +40,11 @@ def main(argv=None) -> int:
                     help="merge without checking that every shard resolved the same theta. The "
                          "merged table then carries NO provenance; only for tables built by hand")
     args = ap.parse_args(argv)
+    real = [os.path.realpath(p) for p in args.shards]
+    twice = [p for p, r in zip(args.shards, real) if real.count(r) > 1]
+    if twice:
+        # the overlap check below compares two files, so one file named twice would pass it
+        ap.error(f"{twice[0]} is named twice")
 
     rows, header, seen = [], None, {}
     for path in args.shards:
@@ -101,15 +105,11 @@ def main(argv=None) -> int:
                      "but then the merged table carries no provenance -- see the header.")
         m = json.load(open(mp))
         mans.append((mp, m))
-        # `config` is the RESOLVED theta -- score_eg.manifest() writes every non-underscore key
-        # of theta into it. Do NOT fall back to the whole manifest
-        # if it is absent: that would compare per-shard COUNTERS (gpu_calls, n_forward), which
-        # differ by construction, so every merge would fail as a false chimera and the obvious
-        # fix would be to weaken the check. Fail loudly on the unexpected shape instead.
-        th = m.get("theta") or m.get("config")
+        # `config` is the resolved theta; whole manifests differ in their per-shard counters by construction.
+        th = m.get("config")
         if th is None:
-            ap.error(f"{mp} has neither a `theta` nor a `config` block, so the shards cannot be "
-                     "checked for agreement. That is not a manifest score_eg.py wrote.")
+            ap.error(f"{mp} has no `config` block, so the shards cannot be checked for agreement: "
+                     "not a manifest score_eg.py wrote.")
         if theta0 is None:
             theta0, src = th, mp
         elif th != theta0:

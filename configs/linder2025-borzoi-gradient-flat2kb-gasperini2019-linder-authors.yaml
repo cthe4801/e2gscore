@@ -10,10 +10,7 @@ _comment: >-
   dropped. Input gradients times input, pooled by the mean of the map over a
   2,000 bp window centred on the enhancer, normalise global.
 
-  Gene-midpoint anchor, K562 RNA-seq summed over exon bins, log applied last,
-  globally normalised, four replicates averaged at the score level.
-
-  Identical to linder2025-borzoi-gradient-gasperini2019-linder in every
+  Identical to linder2025-borzoi-gradient-gasperini2019-linder-authors in every
   parameter except the map-to-pair reduction, so the two runs isolate that
   reduction from everything upstream of it. The released code sums over the
   window where this file takes the mean; the window is a constant 2,000 bp

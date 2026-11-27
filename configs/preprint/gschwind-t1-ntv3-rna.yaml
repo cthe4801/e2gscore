@@ -1,0 +1,49 @@
+_name: gschwind-t1-ntv3-rna
+_protocol: preprint
+_comment: 'NTv3 input gradients on the K562 screen (Gschwind et al., 2026); gene readout: RNA-seq over the gene''s
+  exons, k562 tracks; log-scalar readout; normalization across genes: none; Gaussian pooling (s.d. 300 bp, truncate
+  4). Used in: Figs. 2, 3; Supplementary Figs. 10–13, 15; Supplementary Tables 2a, 2b, 2c-1, 2c-2, 2c-3, 2e-1, 2e-2,
+  2f, 2h-6b, 2j-1, 2j-2, 2k-1, 3a, 3b.'
+abs_map: true
+anchor: gene-midpoint
+anchor_agg: null
+assay: rnaseq
+bin_abs_order: after
+bin_overlap: any
+cell_type: k562
+enh_agg: gaussian
+enh_span: null
+exon_source: all-transcripts
+gaussian_sigma: 300
+gaussian_truncate: 4
+gencode: v50
+inverse_transform: false
+ism_inner_mean: []
+ism_mode: dinuc-shuffle
+ism_shuffles: 10
+ism_statistic: abs_mean_diff
+ism_window: 2000
+log_scalar: true
+mean_subtract: true
+method: gradient
+model: ntv3
+normalise: none
+out_of_window: zero
+pair_filters:
+  require_gene_in_annotation: true
+readout_anchor: window-centre
+region: exons
+replicate_abs_order: before
+replicates: 1
+screen: gschwind
+seed: 0
+strand_mask: auto
+track_abs_order: after
+track_agg: mean
+tss_major: false
+tss_major_assay: null
+tss_major_cell_type: null
+tss_width: null
+tta: none
+tta_abs_order: before
+tta_shift_bp: null

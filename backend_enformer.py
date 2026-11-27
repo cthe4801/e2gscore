@@ -1,43 +1,25 @@
 """
-The Enformer backend for `score_eg.py`.
+backend_enformer.py -- Enformer for `score_eg.py`, through `enformer-pytorch` (EleutherAI/enformer-official-rough).
 
-Kept out of `score_eg.py` so that file stays a readable statement of the
-algorithm: everything here is torch plumbing. Implements the three
-methods `Backend` declares.
+    forward(x, replicate)              (196,608, 4) one-hot -> (896, 5,313) predictions, float32
+    scalar_gradient(x, replicate, fn)  -> (196,608, 4) d fn(forward(x)) / dx, raw (not gradient x input)
+    attention(x, replicate, how)       -> (1,536, 1,536) attention, mean over heads and layers, float32
+    provenance()                       -> what ran, for the run manifest
 
-    forward(x, replicate)              -> (896, 5313)   predictions
-    attention(x, replicate, how)       -> (1536, 1536)  head+layer mean
-    scalar_gradient(x, replicate, fn)  -> (L, 4)        d fn(y) / dx
+Frames: output bin b (128 bp) is input bin b + 320 (`ENFORMER_META.crop_bins`); attention runs before the crop, on the
+1,536 input bins. Columns are the head's own track indices, as `ENFORMER_META.tracks` names them. `replicate` is 1
+(or the engine's ENSEMBLE, the same thing): there is one checkpoint. Precision: fp32 with TF32 off
+(`backends_shared.pin_fp32`); dU/dy in float64.
 
-Three things here are easy to get silently wrong, so each is asserted
-rather than assumed.
+Easy to get silently wrong, so each is asserted:
 
-**1. Attention lives on a different grid from predictions.** Attention
-runs *before* the crop, so its matrix is 1,536 x 1,536 (the token grid),
-while predictions are 896 bins (the cropped output). `attention_map`
-expands a row with `np.repeat(A[q], 128)` to the full 196,608 bp input,
-which only works at 1,536. Returning the 896-bin grid would shift every
-enhancer offset by 40,960 bp and raise nothing.
-
-**2. `enformer-pytorch` does not expose attention weights.** In
-`Attention.forward`, `attn = logits.softmax(dim=-1)` is a local
-variable, consumed two lines later and never stored or returned; there
-is no `output_attentions` flag. A `register_forward_hook` sees only the
-module's input and `to_out(out)`, so it cannot recover `attn` without
-redoing the whole q/k/rel-pos computation. The only honest route is to
-re-run the body with one added statement: `_patched_attention` below
-replicates the upstream body verbatim and stashes the head-mean. It is
-patched per instance via `types.MethodType`, never on the installed
-package.
-
-**3. `use_tf_gamma` changes the attention matrices.** The package's
-*module-level* `from_pretrained` sets it True for
-`EleutherAI/enformer-official-rough`, substituting precomputed
-TensorFlow gamma values into the relative positional features; the
-*class* method `Enformer.from_pretrained` silently leaves it False.
-Those positional features feed `Attention.forward` directly, and True is
-the closer match to the released weights. This backend uses the
-module-level helper.
+1. Attention is on the 1,536-bin input grid, not the 896 output bins: the output grid would shift every enhancer by
+   the 40,960 bp crop and raise nothing.
+2. `enformer-pytorch` keeps the attention weights in a local variable that no forward hook can reach, so
+   `_patched_attention` re-runs the upstream body with one added statement, patched per instance.
+3. `use_tf_gamma` changes the attention. The package's module-level `from_pretrained` turns it on for this checkpoint
+   (TensorFlow's gamma values, the closer match to the released weights); `Enformer.from_pretrained` leaves it off.
+   This backend uses the module-level helper.
 """
 
 from __future__ import annotations
@@ -49,26 +31,21 @@ from typing import Any, Callable
 
 import numpy as np
 
-# The CUDA caching allocator reads this when it initialises, at the
-# first `.to(device)`; setting it afterwards has no effect. Enformer's
-# backward pass cycles through very large short-lived buffers in the
-# conv tower, so a gradient can fail on a modest allocation while most
-# of the card is free -- the shortfall is fragmentation, not capacity.
-# Expandable segments let the allocator grow one region instead of
-# stranding freed blocks.
+import score_eg as S
+from backends_shared import pin_fp32
+
+# Read once, when CUDA's caching allocator starts. The backward pass cycles through large short-lived buffers in the
+# conv tower; expandable segments let the allocator grow one region instead of failing on fragmentation.
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 CHECKPOINT = "EleutherAI/enformer-official-rough"
+#: The Hugging Face commit of each checkpoint, so that every machine loads the same bytes.
+REVISIONS = {CHECKPOINT: "affe5713ae9017460706a44108289b13c5fee16c"}
 
 
 def _patched_attention(self, x):
-    """Upstream `Attention.forward` plus the one statement that keeps
-    the head-averaged attention.
-
-    Verbatim otherwise: `enformer_pytorch.modeling_enformer.Attention`
-    is pure einsum + softmax with no fused SDPA kernel, so nothing is
-    hidden and nothing needs re-deriving.
-    """
+    """Upstream `Attention.forward` (pure einsum and softmax, no fused kernel) plus the one statement that keeps the
+    head-averaged attention."""
     from einops import rearrange
     from torch import einsum
     from enformer_pytorch.modeling_enformer import (get_positional_embed,
@@ -93,9 +70,7 @@ def _patched_attention(self, x):
     logits = content_logits + rel_logits
     attn = logits.softmax(dim=-1)
 
-    # --- the one addition. The mean over heads is taken HERE, so a
-    # layer holds (n, n) -- 9.4 MB fp32 at n=1536 -- rather than the
-    # head-resolved (h, n, n) = 75 MB, i.e. 830 MB over 11 layers.
+    # The addition. Averaging over heads here keeps one (n, n) matrix per layer, 9.4 MB, not 75 MB.
     if getattr(self, "_collect_attention", False):
         self._attn_head_mean = (
             attn.detach().mean(dim=1)[0].float().cpu().numpy())
@@ -106,52 +81,8 @@ def _patched_attention(self, x):
     return self.to_out(out)
 
 
-def _pin_fp32(torch) -> dict:
-    """Turn TF32 OFF for both convolutions and matmuls, and report what
-    was found.
-
-    A REPRODUCIBILITY CONTROL, NOT A PERFORMANCE KNOB, and silent when
-    wrong. It matches `backend_borzoi._pin_fp32` deliberately: the two
-    backends must make the SAME precision choice, or the
-    Enformer-vs-Borzoi comparison acquires a hardware term, and that is
-    the one comparison the "model is conflated with protocol" claim
-    rests on.
-
-    `precision_policy: port` and `map_precision: float32` declare that
-    this arm computes in fp32, and TF32 is not fp32: it keeps fp32's
-    exponent but truncates the mantissa to 10 bits. Enformer's trunk is
-    convolutional, so `cudnn.allow_tf32` is the operative flag, not
-    `matmul` -- and torch ships `cudnn.allow_tf32 = True` by DEFAULT
-    while leaving `matmul` False, so a check that reads only `matmul`
-    reports "TF32 off" on a machine where TF32 is fully live.
-
-    The effect is small but real. With TF32 on, the three-bin K562 CAGE
-    readout moves by ~4e-04 median, and the full 896 x 5,313 output by
-    ~2e-04 median: far too small to move a benchmark whose intervals
-    are +/-0.02, large enough to matter when one trunk is compared
-    against another.
-    """
-    found = {
-        "cudnn_allow_tf32_default": bool(torch.backends.cudnn.allow_tf32),
-        "matmul_allow_tf32_default": bool(
-            torch.backends.cuda.matmul.allow_tf32),
-    }
-    torch.backends.cudnn.allow_tf32 = False
-    torch.backends.cuda.matmul.allow_tf32 = False
-    found["tf32_pinned_off"] = True
-    if torch.cuda.is_available():
-        found["gpu_name"] = torch.cuda.get_device_name(0)
-        found["gpu_capability"] = ".".join(
-            str(v) for v in torch.cuda.get_device_capability(0))
-        found["tf32_capable"] = torch.cuda.get_device_capability(0)[0] >= 8
-    return found
-
-
-class EnformerBackend:
-    """Enformer via `enformer-pytorch`.
-
-    One checkpoint, so `replicate` must be 1.
-    """
+class EnformerBackend(S.Backend):
+    """Enformer via `enformer-pytorch`: one checkpoint, so `replicate` is 1."""
 
     def __init__(self, meta, device: str = "cuda", target_length: int = 896,
                  use_tf_gamma: bool = True, checkpoint: str = CHECKPOINT,
@@ -165,15 +96,14 @@ class EnformerBackend:
         self.checkpoint = checkpoint
         self.use_tf_gamma = use_tf_gamma
         self._torch = torch
-        # Before the first .to(device), so no kernel has yet been
-        # selected under the unpinned flags.
-        self._precision = _pin_fp32(torch)
+        # Before the model reaches the device, so no kernel is chosen under TF32.
+        self._precision = pin_fp32(torch, device)
+        self.revision = REVISIONS.get(checkpoint)
 
         model = from_pretrained(checkpoint, use_tf_gamma=use_tf_gamma,
-                                target_length=target_length)
-        # .eval() is load-bearing and silent if forgotten:
-        # dropout_rate=0.4, attn_dropout=0.05, and the conv tower is
-        # BatchNorm1d. Training mode would randomise every score.
+                                target_length=target_length,
+                                revision=self.revision or "main")
+        # Training mode would randomise every score (dropout 0.4, attention dropout 0.05, BatchNorm in the tower).
         self.model = model.eval().to(device)
         self._attn_modules = [m for m in self.model.modules()
                               if isinstance(m, Attention)]
@@ -191,32 +121,20 @@ class EnformerBackend:
         self.checkpoint_trunk = checkpoint_trunk
         if checkpoint_trunk:
             self._install_deep_checkpointing()
-        # dU/dy bookkeeping, reported by provenance(): how many passes took
-        # the closed form and how many the float64 central differences, and
-        # the worst gate disagreement seen.
+        # dU/dy counts and the worst audit error, for provenance().
         self._dudy_analytic = 0
         self._dudy_numeric = 0
         self._dudy_gate_worst = 0.0
         self._dudy_rng = np.random.RandomState(0)
 
-    #: The gene readout of the last gradient pass (see score_eg.Backend).
-    _last_T = float("nan")
-    _last_u = float("nan")
-
     def _install_deep_checkpointing(self):
-        """Recompute activations in the stem and conv tower, not just
-        the transformer.
+        """Recompute the stem and the conv tower in the backward pass, not only the transformer.
 
-        The package ships `trunk_checkpointed`, but it wraps only
-        `self.transformer`, which is the cheap third of the trunk: peak
-        memory is the same with it as without. What dominates is the
-        stem's first `Conv1d(4 -> 768, k=15)` over 196,608 bp and the
-        six conv-tower blocks, so those are wrapped too. The trade is
-        roughly 1.4x compute for a peak that fits on a small card.
-
-        Forward-only paths are unaffected: `use_checkpointing` is
-        consulted only inside the gradient path, and `torch.no_grad()`
-        makes checkpointing a no-op anyway.
+        The package's `trunk_checkpointed` wraps only the transformer, the cheap third of the trunk, so it leaves the
+        peak unchanged; the stem's Conv1d over 196,608 bp and the six conv-tower blocks dominate it. About 1.4x the
+        compute buys a peak that fits a small card. The package runs this trunk whenever `use_checkpointing` is set,
+        forward passes included; under `torch.no_grad()` each checkpoint simply calls its function, so their numbers
+        are unchanged.
         """
         from torch.utils.checkpoint import checkpoint, checkpoint_sequential
         from einops import rearrange
@@ -241,9 +159,7 @@ class EnformerBackend:
     # ---------------------------------------------------------- helpers
     def _tensor(self, x: np.ndarray):
         t = self._torch.from_numpy(np.ascontiguousarray(x)).float()
-        # Upstream `Enformer.forward` does `x.to(self.device)` and
-        # discards the result, so the caller must move the tensor. That
-        # one is at least loud: a device mismatch raises.
+        # `Enformer.forward` discards its own `x.to(self.device)`, so the caller moves the tensor.
         return t.to(self.device)
 
     @staticmethod
@@ -269,12 +185,8 @@ class EnformerBackend:
         return y
 
     def attention(self, x: np.ndarray, replicate: Any, how: str) -> np.ndarray:
-        """Attention averaged over every head and every layer, which is
-        Avsec 2021's `mean-heads-layers`.
-
-        Returns the PRE-CROP (1536, 1536) token grid; see the module
-        docstring.
-        """
+        """Attention averaged over every head and every layer (Avsec 2021's `mean-heads-layers`), on the 1,536-bin
+        input grid."""
         self._check_replicate(replicate)
         if how != "mean-heads-layers":
             raise ValueError(
@@ -310,28 +222,21 @@ class EnformerBackend:
             scalar_fn: Callable[[np.ndarray], float]) -> np.ndarray:
         """d scalar_fn(forward(x)) / dx, as (L, 4).
 
-        `scalar_fn` is GENE-SCALAR, which is numpy (it calls `unsquash`,
-        `math.log`, `_reduce_axis`) and so cannot be differentiated by
-        autograd. Rather than maintain a torch mirror of it -- two
-        implementations of the most order-sensitive step in the
-        algorithm, guaranteed to drift -- take the vector-Jacobian
-        route: form dU/dy on exactly the entries GENE-SCALAR reads (it
-        advertises them as `.bins` and `.tracks`, here 3 x 2 = 6 of
-        4.76 M), then let autograd supply dy/dx in one backward pass.
-        Exact for any smooth reduction in the schema, and GENE-SCALAR
-        stays the single source of truth. `_dUdy_exact` forms dU/dy.
+        `scalar_fn` is numpy, so this is a vector-Jacobian product: dU/dy on the entries the scalar reads
+        (`scalar_fn.bins` x `scalar_fn.tracks`, six for the K562 CAGE readout), formed from `scalar_fn` itself by
+        `_dUdy_exact`, then one backward pass for dy/dx. Enformer's readouts are small enough that the scalar needs no
+        second implementation in torch.
         """
         self._check_replicate(replicate)
         torch = self._torch
         t = self._tensor(x).requires_grad_(True)
         y = self._predict(t)
         y_np = y.detach().float().cpu().numpy()
-        # The gene readout, as differentiated and un-logged; the frame
-        # agreement gate reads T.
+        # The readout as differentiated (u) and un-logged (T); the frame agreement gate reads T.
         self._last_u = float(scalar_fn(y_np))
         lin = getattr(scalar_fn, "linear", None)
         self._last_T = float(lin(y_np)) if lin is not None else float("nan")
-        if not np.isfinite(scalar_fn(y_np)):
+        if not np.isfinite(self._last_u):
             raise ValueError(
                 "the gene scalar is not finite on the reference sequence")
 
@@ -345,42 +250,18 @@ class EnformerBackend:
 
     def _dUdy_exact(self, y_np: np.ndarray, bins, tracks,
                     scalar_fn) -> np.ndarray:
-        """dU/dy on the readout block, in float64, and in closed form
-        where the scalar allows.
+        """dU/dy on the readout block, in float64: in closed form where the scalar allows, else by central differences.
 
-        WHY NOT SIMPLY float32 CENTRAL DIFFERENCES. GENE-SCALAR's per-bin
-        track reduction is a float32 sum when the predictions are
-        float32. A step of 1e-4 on one entry of a sum whose float32
-        spacing is 3e-5 (two K562 CAGE tracks at ~150 each) is resolved
-        only to +-1 ulp, so a derivative that should read exactly 0.5
-        (track_agg = mean) comes out anywhere between 0.46 and 0.53, and
-        between 0.31 and 0.61 at TSS values near 500. For the 638-track
-        `cell_type = all` readout the per-bin sum is ~5e4 with a spacing
-        of 4e-3, forty times the step: most of the 1,914 entries come out
-        exactly zero and the rest up to fifty times too large, so the map
-        would be the gradient of a few arbitrarily chosen tracks. The
-        Borzoi and AlphaGenome backends form dU/dy in a float64 torch
-        mirror and are unaffected.
+        Float64 because a float32 sum resolves a step of 1e-4 only to about one ulp: on two K562 CAGE tracks near 150
+        the derivative 0.5 of a mean would read 0.46 to 0.53, and on the 638-track `cell_type: all` readout most
+        entries would read exactly zero.
 
-        TWO LAYERS, both exact to float64 round-off:
-
-        1. the central differences run on a float64 copy (spacing 1e-11
-           at 5e4, so h = 1e-4 is resolved to ~1e-7 relative, and the
-           O(h^2) truncation error of a log is ~1e-9);
-        2. when `scalar_fn.ops` says the scalar is linear-then-log with a
-           sum or mean over tracks and no un-squash (Enformer's
-           transform_generation is "none"), dU/dy is written in closed
-           form: d_total x w_t on every (bin, track) of the readout, with
-           w_t = 1 (sum) or 1/n_tracks (mean) and d_total = 1, or
-           1/((total + eps) ln base) under log_scalar. It is GATED on
-           every call: GATE-VALUE compares the closed-form U with
-           `scalar_fn(y)` to 1e-9 relative, and GATE-DERIV
-           central-differences four random entries through `scalar_fn`
-           in float64 and compares them to 1e-6 relative.
-
-        Any other reduction (max, the multi-assay sum of logs, per-track)
-        takes layer 1. `SCORE_EG_ENF_DUDY=numeric` forces layer 1 for
-        every call, as a comparison switch.
+        The closed form applies when `scalar_fn.ops` declares a linear-then-log scalar (a sum or mean over tracks, no
+        un-squashing; Enformer's `transform_generation` is "none"): d_total * w_t on every entry, with w_t = 1 (sum)
+        or 1/n_tracks (mean), and d_total = 1, or 1 / (arg * ln base) under `log_scalar`. Two audits run on every
+        call: GATE-VALUE compares the closed-form U with `scalar_fn` to 1e-9, and GATE-DERIV compares four random
+        entries with float64 central differences through `scalar_fn` to 1e-6. Any other scalar (max, the
+        multi-assay sum of logs, per-track), or `SCORE_EG_ENF_DUDY=numeric`, takes central differences throughout.
         """
         ops = getattr(scalar_fn, "ops", None)
         mode = os.environ.get("SCORE_EG_ENF_DUDY", "analytic").lower()
@@ -394,9 +275,7 @@ class EnformerBackend:
         if not closed:
             self._dudy_numeric += 1
             h = 1e-4
-            # ONE scratch buffer, perturbed in place and restored, rather
-            # than two full copies per entry: at `cell_type = all` the loop
-            # runs 3 x 638 = 1,914 times.
+            # One scratch buffer, perturbed in place and restored: `cell_type: all` loops 1,914 times.
             scratch = y64.copy()
             for b in bins:
                 for k in tracks:
@@ -434,21 +313,24 @@ class EnformerBackend:
                 "it performs.")
         val = d_total * w_t
         dUdy[np.ix_(bins, tracks)] = val
-        # GATE-DERIV: four random entries by float64 central differences
-        # through the closure itself.
+        # GATE-DERIV. The step moves the scalar's argument a by 1e-4 of itself: a fixed step would fail small
+        # readouts (the central difference of log(a) is off by (w_t * h / a)^2 / 3) and large ones (round-off). It
+        # stays within half the distance to -1, below which un-squashing clamps a prediction.
         n_ent = len(bins) * len(tracks)
-        h = 1e-4
+        a = arg if ops["log_scalar"] else max(abs(total), 1.0)
+        h = 1e-4 * a / w_t
         scratch = y64.copy()
         for f in self._dudy_rng.choice(n_ent, size=min(4, n_ent),
                                        replace=False):
             b, k = bins[int(f) // len(tracks)], tracks[int(f) % len(tracks)]
             orig = scratch[b, k]
-            scratch[b, k] = orig + h
+            hk = min(h, 0.5 * (1.0 + orig))
+            scratch[b, k] = orig + hk
             up = scalar_fn(scratch)
-            scratch[b, k] = orig - h
+            scratch[b, k] = orig - hk
             dn = scalar_fn(scratch)
             scratch[b, k] = orig
-            num = (up - dn) / (2.0 * h)
+            num = (up - dn) / (2.0 * hk)
             drel = abs(num - val) / max(abs(val), 1e-300)
             self._dudy_gate_worst = max(self._dudy_gate_worst, drel)
             if not drel <= 1e-6:
@@ -464,9 +346,9 @@ class EnformerBackend:
     def provenance(self) -> dict:
         """What ran, for the run manifest."""
         return {"backend": "enformer-pytorch", "checkpoint": self.checkpoint,
+                "revision": self.revision,
                 "use_tf_gamma": self.use_tf_gamma, "device": self.device,
-                # dU/dy is float64 and, where the scalar is linear-then-log,
-                # closed form and gated (`_dUdy_exact`)
+                "precision": self._precision,
                 "dudy": {"mode": os.environ.get("SCORE_EG_ENF_DUDY",
                                                 "analytic").lower(),
                          "closed_form_calls": self._dudy_analytic,

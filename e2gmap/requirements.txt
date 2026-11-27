@@ -1,0 +1,15 @@
+# E2GMap (e2gmap/): the AlphaGenome environment, plus what the map pipeline and its tests read and write with: the
+# model's track metadata (pandas), gene files and parts (h5py), the field store (zarr) and the release tables (pyarrow).
+#   python3.12 -m venv .venv-e2gmap
+#   .venv-e2gmap/bin/pip install -r e2gmap/requirements.txt
+#   export ALPHAGENOME_PT_WEIGHTS=/path/to/alphagenome.pth        (requirements-alphagenome.txt says how to make it)
+#
+# pyarrow 22 is the first that writes the link files' headers unquoted; zarr 3 writes the field store in zarr format 3,
+# which zarr 2 cannot read. tests/test_map_seams.py, tests/test_map_mode.py and tests/weights/check_map_mode.py pass
+# with Python 3.12.13, torch 2.13.0 (CPU; this file installs requirements-alphagenome.txt's torch 2.6.0), numpy 2.5.2,
+# pandas 3.0.5, h5py 3.14.0, zarr 3.3.0 and pyarrow 25.0.1.
+-r ../requirements-alphagenome.txt
+pandas>=2.2.2
+h5py>=3.11
+zarr>=3,<4
+pyarrow>=22

@@ -1,6 +1,20 @@
 #!/usr/bin/env python3
 """
-Evaluate score tables: auPRC with a block bootstrap, on several supports.
+Evaluate score tables against a CRISPRi screen: auPRC with a block bootstrap, on several supports.
+
+    python3 scripts/evaluate.py scores/preprint/k562/gschwind-t1-ag-cage-mane.scores.tsv.gz \\
+        scores/preprint/k562/gschwind-t1-enf-cage-mane.scores.tsv.gz
+    python3 scripts/evaluate.py A1.scores.tsv --column score score__g2000t3-global-ms1
+    python3 scripts/evaluate.py --addon myscreen myscreen-run.scores.tsv
+
+The screen. Labels and distances come from the screen's pair table, never from a score table. Each score table
+names the screen it was scored on in its `screen` column, and the screen's pair table is the one score.py resolves
+(score_eg.SCREEN_TABLES, the add-ons, and --addon for your own), so a new screen needs no new script. A screen at
+another TSS rule (gschwind-mane, green-mane, ...) holds its screen's pairs with the TSS moved: its pair table keeps the
+screen's own distance in `distance_screen` and names the screen, and its tables are evaluated on that screen, so they
+share labels and distance bins with the screen's own arms. A table without a `screen` column takes the others'
+screen, or --screen, or gschwind. Tables of different screens, a table with no pair in the screen, and two different
+tables of the same name are refused (one file reached twice is read once).
 
 Three choices shape every number this prints.
 
@@ -11,7 +25,8 @@ here resamples whole connected components of the gene-enhancer graph.
 `gene_blocks` carries the measurements behind that choice.
 
 Several supports, side by side. The three trunks see 196 kb, 524 kb and
-1 Mb of sequence, so they reach 17.3%, 38.5% and 64.5% of the cohort. A
+1 Mb of sequence, so on the K562 screen they reach 17.3%, 38.5% and 64.5%
+of the pairs (23.5%, 56.7% and 100% on the astrocyte screen). A
 single full-cohort auPRC therefore partly measures receptive field
 rather than ranking skill, while a reachable-only auPRC hides that a
 model cannot see most of the cohort. Both are real questions, so both
@@ -21,12 +36,14 @@ compared arm can see the pair.
 Paired deltas. Two arms are scored on the same pairs, so most of the
 bootstrap variance is shared and comparing marginal intervals is weak.
 One set of resamples is drawn and every arm is scored on it, so each
-difference carries an interval of its own.
+difference carries an interval of its own. Its p-value is the two-sided
+bootstrap p of that one comparison, with no multiple-testing adjustment.
 
-    python3 scripts/evaluate.py scores/unified-t1/*.scores.tsv.gz
-    python3 scripts/evaluate.py A1.scores.tsv A2.scores.tsv
-    python3 scripts/evaluate.py A1.scores.tsv \\
-        --column score__g2000t3-global-ms1
+A quick comparison, not the preprint's statistics: this scores the pairs every table holds, bins by the screen's own
+TSS, draws 2,000 replicates and reads each table's column as stored. The preprint scores every tested pair (a pair a
+table lacks scores 0), bins by the MANE Select TSS, draws 10,000 replicates, adjusts p-values within families
+(Benjamini-Hochberg) and reads several K562 tables stored at normalise: global at normalise: none, from columns they
+store, so its printed values can differ from these.
 """
 
 from __future__ import annotations
@@ -41,13 +58,20 @@ import sys
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, HERE)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+import score  # noqa: E402  registers the add-ons' screens, as a score.py run does; loads --addon modules
+import score_eg as S  # noqa: E402
 
-#: Distance bins, matching the reproductions so these numbers sit
-#: beside theirs.
+#: Distance bins in bp, lower bound inclusive: every pair, then 0-10 kb, 10-100 kb and 100-2,500 kb.
 BINS = (("All", 0, 10 ** 12), ("0-10kb", 0, 10_000),
         ("10-100kb", 10_000, 100_000), ("100-2500kb", 100_000, 2_500_000))
+#: The screen of tables that name none.
+DEFAULT_SCREEN = "gschwind"
+#: How the cohort line names the two benchmark screens; any other goes by its registered name.
+SCREEN_NAMES = {"gschwind": "K562 screen", "green": "astrocyte screen"}
+#: Below this many independent blocks a percentile interval or a bootstrap p-value says little.
+MIN_BLOCKS = 30
 
 
 def average_precision(y, s):
@@ -80,8 +104,7 @@ def rf_half() -> dict:
     predicate `score_eg.pair_in_window` applies. Read from the model
     metadata so a metadata change cannot leave it stale.
     """
-    import score_eg
-    return {m: score_eg.MODEL_META[m].seq_len // 2
+    return {m: S.MODEL_META[m].seq_len // 2
             for m in ("enformer", "borzoi", "alphagenome")}
 
 
@@ -89,24 +112,51 @@ def _open(path):
     return gzip.open(path, "rt") if path.endswith(".gz") else open(path)
 
 
-def load_cohort() -> dict:
-    """(gene_id, enhancer_id) -> (label, distance).
+def pair_table(screen: str):
+    """The registered pair table of `screen`, and the column its genes are keyed on."""
+    if screen not in S.SCREEN_TABLES:
+        raise SystemExit(f"screen {screen!r} is not registered (known: {', '.join(sorted(S.SCREEN_TABLES))}); "
+                         "pass --addon MODULE, the add-on that registers it")
+    try:
+        return S._screen_table_path(screen)
+    except S.ConfigError as exc:
+        raise SystemExit(f"error: {exc}") from None
+
+
+def cohort_of(screen: str) -> str:
+    """The screen whose pairs, labels and distances a table of `screen` is evaluated on: `screen` itself, or for a
+    screen at another TSS rule (its pair table carries `distance_screen`) the screen that table names."""
+    path, _ = pair_table(screen)
+    with _open(path) as fh:
+        first = next(csv.DictReader(fh, delimiter="\t"), None) or {}
+    named = first.get("screen", screen)
+    return named if "distance_screen" in first and named in S.SCREEN_TABLES else screen
+
+
+def load_cohort(screen: str) -> dict:
+    """(gene, enhancer_id) -> (label, distance).
 
     The screen, not any score table, is the source of truth for labels.
+    Genes are keyed on the screen's SCREEN_TABLES column, which is what
+    a score table's `gene` column holds (gene_id, or the symbol for
+    symbol-keyed screens).
     """
-    path = os.path.join(HERE, "inputs", "gschwind.hg38.tsv")
-    if not os.path.exists(path):
-        path += ".gz"
+    path, key = pair_table(screen)
     coh = {}
     with _open(path) as fh:
         for r in csv.DictReader(fh, delimiter="\t"):
-            coh[(r["gene_id"], r["enhancer_id"])] = (int(r["significant"]),
-                                                     abs(int(r["distance"])))
+            lab = r["significant"].strip()
+            if lab not in ("0", "1"):
+                raise SystemExit(f"{path}: significant is {lab!r}; a label is 0 or 1")
+            k, v = (r[key], r["enhancer_id"]), (int(lab), abs(int(r["distance"])))
+            # an identical repeat is one pair; a repeat that disagrees would silently lose a label
+            if coh.setdefault(k, v) != v:
+                raise SystemExit(f"{path}: {k} is listed twice with different labels or distances")
     return coh
 
 
-def load_arm(path: str, column: str) -> dict:
-    """(gene, enhancer) -> (score, in_window).
+def load_table(path: str, columns) -> tuple:
+    """The screens a score table names, and per column (gene, enhancer) -> (score, in_window).
 
     Refuses a table that is still an unmerged shard.
     """
@@ -117,19 +167,18 @@ def load_arm(path: str, column: str) -> dict:
     if "_gene_rank" in rows[0]:
         raise SystemExit(f"{path} is an unmerged shard (carries "
                          f"_gene_rank); merge it first")
-    if column not in rows[0]:
-        raise SystemExit(f"{path} has no column {column!r}; "
-                         f"has {sorted(rows[0])}")
+    for column in columns:
+        if column not in rows[0]:
+            raise SystemExit(f"{path} has no column {column!r}; "
+                             f"has {sorted(rows[0])}")
     # A table without an in_window column cannot be told apart from
     # one where nothing is reachable, so the column's absence means
     # unknown rather than False.
     has_iw = "in_window" in rows[0]
-    out = {}
-    for r in rows:
-        iw = ((r["in_window"].strip().lower() in ("true", "1"))
-              if has_iw else None)
-        out[(r["gene"], r["enhancer"])] = (float(r[column]), iw)
-    return out
+    keys = [(r["gene"], r["enhancer"]) for r in rows]
+    iw = [(r["in_window"].strip().lower() in ("true", "1")) if has_iw else None for r in rows]
+    arms = {c: {k: (float(r[c]), w) for k, r, w in zip(keys, rows, iw)} for c in columns}
+    return ({r["screen"] for r in rows} if "screen" in rows[0] else set()), arms
 
 
 def supports(keys, coh, arms, half) -> dict:
@@ -240,16 +289,63 @@ def gene_blocks(keys, unit="component"):
                         for b, v in blocks.items()}
 
 
+def replicate_aps(scores: dict, y, comp, draws, counts) -> dict:
+    """name -> the AP of its scores on each replicate that has both labels, in draw order.
+
+    y, comp (each row's block) and the score arrays cover one cell's rows; draws (each replicate's block picks) and
+    counts (how often each block was picked) are shared by every cell and arm, which is what pairs the arms. A
+    replicate is a multiset of blocks, and its AP depends only on the multiset of (score, label) rows, so each row is
+    weighted by its block's count and the AP is summed over groups of tied scores with the row-level arithmetic,
+    operation for operation: the result is bit-identical to scoring the concatenated rows, about six times faster.
+    Non-finite scores take the row-level path, because their ties are not equalities.
+    """
+    n_blocks = counts.shape[1]
+    rows = np.bincount(comp, minlength=n_blocks).astype(float)
+    pos = np.bincount(comp, weights=y, minlength=n_blocks)
+    tot, npos = counts @ rows, counts @ pos          # integer-valued, so exact in any summation order
+    kept = np.flatnonzero((tot > 0) & (npos > 0) & (npos < tot))
+    out, by_block = {}, None
+    for name, s in scores.items():
+        if np.isfinite(s).all():
+            out[name] = _grouped_aps(s, y, comp, counts, kept)
+            continue
+        if by_block is None:      # each block's rows in order, so a replicate's rows concatenate as drawn
+            by_block = np.split(np.argsort(comp, kind="stable"), np.cumsum(rows.astype(np.int64))[:-1])
+        reps = (np.concatenate([by_block[b] for b in draws[i]]) for i in kept)
+        out[name] = np.array([average_precision(y[r], s[r]) for r in reps], dtype=float)
+    return out
+
+
+def _grouped_aps(s, y, comp, counts, kept):
+    """average_precision on each kept replicate (rows of counts) from per-block group sums; see replicate_aps."""
+    n_blocks = counts.shape[1]
+    _, group = np.unique(-s, return_inverse=True)        # 0 = the highest score; tied scores share a group
+    cells, inv = np.unique(group.astype(np.int64) * n_blocks + comp, return_inverse=True)   # (group, block), in rank
+    n_rows, n_pos = np.bincount(inv).astype(float), np.bincount(inv, weights=y)
+    blk, starts = cells % n_blocks, np.r_[0, np.flatnonzero(np.diff(cells // n_blocks)) + 1]
+    out = np.empty(len(kept))
+    step = max(8, 200_000 // len(cells))                   # replicates per pass, to stay in cache
+    for a in range(0, len(kept), step):
+        w = counts[np.ix_(kept[a:a + step], blk)]
+        ng, tg = w * n_rows, w * n_pos                     # rows and positives each (group, block) adds
+        if len(starts) < len(cells):
+            ng, tg = np.add.reduceat(ng, starts, axis=1), np.add.reduceat(tg, starts, axis=1)
+        n_at, tp = np.cumsum(ng, axis=1), np.cumsum(tg, axis=1)      # rows and positives ranked at or above
+        with np.errstate(invalid="ignore", divide="ignore"):         # groups before a replicate's first are 0/0
+            rec = tp / tp[:, -1:]
+            term = np.diff(rec, axis=1, prepend=0.0) * (tp / n_at)
+        present = ng > 0
+        for r in range(len(w)):
+            out[a + r] = np.sum(term[r][present[r]])       # the groups this replicate holds, in rank order
+    return out
+
+
 def evaluate(arms: dict, coh: dict, boot: int, seed: int, column: str,
              unit: str = "component", no_deltas: bool = False) -> dict:
     keys = sorted(set.intersection(*(set(t) for t in arms.values())))
-    missing = {n: sorted(set(coh) - set(t))[:3] for n, t in arms.items()}
-    for n, m in missing.items():
-        if m:
-            print(f"note: {n} is missing "
-                  f"{len(set(coh) - set(arms[n])):,} cohort pairs "
-                  f"(e.g. {m})", file=sys.stderr)
     keys = [k for k in keys if k in coh]
+    if not keys:
+        raise SystemExit("no cohort pair is in every table")
     half = rf_half()
     sup = supports(keys, coh, arms, half)
 
@@ -262,12 +358,18 @@ def evaluate(arms: dict, coh: dict, boot: int, seed: int, column: str,
                              dtype=np.int64)
               for name, ks in sup.items()}
 
+    comp = np.empty(len(order), dtype=np.int64)
+    for j, b in enumerate(block_ids):
+        comp[blocks[b]] = j
     rng = np.random.default_rng(seed)
     # One set of block resamples, reused by every arm, every support and
     # every bin. That sharing is what makes the deltas paired; drawing
     # fresh blocks per arm would silently unpair them.
     draws = [rng.integers(0, len(block_ids), len(block_ids))
              for _ in range(boot)]
+    counts = np.zeros((boot, len(block_ids)))
+    for i, dr in enumerate(draws):
+        counts[i] = np.bincount(dr, minlength=len(block_ids))
 
     out: dict = {"column": column, "block_unit": unit,
                  "n_pairs": len(order), "n_blocks": len(block_ids),
@@ -286,8 +388,6 @@ def evaluate(arms: dict, coh: dict, boot: int, seed: int, column: str,
             npos, nneg = int(y.sum()), int((1 - y).sum())
             if npos == 0:
                 continue
-            inmask = np.zeros(len(order), dtype=bool)
-            inmask[m] = True
             # coverage: of the cohort rows in this bin, what fraction
             # survives this support
             binall = (d_all >= lo) & (d_all < hi)
@@ -295,19 +395,7 @@ def evaluate(arms: dict, coh: dict, boot: int, seed: int, column: str,
             cov_n = nneg / max(1, int((1 - y_all[binall]).sum()))
 
             point = {n: average_precision(y, s_all[n][m]) for n in arms}
-            # a replicate is a multiset of blocks; take every row of
-            # each that this support keeps
-            reps = {n: [] for n in arms}
-            for dr in draws:
-                sel = np.concatenate([blocks[block_ids[gi]] for gi in dr])
-                sel = sel[inmask[sel]]
-                if sel.size == 0:
-                    continue
-                ys = y_all[sel]
-                if ys.sum() == 0 or ys.sum() == ys.size:
-                    continue
-                for n in arms:
-                    reps[n].append(average_precision(ys, s_all[n][sel]))
+            reps = replicate_aps({n: s_all[n][m] for n in arms}, y, comp[m], draws, counts)
             for n in arms:
                 v = np.asarray(reps[n], dtype=float)
                 out["results"].append({
@@ -355,11 +443,38 @@ def evaluate(arms: dict, coh: dict, boot: int, seed: int, column: str,
     return out
 
 
+def resolve_screen(given, named: dict) -> str:
+    """The screen whose cohort the tables are evaluated on; refuses tables scored on another.
+
+    given: --screen or None; named: table path -> the screens it names (none without a `screen` column).
+    """
+    cohort = {s: cohort_of(s) for s in set([given] if given else []).union(*named.values())}
+    found = sorted({cohort[s] for ss in named.values() for s in ss})
+    if given:
+        want = cohort[given]
+    elif len(found) > 1:
+        raise SystemExit(f"the tables were scored on different screens ({', '.join(found)}); "
+                         "evaluate one screen's tables together")
+    else:
+        want = found[0] if found else cohort_of(DEFAULT_SCREEN)
+    for path, ss in named.items():
+        other = sorted(s for s in ss if cohort[s] != want)
+        if other:
+            raise SystemExit(f"{path} was scored on screen {other[0]!r}, not on {want!r}")
+    return want
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tables", nargs="+", help="score tables (globs allowed)")
+    ap.add_argument("--screen", default=None,
+                    help="the screen the tables were scored on (default: "
+                         "their `screen` column, else gschwind)")
+    ap.add_argument("--addon", action="append", default=[], metavar="MODULE",
+                    help="import an add-on that registers your screen, as "
+                         "score.py --addon does (repeatable)")
     ap.add_argument("--column", default=["score"], nargs="+",
                     help="score column(s) to evaluate; a --free-grid run "
                          "also carries the score__<pooling>-<normalise> "
@@ -392,25 +507,51 @@ def main(argv=None) -> int:
                          "between")
     ap.add_argument("--json", default=None, help="write the full result here")
     a = ap.parse_args(argv)
+    score.load_addons(a.addon)
 
     paths = [p for t in a.tables for p in (sorted(glob.glob(t)) or [t])]
     cols = list(a.column)
-    arms = {}
+    arms, named, source = {}, {}, {}
     for p in paths:
         stem = (os.path.basename(p)
                 .replace(".scores.tsv", "").replace(".gz", ""))
+        # arms are named by file: one file reached twice (overlapping globs) is read once, and a second
+        # file of that name, which would replace the first, is refused
+        rp = os.path.realpath(p)
+        if stem in source:
+            if source[stem] == rp:
+                continue
+            raise SystemExit(f"{p}: another table is also named {stem!r}; copy one under a new name")
+        source[stem] = rp
+        named[p], tabs = load_table(p, cols)
         for c in cols:
             # suffix the name only when there is something to
             # disambiguate, so the single-column case keeps the plain
             # arm name
-            name = stem if len(cols) == 1 else f"{stem}:{c}"
-            arms[name] = load_arm(p, c)
+            arms[stem if len(cols) == 1 else f"{stem}:{c}"] = tabs[c]
     if not arms:
         raise SystemExit("no tables")
 
-    coh = load_cohort()
+    screen = resolve_screen(a.screen, named)
+    coh = load_cohort(screen)
+    for n, t in arms.items():
+        if not any(k in coh for k in t):
+            raise SystemExit(f"{n}: none of its pairs is in the {screen} screen; "
+                             "name the screen it was scored on with --screen")
+    lack = {n: set(coh) - set(t) for n, t in arms.items()}
+    if any(lack.values()):
+        # only the pairs every table holds are evaluated: name what they fall short of
+        print(f"cohort: {SCREEN_NAMES.get(screen, screen)}, {len(coh):,} pairs / "
+              f"{sum(v[0] for v in coh.values())} positives", file=sys.stderr)
+        for n, m in lack.items():
+            if m:
+                print(f"note: {n} is missing {len(m):,} cohort pairs "
+                      f"(e.g. {sorted(m)[:3]})", file=sys.stderr)
     res = evaluate(arms, coh, a.boot, a.seed, ",".join(cols), a.block,
                    a.no_deltas)
+    if res["n_blocks"] < MIN_BLOCKS:
+        print(f"warning: {res['n_blocks']} {res['block_unit']} blocks; intervals and p-values resampled from so few "
+              "independent units are unreliable", file=sys.stderr)
 
     print(f"\ncolumn {res['column']}   "
           f"{res['n_pairs']:,} pairs / "
@@ -467,4 +608,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except S.ConfigError as exc:        # a wrong add-on name or a missing input is a message, not a traceback
+        raise SystemExit(f"error: {exc}") from None

@@ -1,0 +1,66 @@
+_name: map-ag-registry
+_protocol: map-registry
+_comment: 'The enhancer-gene map (E2GMap) over the SCREEN v4 element registry. Read by e2gmap/map_mode.py, not
+  score_eg.py (so it lives outside configs/, which score_eg.py --self-test validates): the score keys below are engine
+  settings (gene-midpoint window, input gradients, Gaussian kernel); `readouts` and `map` are map-mode keys; paths in
+  `map` are relative to the repository. The published map is campaign C1 with these values.'
+model: alphagenome
+gencode: v50
+exon_source: all-transcripts
+mean_subtract: true
+out_of_window: zero
+replicates: 1
+replicate_abs_order: before
+anchor: gene-midpoint
+tss_major: false
+tss_major_assay: null
+tss_major_cell_type: null
+strand_mask: auto
+readout_anchor: window-centre
+bin_overlap: any
+track_agg: mean
+log_scalar: true
+inverse_transform: false
+method: gradient
+bin_abs_order: after
+track_abs_order: after
+enh_agg: gaussian
+enh_span: null
+gaussian_sigma: 300
+gaussian_truncate: 4
+normalise: none
+anchor_agg: null
+tta: none
+tta_shift_bp: null
+tta_abs_order: before
+ism_window: 2000
+ism_mode: dinuc-shuffle
+ism_shuffles: 10
+ism_statistic: abs_mean_diff
+ism_inner_mean: []
+seed: 0
+# the two readouts map mode reads (fixed: map_mode.py READOUTS); expect and units check the model's track metadata
+readouts:
+  rnaseq: {head: rna_seq, region: exons, tss_width: null, split_life_stage: true, expect: 396, units: 299}
+  cage: {head: cage, region: all-tss, readout_tss_set: all-transcripts, readout_tss_file: genome, tss_width: 384, expect: 273, units: 264}
+map:
+  readout_unit: track                 # one readout per experiment; biosample: one per biosample unit
+  campaign: C1
+  genes: inputs/map_genes_c1.txt
+  registry: inputs/screen_ccres_v4.GRCh38.bed.gz   # BED: chrom, start, end[, id, name, class]; registry_label names it
+  # screen_elements: tested elements added to the registry (the CRISPRi columns); screen_truth: each screen's
+  # biosamples, in whose readouts the screen's genes keep their per-base gradients (screen_truth/)
+  screen_elements: {k562-crispri-screen: inputs/gschwind.hg38.tsv.gz, astrocyte-crispri-screen: inputs/green.hg38.tsv.gz}
+  screen_truth: {inputs/gschwind.hg38.tsv.gz: [EFO:0002067], inputs/green.hg38.tsv.gz: [CL:0000127, CL:0002603, CL:0002605]}
+  tier2_heads: [dnase, atac]         # the element activity: the 128 bp heads read at each element, and their tracks
+  tier2_tracks: 472
+  activation_checkpoints: false
+  # measured on the GPU that made the map: a gene's peak memory and time, for the plan's checkpoints and shards
+  checkpoint_plan: {intercept_gib: 106.9, gib_per_kb: 0.0526, limit_gib: 135}
+  time_model: {forward_s: 2.2, backward_s: 1.143, backward_s_per_kb: 0.00101, ckpt_factor: 1.5, overhead_s: 10}
+  shard_walltime: '02:00:00'
+  walltime_fraction: 0.8
+  max_attempts: 3
+  speed_configuration: reference     # a label each gene file records: fp32 kernels, no cuDNN autotuning
+  host_threads: 6
+  signed_map_genes: 0                # per shard, the first N genes also write their signed per-base maps

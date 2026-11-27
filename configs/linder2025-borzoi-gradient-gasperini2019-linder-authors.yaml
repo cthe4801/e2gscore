@@ -10,13 +10,9 @@ _comment: >-
   dropped. Input gradients times input, pooled by Gaussian enhancer weighting
   (sigma 300, truncated at 4 sigma), normalise global.
 
-  Gene-midpoint anchor, K562 RNA-seq summed over exon bins, log applied last,
-  Gaussian enhancer weighting (sigma 300, truncated at +/-4 sigma), globally
-  normalised, four replicates averaged at the score level.
-
-  linder2025-borzoi-gradient-flat2kb-gasperini2019-linder differs from this
-  file only in the enhancer reduction; linder2025-borzoi-gradient-flowfish-plus
-  only in the screen and this file's extra minimum-elements-per-gene filter.
+  linder2025-borzoi-gradient-flat2kb-gasperini2019-linder-authors differs from
+  this file only in the enhancer reduction;
+  linder2025-borzoi-gradient-flowfish-plus-authors only in the screen.
 
 cell_type: k562
 strand_mask: auto

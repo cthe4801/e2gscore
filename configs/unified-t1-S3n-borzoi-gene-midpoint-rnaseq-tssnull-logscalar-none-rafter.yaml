@@ -5,8 +5,6 @@ _comment: >-
   (log_scalar true, normalise none), the signed replicate maps averaged before
   the absolute value is taken (replicate_abs_order after). The
   unnormalised-map Borzoi RNA-seq cell of the cross-gene normalisation figure.
-  A file rather than backbone + --set, because `--set normalise=none` coerces
-  to null.
 abs_map: true
 anchor: gene-midpoint
 anchor_agg: null

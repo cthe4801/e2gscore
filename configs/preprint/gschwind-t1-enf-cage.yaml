@@ -1,0 +1,48 @@
+_name: gschwind-t1-enf-cage
+_protocol: unified-t1
+_comment: 'Enformer input gradients on the K562 screen (Gschwind et al., 2026); gene readout: CAGE at the single
+  TSS, k562 tracks; log-scalar readout; normalization across genes: global; Gaussian pooling (s.d. 300 bp, truncate
+  4). Used in: Supplementary Fig. 8; Supplementary Tables 2h-4a, 2h-4b, 2h-4c.'
+abs_map: true
+anchor: single-tss
+anchor_agg: null
+assay: cage
+bin_abs_order: after
+bin_overlap: any
+cell_type: k562
+enh_agg: gaussian
+enh_span: null
+exon_source: all-transcripts
+gaussian_sigma: 300
+gaussian_truncate: 4
+gencode: v50
+inverse_transform: false
+ism_inner_mean: []
+ism_mode: dinuc-shuffle
+ism_shuffles: 10
+ism_statistic: abs_mean_diff
+ism_window: 2000
+log_scalar: true
+mean_subtract: true
+method: gradient
+model: enformer
+normalise: global
+out_of_window: zero
+pair_filters:
+  require_gene_in_annotation: true
+region: tss
+replicate_abs_order: before
+replicates: 1
+screen: gschwind
+seed: 0
+strand_mask: auto
+track_abs_order: after
+track_agg: mean
+tss_major: false
+tss_major_assay: null
+tss_major_cell_type: null
+tss_width: 384
+tta: none
+tta_abs_order: before
+tta_shift_bp: null
+readout_anchor: window-centre

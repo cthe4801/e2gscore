@@ -1,7 +1,7 @@
 # The Linder et al. (2025) authors' own tables
 
 The four files in this folder are the preprocessed CRISPRi pair tables and the
-gene annotation behind Fig. 4c,d and Supplementary Fig. 7a of Linder et al.
+gene annotation behind Fig. 4c,d and Supplementary Fig. 7b of Linder et al.
 (2025), provided by the authors on request and kept here byte for byte as
 received.
 

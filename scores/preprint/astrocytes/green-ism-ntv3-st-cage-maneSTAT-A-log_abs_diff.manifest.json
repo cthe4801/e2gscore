@@ -1,0 +1,144 @@
+{
+ "name": "green-ism-ntv3-st-cage-mane",
+ "overrides": [],
+ "config": {
+  "abs_map": true,
+  "anchor": "single-tss",
+  "anchor_agg": null,
+  "assay": "cage",
+  "bin_abs_order": "after",
+  "bin_overlap": "any",
+  "cell_type": "astrocytes",
+  "enh_agg": "point",
+  "enh_span": null,
+  "exon_source": "all-transcripts",
+  "gaussian_sigma": null,
+  "gaussian_truncate": null,
+  "gencode": "v50",
+  "inverse_transform": false,
+  "ism_inner_mean": [],
+  "ism_mode": "eulerian-dinuc-shuffle",
+  "ism_shuffles": 10,
+  "ism_statistic": "abs_mean_diff",
+  "ism_window": 2000,
+  "log_scalar": false,
+  "mean_subtract": true,
+  "method": "ism",
+  "model": "ntv3",
+  "normalise": "none",
+  "out_of_window": "zero",
+  "pair_filters": {
+   "require_gene_in_annotation": true
+  },
+  "readout_anchor": "window-centre",
+  "region": "tss",
+  "replicate_abs_order": "before",
+  "replicates": 1,
+  "screen": "green-mane",
+  "seed": 0,
+  "strand_mask": "off",
+  "track_abs_order": "before",
+  "track_agg": "mean",
+  "tss_major": false,
+  "tss_major_assay": null,
+  "tss_major_cell_type": null,
+  "tss_width": 384,
+  "tta": "none",
+  "tta_abs_order": "before",
+  "tta_shift_bp": null
+ },
+ "runtime": {
+  "backend": "NTv3 official modules, backend_ntv3.NTv3Backend",
+  "frame_guard": {
+   "agreement": {
+    "status": "inactive",
+    "why": "no rc augmentation"
+   },
+   "augmentations": [
+    "shift=0,rc=True",
+    "shift=1,rc=False",
+    "shift=-2,rc=False",
+    "shift=1,rc=True",
+    "shift=-3,rc=True"
+   ],
+   "checks": 40,
+   "geometry": {
+    "bin_size": 1,
+    "crop_bins": 327680,
+    "n_bins": 393216,
+    "seq_len": 1048576
+   },
+   "method": "ism",
+   "model": "ntv3",
+   "probe_window": 2,
+   "readout": {
+    "assay": "cage",
+    "cell_type": "astrocytes",
+    "region": "tss",
+    "strands": [
+     "+",
+     "-"
+    ]
+   },
+   "status": "passed",
+   "teeth": "reading the forward frame on the rc pass changes the probe readout"
+  },
+  "absolute_tracks": [
+   6355,
+   6353,
+   6356,
+   6354
+  ],
+  "n_forward": 5362,
+  "n_gradient": 0,
+  "ism_fast": {
+   "batch_env": null,
+   "dec_halo_bp": 2048,
+   "disabled": false,
+   "halo_bp": 4096,
+   "rf_bp": 1024,
+   "session": "NTv3ISMSession",
+   "stats": {
+    "batches": 680,
+    "fallback": 0,
+    "ntv3_skips_rewritten": 140,
+    "ntv3_tiles_reencoded": 770,
+    "oom_halvings": 0,
+    "sessions": 21,
+    "variants": 680
+   }
+  },
+  "lean": {
+   "enc_halo": 2048,
+   "genes": 0,
+   "q_chunk": null,
+   "regions": 0,
+   "skips_on_host": false,
+   "tile_a": 65536,
+   "tile_c": 65536
+  },
+  "torch": "2.13.0+cu126",
+  "precision": "fp32",
+  "precision_flags": {
+   "cudnn_allow_tf32_default": true,
+   "gpu_capability": "8.9",
+   "gpu_name": "NVIDIA L40S",
+   "matmul_allow_tf32_default": false,
+   "tf32_capable": true,
+   "tf32_pinned_off": true
+  },
+  "device": "cuda"
+ },
+ "stats": {
+  "cache_hits": 0,
+  "gpu_calls": 24051,
+  "pairs_dropped": 0,
+  "pairs_scored": 2303
+ },
+ "derived": {
+  "from_run": "green-ism-ntv3-st-cage-mane",
+  "statistic": "log_abs_diff",
+  "reduction": "strand-auto (both strands reduced to the gene strand)",
+  "promoters_only": false
+ }
+}

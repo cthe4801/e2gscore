@@ -1,3 +1,10 @@
 __pycache__/
 *.pyc
 .venv*/
+# downloads and outputs of the expert-model refit (experts/)
+experts/sources/
+experts/comparators/results/
+# the hg38 genome and its index (README.md, Score pairs with a model)
+*.fa
+*.fa.gz
+*.fai

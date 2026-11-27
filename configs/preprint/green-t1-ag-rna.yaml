@@ -1,0 +1,46 @@
+_name: green-t1-ag-rna
+_protocol: unified-t1
+_comment: 'AlphaGenome 1 input gradients on the astrocyte screen (Green et al., 2026); gene readout: RNA-seq over
+  the gene''s exons, astrocytes tracks; log-scalar readout; normalization across genes: none; Gaussian pooling (s.d.
+  300 bp, truncate 4). Used in: Figs. 2–4; Supplementary Figs. 5, 9–13, 15; Supplementary Tables 2a, 2b, 2c-1, 2c-2,
+  2c-3, 2d, 2e-1, 2e-2, 2f, 2g-1, 2g-2, 2h-1, 2h-5, 2h-6b, 2j-1, 2j-2, 2k-1, 2k-2, 2k-3, 2k-4, 2m-1, 3a, 3b; Methods
+  (text).'
+model: alphagenome
+replicates: 1
+replicate_abs_order: before
+screen: green
+anchor: gene-midpoint
+tss_major: false
+tss_major_assay: null
+tss_major_cell_type: null
+pair_filters:
+  require_gene_in_annotation: true
+assay: rnaseq
+cell_type: astrocytes
+strand_mask: auto
+region: exons
+tss_width: null
+readout_anchor: window-centre
+bin_overlap: any
+track_agg: mean
+log_scalar: true
+inverse_transform: false
+method: gradient
+bin_abs_order: after
+track_abs_order: after
+abs_map: true
+enh_agg: gaussian
+enh_span: null
+gaussian_sigma: 300
+gaussian_truncate: 4
+normalise: none
+anchor_agg: null
+tta: none
+tta_shift_bp: null
+tta_abs_order: before
+ism_window: 2000
+ism_mode: dinuc-shuffle
+ism_shuffles: 10
+ism_statistic: abs_mean_diff
+ism_inner_mean: []
+seed: 0

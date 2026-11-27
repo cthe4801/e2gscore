@@ -1,0 +1,7 @@
+# AlphaGenome 2 through DeepMind's AlphaGenome API (scripts/alphagenome2/): no GPU and no weights, but an API key
+# (https://deepmind.google.com/science/alphagenome), read from ALPHAGENOME_API_KEY. Python 3.10 or newer.
+#   python3 -m venv .venv-ag2 && . .venv-ag2/bin/activate
+#   pip install -r scripts/alphagenome2/requirements.txt
+# Outputs are AlphaGenome outputs: see NOTICE-AlphaGenome.md.
+alphagenome==2.0.0
+numpy>=1.24

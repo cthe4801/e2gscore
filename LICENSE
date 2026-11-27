@@ -54,5 +54,7 @@ Scope. This licence covers the software in this repository. It does not cover
 the files listed in NOTICE-AlphaGenome.md (score tables computed with
 AlphaGenome and the files derived from them), which are AlphaGenome Output
 Derivatives provided under and subject to the AlphaGenome Output Terms of Use
-(see LEGALLY_BINDING_TERMS_OF_USE.txt), nor the third-party files whose own
-licences are named in README.md.
+(see LEGALLY_BINDING_TERMS_OF_USE.txt), nor the files listed in
+NOTICE-NTv3.md, which are NTv3 Output under InstaDeep's Open Model Licence for
+the model, nor the third-party files whose own licences are named in
+README.md.

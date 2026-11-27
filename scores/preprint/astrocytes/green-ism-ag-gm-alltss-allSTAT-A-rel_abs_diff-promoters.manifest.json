@@ -1,0 +1,142 @@
+{
+ "name": "green-ism-ag-gm-alltss-all",
+ "overrides": [],
+ "config": {
+  "abs_map": true,
+  "anchor": "gene-midpoint",
+  "anchor_agg": null,
+  "assay": "cage",
+  "bin_abs_order": "after",
+  "bin_overlap": "any",
+  "cell_type": "astrocytes",
+  "enh_agg": "point",
+  "enh_span": null,
+  "exon_source": "all-transcripts",
+  "gaussian_sigma": null,
+  "gaussian_truncate": null,
+  "gencode": "v50",
+  "inverse_transform": false,
+  "ism_inner_mean": [],
+  "ism_mode": "eulerian-dinuc-shuffle",
+  "ism_shuffles": 10,
+  "ism_statistic": "abs_mean_diff",
+  "ism_window": 2000,
+  "log_scalar": false,
+  "mean_subtract": true,
+  "method": "ism",
+  "model": "alphagenome",
+  "normalise": "none",
+  "out_of_window": "zero",
+  "pair_filters": {
+   "require_gene_in_annotation": true
+  },
+  "readout_anchor": "window-centre",
+  "readout_tss_set": "all-transcripts",
+  "region": "all-tss",
+  "replicate_abs_order": "before",
+  "replicates": 1,
+  "screen": "green",
+  "seed": 0,
+  "strand_mask": "off",
+  "track_abs_order": "before",
+  "track_agg": "mean",
+  "tss_major": false,
+  "tss_major_assay": null,
+  "tss_major_cell_type": null,
+  "tss_width": 384,
+  "tta": "none",
+  "tta_abs_order": "before",
+  "tta_shift_bp": null
+ },
+ "runtime": {
+  "backend": "alphagenome-pytorch",
+  "frame_guard": {
+   "agreement": {
+    "status": "inactive",
+    "why": "no rc augmentation"
+   },
+   "augmentations": [
+    "shift=0,rc=True",
+    "shift=1,rc=False",
+    "shift=-2,rc=False",
+    "shift=1,rc=True",
+    "shift=-3,rc=True"
+   ],
+   "checks": 40,
+   "geometry": {
+    "bin_size": 1,
+    "crop_bins": 0,
+    "n_bins": 1048576,
+    "seq_len": 1048576
+   },
+   "method": "ism",
+   "model": "alphagenome",
+   "readout": {
+    "assay": "cage",
+    "cell_type": "astrocytes",
+    "region": "all-tss",
+    "strands": [
+     "+",
+     "-"
+    ]
+   },
+   "status": "passed",
+   "teeth": "reading the forward frame on the rc pass changes the probe readout"
+  },
+  "head": "cage",
+  "absolute_tracks": [
+   128,
+   129,
+   401,
+   402
+  ],
+  "positional_tracks": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "n_forward": 0,
+  "n_gradient": 0,
+  "decoder_crop": true,
+  "crop_halo_bp": 2048,
+  "lean_gradients": {
+   "dec_halo": 2048,
+   "enc_halo": 2048,
+   "full_genes": 0,
+   "lean_genes": 0,
+   "lean_regions": 0,
+   "long_crop": "lean",
+   "max_region": 16384,
+   "mode": "auto",
+   "q_chunk": 1024,
+   "small_gpu": false,
+   "tile_a": 65536,
+   "tile_c": 16384
+  },
+  "torch": "2.6.0+cu124",
+  "weights_source": "agt convert of alphagenome-jax-all_folds-v1 (670/670 params)",
+  "precision": "fp32",
+  "precision_flags": {
+   "cudnn_allow_tf32_default": true,
+   "gpu_capability": "8.9",
+   "gpu_name": "NVIDIA RTX 6000 Ada Generation",
+   "matmul_allow_tf32_default": false,
+   "tf32_capable": true,
+   "tf32_pinned_off": true
+  },
+  "device": "cuda"
+ },
+ "stats": {
+  "cache_hits": 0,
+  "gpu_calls": 23800,
+  "pairs_dropped": 0,
+  "pairs_scored": 2303
+ },
+ "derived": {
+  "from_run": "green-ism-ag-gm-alltss-all",
+  "statistic": "rel_abs_diff",
+  "reduction": "strand-auto (both strands reduced to the gene strand)",
+  "promoters_only": true
+ }
+}

@@ -12,7 +12,8 @@ _comment: >-
   varies exactly one parameter from this file, never a factorial.
 
   Every value here matches the Enformer backbone; only `model` differs. The
-  Borzoi backbone additionally sets replicates=4 and inverse_transform=true.
+  Borzoi backbone additionally sets replicates=4, replicate_abs_order=after
+  and inverse_transform=true.
   CAGE is the backbone assay for trunk coverage, not popularity: Enformer has
   no RNA-seq head, so it is the only assay all three trunks can be scored on.
 

@@ -6,9 +6,9 @@
 
 Inputs (all in this repository):
     inputs/gschwind.hg38.tsv.gz              the 10,353 tested pairs
-    paper/data/baselines/candidates.tsv.gz   143,676 candidate elements: class, ABC activity, its H3K27ac term
-    paper/data/baselines/genes.tsv.gz        the TSS ABC and ABC* use for each of the 2,111 genes
-    paper/data/baselines/hic_contact.tsv.gz  K562 Hi-C contact of each gene's TSS bin with every 5 kb bin
+    data/baselines/candidates.tsv.gz         143,676 candidate elements: class, ABC activity, its H3K27ac term
+    data/baselines/genes.tsv.gz              the TSS ABC and ABC* use for each of the 2,111 genes
+    data/baselines/hic_contact.tsv.gz        K562 Hi-C contact of each gene's TSS bin with every 5 kb bin
                                              that holds a candidate within 5 Mb (absent = 0)
 
 Outputs, one score per tested pair, in the score-table format and row order of scores/unified-t1/:
@@ -26,8 +26,9 @@ In abc and abcstar a promoter candidate whose interval +-500 bp contains the gen
 self-promoter rule). A tested element takes the maximum over the candidates it overlaps, and 0 if it overlaps none.
 d is |candidate midpoint - TSS| with the midpoint (start + end) / 2.
 
-Requires numpy. Every value is reproduced bit for bit on the platform the paper used; exp and log are the only
-transcendental operations, so another CPU or numpy build may differ in the last bits (see README).
+Requires numpy. Every value is reproduced bit for bit on the platform the workshop paper used; exp and log are the
+only transcendental operations, so another CPU or numpy build may differ in the last bits (docs/baselines.md,
+Exactness).
 """
 from __future__ import annotations
 
@@ -41,7 +42,7 @@ import sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DATA = os.path.join("paper", "data", "baselines")
+DATA = os.path.join("data", "baselines")
 SCREEN = os.path.join("inputs", "gschwind.hg38.tsv.gz")
 TABLES = ("abc", "abcstar", "distance", "abc_numerator", "abcstar_numerator")
 HEADER = ["screen", "gene", "enhancer", "chrom", "start", "end", "distance_to_tss", "in_window", "score"]
@@ -171,9 +172,10 @@ def table_bytes(rows):
 def check(tables, ref_dir):
     """Compare every row with the shipped table: the eight key columns as text, the score as a double.
 
-    PASS if the scores are bit-identical. They are on the platform the paper used; elsewhere exp and log may round
-    differently in the last bit, so a table also passes if it differs only by rounding (relative 1e-12) AND ranks
-    all pairs identically, ties included, which leaves every rank-based statistic (auPRC, auROC, bootstrap) unchanged.
+    PASS if the scores are bit-identical. They are on the platform the workshop paper used; elsewhere exp and log may
+    round differently in the last bit, so a table also passes if it differs only by rounding (relative 1e-12) AND
+    ranks all pairs identically, ties included, which leaves every rank-based statistic (auPRC, auROC, bootstrap)
+    unchanged.
     """
     ok = True
     for name in TABLES:

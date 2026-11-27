@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """ism_statistic_tables.py -- reduce an ISM run's stored per-shuffle draws to any ISM statistic. No GPU, numpy only.
 
-    python3 score_eg.py --config <cfg> [--set k=v ...] --fasta hg38.fa --out run.scores.tsv \
+    python3 score.py --config <cfg> [--set k=v ...] --fasta hg38.fa --out run.scores.tsv \
         --ism-draws run.ism_draws.npz
     python3 scripts/ism_statistic_tables.py --config <cfg> [--set k=v ...] --scores run.scores.tsv \
-        --draws 'run*.ism_draws.npz' [--draws 'run_seed1*.ism_draws.npz'] [--strand-mask auto] \
+        --draws 'run.*ism_draws.npz' [--draws 'run_seed1.*ism_draws.npz'] [--strand-mask auto] \
         --prefix out/run-STAT
 
 An ISM run reduces its draws d (shuffle x TSS x replicate x strand x track; d = u_wt - u_mut) to one score per pair
@@ -15,7 +15,7 @@ identity columns, so `scripts/evaluate.py` reads it directly:
     abs_mean_diff, abs_diff,            the engine's own reductions (score_eg.ism_reduce_draws), with the
     abs_mean_rel_diff, rel_abs_diff     run's ism_inner_mean
     log_mean_diff     |mean(d_log)|     the shuffle mean inside the absolute value
-    log_abs_diff      mean(|d_log|)     the shuffle mean outside (the paper's matched ISM statistic)
+    log_abs_diff      mean(|d_log|)     the shuffle mean outside (the workshop paper's matched ISM statistic)
     signed_mean       mean(d)           no absolute value and no log: the statistic Linder et al. (2025)'s released
                                         code uses (under log_scalar true the draws are already log fold changes)
     signed_rel_mean   mean(d / u_wt)    the relative response, no absolute value
@@ -26,18 +26,21 @@ u_wt ~ 0 or u_mut <= 0, and the means skip NaN.
 
 --strand-mask auto keeps, for each gene, the tracks whose strand is the gene's own or unstranded, which is what the
 engine's `strand_mask: auto` reads, from draws recorded at `strand_mask: off`. Each --draws pattern is one run
-(its shard files hold disjoint pairs); several runs of the same pairs, for example five shuffles at `seed: 0` and
-five at `seed: 1`, are concatenated along the shuffle axis in the order given. Pairs without draws (out of the
-model's window) score 0, as in the run's own table.
+(its shard files hold disjoint pairs) and must match that run's files only; several runs of the same pairs, for
+example five shuffles at `seed: 0` and five at `seed: 1`, are concatenated along the shuffle axis in the order given.
+The engine records draws for exactly the pairs in the model's window; the others score 0, as in the run's own table.
 
-GATES, both fatal: (1) with a single run and the full track set, the engine's reduction at the run's own
-ism_statistic reproduces the run's `score` column exactly (skipped with --no-replay, e.g. for concatenated runs);
-(2) every pair with draws has a gene strand and keeps at least one track under --strand-mask auto.
+GATES, all fatal: (1) the draws cover exactly the table's in_window pairs, every run the same pairs (a shard's draw
+file left out of a glob would otherwise score its pairs 0, or reduce them over fewer draws); (2) with a single run
+and the full track set, the engine's reduction at the run's own ism_statistic reproduces the run's `score` column
+exactly (skipped with --no-replay, e.g. for concatenated runs); (3) every pair with draws has a gene strand and keeps
+at least one track under --strand-mask auto.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import glob
 import gzip
 import json
@@ -48,6 +51,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+import score  # noqa: E402  registers the add-ons, as a score.py run does; loads --addon modules
 import score_eg as S  # noqa: E402
 
 ID = ("screen", "gene", "enhancer", "chrom", "start", "end", "distance_to_tss", "in_window")
@@ -92,26 +96,38 @@ def _open(path):
     return gzip.open(path, "rt") if path.endswith(".gz") else open(path)
 
 
+@functools.lru_cache(maxsize=None)    # scripts/ism_strand_auto.py checks the runs it then reduces: read each once
+def read_run(pattern):
+    """{(gene, enhancer): (d, wt)} of one run, from the draw files matching `pattern`."""
+    files = sorted(glob.glob(pattern))
+    if not files:
+        raise SystemExit(f"no draw files match {pattern!r}")
+    run = {}
+    for f in files:
+        with np.load(f, allow_pickle=False) as z:
+            shp = tuple(int(v) for v in z["draw_shape"])
+            # one read per member: indexing the archive in the loop would decompress it once per pair
+            genes, enhancers, draws, wts = z["gene"], z["enhancer"], z["draws"], z["wt"]
+        for i, (g, e) in enumerate(zip(genes, enhancers)):
+            k = (str(g), str(e))
+            d = np.asarray(draws[i]).reshape(shp)
+            w = np.asarray(wts[i]).reshape((1,) + shp[1:])
+            if k in run:                  # a pair the screen lists twice is scored twice, identically
+                if not (np.array_equal(run[k][0], d) and np.array_equal(run[k][1], w)):
+                    raise SystemExit(f"{k} appears twice in {pattern!r} with different draws")
+                continue
+            run[k] = (d, w)
+    return run
+
+
 def load_draws(patterns):
     """{(gene, enhancer): (d, wt)}; runs given as separate patterns are concatenated along the shuffle axis."""
     per = {}
     for pat in patterns:
-        files = sorted(glob.glob(pat))
-        if not files:
-            raise SystemExit(f"no draw files match {pat!r}")
-        run = {}
-        for f in files:
-            z = np.load(f, allow_pickle=False)     # the object-typed metadata fields are never read
-            shp = tuple(int(v) for v in z["draw_shape"])
-            for i, (g, e) in enumerate(zip(z["gene"], z["enhancer"])):
-                k = (str(g), str(e))
-                d = np.asarray(z["draws"][i]).reshape(shp)
-                w = np.asarray(z["wt"][i]).reshape((1,) + shp[1:])
-                if k in run:                  # a pair the screen lists twice is scored twice, identically
-                    if not (np.array_equal(run[k][0], d) and np.array_equal(run[k][1], w)):
-                        raise SystemExit(f"{k} appears twice in {pat!r} with different draws")
-                    continue
-                run[k] = (d, w)
+        run = read_run(pat)
+        if per and set(run) != set(per):
+            raise SystemExit(f"{pat!r} holds other pairs than {patterns[0]!r} ({len(set(per) - set(run)):,} fewer, "
+                             f"{len(set(run) - set(per)):,} more): is a shard's draw file missing?")
         for k, (d, w) in run.items():
             if k in per:
                 d0, w0 = per[k]
@@ -148,7 +164,11 @@ def main(argv=None) -> int:
     ap.add_argument("--statistics", default=",".join(NATIVE + tuple(DERIVED)))
     ap.add_argument("--prefix", required=True)
     ap.add_argument("--no-replay", action="store_true")
+    ap.add_argument("--addon", action="append", default=[], metavar="MODULE",
+                    help="an add-on that registers the run's screen, model or track set, as score.py --addon takes it "
+                         "(repeatable)")
     a = ap.parse_args(argv)
+    score.load_addons(a.addon)
 
     theta = S.fill_defaults(S.apply_overrides(S.load_config(a.config), a.set))
     S.validate(theta)
@@ -159,6 +179,11 @@ def main(argv=None) -> int:
     with _open(a.scores) as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
     per = load_draws(a.draws)
+    reach = {(r["gene"], r["enhancer"]) for r in rows if r["in_window"].strip().lower() in ("true", "1")}
+    if set(per) != reach:
+        raise SystemExit(f"draws and in_window disagree: {len(reach - set(per)):,} in-window pairs have no draws, "
+                         f"{len(set(per) - reach):,} pairs with draws are out of the window: is a shard's draw file "
+                         "missing?")
 
     if not a.no_replay and len(a.draws) == 1:
         shipped = {(r["gene"], r["enhancer"]): float(r["score"]) for r in rows}
@@ -205,4 +230,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except S.ConfigError as exc:
+        raise SystemExit(f"error: {exc}") from None

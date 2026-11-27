@@ -1,0 +1,44 @@
+_name: green-t1-enf-cage-mane-tw640
+_protocol: unified-t1
+_comment: 'Enformer input gradients on the astrocyte screen (Green et al., 2026) with the TSS at MANE Select; gene
+  readout: CAGE over 640 bp at the single TSS, astrocytes tracks; log-scalar readout; normalization across genes:
+  none; Gaussian pooling (s.d. 300 bp, truncate 4). Used in: Supplementary Fig. 9; Supplementary Table 2h-5.'
+abs_map: true
+anchor: single-tss
+anchor_agg: null
+assay: cage
+bin_abs_order: after
+bin_overlap: any
+cell_type: astrocytes
+enh_agg: gaussian
+enh_span: null
+gaussian_sigma: 300
+gaussian_truncate: 4
+inverse_transform: false
+ism_inner_mean: []
+ism_mode: dinuc-shuffle
+ism_shuffles: 10
+ism_statistic: abs_mean_diff
+ism_window: 2000
+log_scalar: true
+method: gradient
+model: enformer
+normalise: none
+pair_filters:
+  require_gene_in_annotation: true
+readout_anchor: window-centre
+region: tss
+replicate_abs_order: before
+replicates: 1
+screen: green-mane
+seed: 0
+strand_mask: auto
+track_abs_order: after
+track_agg: mean
+tss_major: false
+tss_major_assay: null
+tss_major_cell_type: null
+tss_width: 640
+tta: none
+tta_abs_order: before
+tta_shift_bp: null
