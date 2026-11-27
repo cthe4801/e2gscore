@@ -204,6 +204,18 @@ cite the original studies.
 
 ## Citation
 
+If you use E2GScore or E2GMap, please cite the preprint:
+
+> Caleb The-Tjoean, Hamid Alinejad-Rokny, Irina Voineagu. Benchmarking sequence-to-function models and mapping
+> enhancer–gene interactions with E2GScore. bioRxiv 2026.11.24.769033; doi:
+> [https://doi.org/10.64898/2026.11.24.769033](https://doi.org/10.64898/2026.11.24.769033)
+
+For the protocol benchmark, please also cite the workshop paper:
+
+> Caleb The-Tjoean, Hamid Alinejad-Rokny, Irina Voineagu. Benchmarking the Protocol, Not Just the Model: Failure Modes
+> in Zero-Shot Enhancer–Gene Linking. ICBINB-BIO Workshop at NeurIPS 2026.
+> [OpenReview](https://openreview.net/forum?id=xcyw2PR0ZJ)
+
 ```bibtex
 @article{thetjoean2026e2gscore,
   title   = {Benchmarking sequence-to-function models and mapping enhancer--gene interactions with {E2GScore}},
@@ -219,6 +231,7 @@ cite the original studies.
                Zero-Shot Enhancer--Gene Linking},
   author    = {The-Tjoean, Caleb and Alinejad-Rokny, Hamid and Voineagu, Irina},
   booktitle = {ICBINB-BIO Workshop at NeurIPS},
-  year      = {2026}
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=xcyw2PR0ZJ}
 }
 ```
