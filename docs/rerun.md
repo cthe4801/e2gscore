@@ -74,7 +74,7 @@ four Enformer re-runs of one or two genes, 1.7e-3 on this one, hence `--rtol 2e-
 - **A preprint table derived from a run** gives every step in its note (`run: ...; then: ...`):
   `scripts/ism_strand_auto.py` for the `STAT-A` and `STAT10A` tables, `scripts/promoters_only.py` for the
   `-promoters` tables (a `STAT-A` table read at promoters takes both, in that order), and
-  `scripts/ism_statistic_tables.py` for the two Linder et al. (2025) `signed` tables.
+  `scripts/ism_statistic_tables.py` for the Linder et al. (2025) `signed` and `abs-signed` tables.
 - **`(baseline)`**: ABC, ABC*, their numerators and distance, from `scripts/baselines/score_baselines.py`
   ([baselines.md](baselines.md)).
 - **`(not an E2GScore run)`**: the expert models, refit by `bash experts/run_all.sh`, which writes their score tables

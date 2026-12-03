@@ -114,7 +114,7 @@ The workshop paper's ISM runs change these settings of the matched protocol: `me
 and `normalise: none`. They record the draws per track (`strand_mask: off`, `track_abs_order: before`,
 `--ism-draws`), and `scripts/ism_statistic_tables.py --strand-mask auto` then computes the statistic the workshop
 paper reads, `log_abs_diff`, from the stored draws. That script also offers `log_mean_diff`, `signed_mean`,
-`signed_rel_mean` and `signed_log_mean`, which are not settings.
+`abs_signed_mean`, `signed_rel_mean` and `signed_log_mean`, which are not settings.
 
 ## Fixed, not parameters
 

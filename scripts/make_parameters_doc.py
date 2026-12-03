@@ -254,8 +254,8 @@ def build():
               "point` and `normalise: none`. They record the draws per track (`strand_mask: off`, "
               "`track_abs_order: before`, `--ism-draws`), and `scripts/ism_statistic_tables.py --strand-mask auto` "
               "then computes the statistic the workshop paper reads, `log_abs_diff`, from the stored draws. That "
-              "script also offers `log_mean_diff`, `signed_mean`, `signed_rel_mean` and `signed_log_mean`, which are "
-              "not settings.")
+              "script also offers `log_mean_diff`, `signed_mean`, `abs_signed_mean`, `signed_rel_mean` and "
+              "`signed_log_mean`, which are not settings.")
     L += ["## Fixed, not parameters", ""]
     L += para(f"{frozen} further quantities are fixed in `score_eg.py` (the `FROZEN_*` constants near its top) at "
               "the value every reported run used, for example summing over readout bins and averaging "

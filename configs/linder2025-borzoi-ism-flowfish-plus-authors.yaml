@@ -9,10 +9,12 @@ _comment: >-
   before averaging the two orientations), out-of-window pairs dropped.
   In-silico mutagenesis: 16 dinuc-shuffle draws of a 2,048 bp window over each
   enhancer, the response averaged over strands before the absolute value
-  (ism_inner_mean strand), statistic abs_mean_diff. The paper's ISM bars read
-  the signed statistic of the authors' released code (signed_mean),
-  reduced from the run's stored draws (--ism-draws) by
-  scripts/ism_statistic_tables.py.
+  (ism_inner_mean strand), statistic abs_mean_diff. The authors' released
+  notebooks score a pair by the absolute value of the mean over all its draws
+  (abs_signed_mean); the ISM bars of the workshop paper and of version 1 of
+  the preprint read the signed mean (signed_mean).
+  scripts/ism_statistic_tables.py reduces the run's stored draws (--ism-draws)
+  to either.
 
   A 2 kb dinucleotide shuffle at the enhancer, 16 shuffles x forward/reverse x
   4 replicates = 128 passes; signed averaging over shuffles and strand,

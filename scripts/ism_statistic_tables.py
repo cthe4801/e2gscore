@@ -16,8 +16,9 @@ identity columns, so `scripts/evaluate.py` reads it directly:
     abs_mean_rel_diff, rel_abs_diff     run's ism_inner_mean
     log_mean_diff     |mean(d_log)|     the shuffle mean inside the absolute value
     log_abs_diff      mean(|d_log|)     the shuffle mean outside (the workshop paper's matched ISM statistic)
-    signed_mean       mean(d)           no absolute value and no log: the statistic Linder et al. (2025)'s released
-                                        code uses (under log_scalar true the draws are already log fold changes)
+    signed_mean       mean(d)           no absolute value and no log (under log_scalar true the draws are already log
+                                        fold changes)
+    abs_signed_mean   |mean(d)|         its absolute value, the statistic of Linder et al. (2025)'s released notebooks
     signed_rel_mean   mean(d / u_wt)    the relative response, no absolute value
     signed_log_mean   mean(d_log)       no absolute value
 
@@ -83,13 +84,17 @@ def signed_mean(d: np.ndarray, wt: np.ndarray) -> float:
     return float(np.mean(d))
 
 
+def abs_signed_mean(d: np.ndarray, wt: np.ndarray) -> float:
+    return abs(signed_mean(d, wt))
+
+
 def signed_rel_mean(d: np.ndarray, wt: np.ndarray) -> float:
     denom = np.where(np.abs(wt) < 1e-12, np.nan, wt)
     return float(np.nanmean(d / denom))
 
 
 DERIVED = {"log_mean_diff": log_mean_diff, "log_abs_diff": log_abs_diff, "signed_mean": signed_mean,
-           "signed_rel_mean": signed_rel_mean, "signed_log_mean": signed_log_mean}
+           "abs_signed_mean": abs_signed_mean, "signed_rel_mean": signed_rel_mean, "signed_log_mean": signed_log_mean}
 
 
 def _open(path):
