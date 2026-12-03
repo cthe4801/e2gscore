@@ -144,6 +144,6 @@ model `enf`, `brz`, `flz`, `cbr`, `ntv3` or `ag`): the matched protocol read at 
 reads it at `none` as `score × nu_global-ms1`. `scripts/evaluate.py` reads `score` as stored.
 
 Three command-line options of `score.py` change how a protocol is computed or what is registered, not what a setting
-means: `--lean-alphagenome` (AlphaGenome 1 input gradients in less GPU memory), `--cached-ism` (in-silico
-mutagenesis that recomputes only the part of the model a mutation reaches) and `--addon <module>` (an add-on of your
-own: [extending.md](extending.md)).
+means: `--lean-alphagenome` (AlphaGenome 1 input gradients in less GPU memory), `--full-ism` (in-silico mutagenesis
+with a whole forward pass for every shuffle, instead of the cached default) and `--addon <module>` (an add-on of
+your own: [extending.md](extending.md)).

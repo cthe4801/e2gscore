@@ -108,9 +108,10 @@ python3 scripts/compare_scores.py one_gene.tsv scores/preprint/astrocytes/green-
 | AlphaGenome 2 | `scripts/alphagenome2/requirements.txt` | none: an API key; `scripts/alphagenome2/` |
 
 Use a separate virtual environment for each model: their dependencies conflict. On the CPU an AlphaGenome 1 gene
-takes about 45 CPU-minutes and 40 GB of memory. Two options give the same result in less memory or time:
-`--lean-alphagenome` (AlphaGenome 1 input gradients in less GPU memory) and `--cached-ism` (in-silico mutagenesis
-that recomputes only the part of the model a mutation reaches). More in [docs/scoring.md](docs/scoring.md).
+takes about 45 CPU-minutes and 40 GB of memory. In-silico mutagenesis is cached: each shuffle re-runs only the part
+of the model it can reach, 1.6 to 5.2 times faster than a whole forward pass (`--full-ism`), with scores within a few
+parts in 100,000 of the score scale. `--lean-alphagenome` computes AlphaGenome 1 input gradients in less GPU memory.
+More in [docs/scoring.md](docs/scoring.md).
 
 ## Change the protocol
 

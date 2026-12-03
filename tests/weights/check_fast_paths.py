@@ -5,8 +5,8 @@
         [--anchors <table>] [--set key=value ...] [--max-pairs N] [--device cuda] [--rtol 1e-4] [--ism-rtol 3e-5]
 
 One backend scores the gene's pairs twice in one process, through score_eg.run_experiment as a run does:
-  method ism       the full loop (a whole forward per shuffle), then the cached loop of addons/ism_fast.py
-                   (score.py --cached-ism);
+  method ism       the full loop (a whole forward per shuffle; score.py --full-ism), then the cached loop of
+                   addons/ism_fast.py (score.py's default);
   method gradient  on AlphaGenome, the parent's full-window gradient, then the lean one of
                    addons/backend_alphagenome_lean.py (score.py --lean-alphagenome).
 It prints seconds per model call for each path, each pair's two scores and how many pairs change rank, and judges what
@@ -59,7 +59,7 @@ def paths(theta, calls):
     (draws, wild-type readout) per call of the loop; main records a gradient arm's input gradients."""
     if theta["method"] == "ism":
         import ism_fast
-        import ism_fast_ntv3  # noqa: F401  NTv3's session
+        import ism_fast_cerberus, ism_fast_ntv3  # noqa: F401,E401  Cerberus's and NTv3's sessions
         ism_fast.install()
 
         def loop(fn):

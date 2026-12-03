@@ -280,8 +280,8 @@ def build():
               "reads it at `none` as `score × nu_global-ms1`. `scripts/evaluate.py` reads `score` as stored.")
     L += para("Three command-line options of `score.py` change how a protocol is computed or what is registered, "
               "not what a setting means: `--lean-alphagenome` (AlphaGenome 1 input gradients in less GPU memory), "
-              "`--cached-ism` (in-silico mutagenesis that recomputes only the part of the model a mutation reaches) "
-              "and `--addon <module>` (an add-on of your own: [extending.md](extending.md)).")
+              "`--full-ism` (in-silico mutagenesis with a whole forward pass for every shuffle, instead of the cached "
+              "default) and `--addon <module>` (an add-on of your own: [extending.md](extending.md)).")
     return "\n".join(L).rstrip("\n") + "\n"
 
 

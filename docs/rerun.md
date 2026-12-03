@@ -47,7 +47,7 @@ The flags a note names:
 |---|---|
 | `--free-grid` | the `score__*` and `nu_*` columns: the same maps reduced with other pooling kernels and normalisations |
 | `--free-mean-subtract` | implies `--free-grid` and splits its columns by `mean_subtract` (`-ms0`, `-ms1`); where several maps are merged after the absolute value (`replicate_abs_order` or `tta_abs_order: after`) it also moves `score` in its last bits, so an exact rebuild of such a table needs it |
-| `--cached-ism` | nothing: the same computation, faster, as `--lean-alphagenome` is in less GPU memory ([scoring.md](scoring.md#two-options-the-same-computation-faster-or-smaller)) |
+| `--cached-ism` | nothing: in-silico mutagenesis is cached by default now ([scoring.md](scoring.md#cached-in-silico-mutagenesis-and-lean-alphagenome-gradients)). An ISM row whose note lacks it was run with the full loop: add `--full-ism` to repeat it that way |
 | `--ism-draws` | keeps an ISM run's draws, from which a derived table is reduced |
 
 Write a re-run outside `scores/`: `--out` writes plain TSV whatever the file's name, and the shipped table is what

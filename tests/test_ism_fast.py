@@ -10,8 +10,9 @@ registered for the synthetic backend, so any difference between the two runs can
   2. D (every signed draw) and u_wt are identical (==, not allclose);
   3. in all 96 cases: three model geometries, track_abs_order before and after, 2 and 10 shuffles, both
      shuffle modes, four augmentations (none, rc, shifts), enhancers inside, near and beyond the window edges.
-A case that fails to run fails the test. Also checks patch_spans' geometry over every lesion position of a
-small window.
+A case that fails to run fails the test. Also checks that the gene scalar reads the same value from a session's
+Readout, which keeps only the rows it reads, as from a whole prediction; and patch_spans' geometry over every lesion
+position of a small window.
 """
 import hashlib
 import itertools
@@ -73,7 +74,7 @@ def main():
     axes = (("enformer", "borzoi", "alphagenome"), ("before", "after"), (2, 10),
             ("dinuc-shuffle", "eulerian-dinuc-shuffle"))
     augs = (S.Aug(0, False), S.Aug(0, True), S.Aug(1, False), S.Aug(-2, True))
-    n_cases = 0
+    n_cases = n_readouts = bad_readouts = 0
     for model, track_order, P, ism_mode in itertools.product(*axes):
         theta = dict(base, model=model, track_abs_order=track_order, ism_shuffles=P,
                      ism_mode=ism_mode, replicates=4 if model == "borzoi" else 1)
@@ -99,6 +100,14 @@ def main():
                      for i, mm in enumerate(mids)]
         for a in augs:
             with S.augmented_frame(a):
+                scalar = S.gene_scalar_fn(g, w, theta, rho, per_track=track_order == "before", aug=a)
+                cols = {t: np.random.RandomState(t).rand(m.n_bins) for t in scalar.tracks}
+                bins = np.asarray(sorted(set(scalar.bins)))
+                y = F.Readout(bins, m.n_bins, scalar.tracks)
+                for t in scalar.tracks:
+                    y.put(t, bins, cols[t][bins])
+                bad_readouts += not np.array_equal(scalar(y), scalar(S._ProbeOutput(cols, m.n_bins)))
+                n_readouts += 1
                 la, lb = [], []
                 Da, ua = run(F._ORIG, theta, g, enhancers, w, 1, a, rho, backend, la)
                 Db, ub = run(F._ism_map_in_frame_fast, theta, g, enhancers, w, 1, a, rho, backend, lb)
@@ -110,6 +119,8 @@ def main():
                 check(f"{model} order={track_order} P={P} {ism_mode} aug={a}: inputs and draws identical",
                       False, f"inputs {same_in} ({len(la)} vs {len(lb)}), draws {same_out}")
     want = len(augs) * int(np.prod([len(v) for v in axes]))
+    check(f"the gene scalar reads a Readout as it reads a whole prediction ({n_readouts} cases)",
+          n_readouts == want and not bad_readouts, f"{bad_readouts} differ")
     check(f"loop mirror == original over {n_cases} cases (perturbed inputs byte-identical, D and u_wt ==)",
           n_cases == want and not FAILED, "" if n_cases == want else f"{want - n_cases} of {want} cases skipped")
 
@@ -122,6 +133,17 @@ def main():
               and q <= b <= v <= L and (a <= p - F.RF_BP or a == 0) and (b >= q + F.RF_BP or b == L))
         bad += not ok
     check("patch_spans: aligned, nested, splice covers [p - RF, q + RF) clipped to the window", bad == 0, f"{bad} bad")
+    # a size the cache cannot be exact with is refused when the cached loop reads it, not when the module is imported
+    os.environ["SCORE_EG_ISM_RF_BP"] = "500"
+    try:
+        F.check_sizes()
+        refused = ""
+    except S.ConfigError as exc:
+        refused = str(exc)
+    finally:
+        del os.environ["SCORE_EG_ISM_RF_BP"]
+        F.check_sizes()
+    check("SCORE_EG_ISM_RF_BP below the receptive field is refused", "SCORE_EG_ISM_RF_BP=500" in refused, refused)
     print(f"\n{'ALL PASS' if not FAILED else 'FAILED: ' + ', '.join(FAILED)}")
     return 1 if FAILED else 0
 

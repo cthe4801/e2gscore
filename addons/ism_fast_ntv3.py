@@ -1,7 +1,7 @@
 """
 ism_fast_ntv3.py -- cached ISM for NTv3 (backend_ntv3), registered into ism_fast at import.
 
-    import ntv3_register, ism_fast, ism_fast_ntv3; ism_fast.install()      # score.py --cached-ism does this
+    import ntv3_register, ism_fast, ism_fast_ntv3; ism_fast.install()      # score.py does this unless --full-ism
 
 ism_fast has sessions for Enformer, Borzoi/Flashzoi and AlphaGenome; this adds NTv3's.
 
@@ -21,8 +21,8 @@ the readout is computed by the same calls on the same inputs as `backend_ntv3.fo
   3. the tower runs on the whole spliced trunk input, one shuffle at a time (no batching, which would change the
      matmul shapes and so the summation order);
   4. the kept regions are decoded with `decode_region`, the head applied at every position of each region as in the
-     full forward, and only the readout rows are kept (the scalar reads nothing else; `ism_fast._sparse` makes any
-     other read NaN).
+     full forward, and only the readout rows are kept (the scalar reads nothing else; `ism_fast.Readout` refuses any
+     other read).
 So the arithmetic is the full forward's minus the work whose output the readout never reads. Equality holds as far
 as the GPU kernels are deterministic for identical calls; tests/weights/check_ism_fast_ntv3.py measures it against the
 original loop (and the original loop against itself) on real genes.
@@ -33,7 +33,7 @@ import numpy as np
 
 import ism_fast
 import registry as R
-from ism_fast import ALIGN, _check_edit, _sparse
+from ism_fast import ALIGN, Readout, _check_edit
 from regions import plan_regions
 
 
@@ -71,13 +71,13 @@ class NTv3ISMSession:
 
     def _decode(self, trunk, skips):
         eng, b = self.eng, self.b
-        cols = {t: np.full(b.meta.n_bins, np.nan, dtype=np.float64) for t in self.tracks}
+        out = Readout(self.bins, b.meta.n_bins, self.tracks)
         for (a, bb, _lo, _hi, pos), buf, (hit, out_bins) in zip(self.regions, skips, self.rows):
             y = eng.decode_region(trunk[:, a // ALIGN:bb // ALIGN], eng._sk(buf), eng._idx(pos, a))
             y = y[self.torch.as_tensor(hit, device=y.device)].cpu().numpy()
             for t in self.tracks:
-                cols[t][out_bins] = y[:, t]
-        return _sparse(cols, b.meta.n_bins)
+                out.put(t, out_bins, y[:, t])
+        return out
 
     def wt(self):
         with self.torch.no_grad():

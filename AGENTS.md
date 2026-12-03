@@ -56,13 +56,15 @@ Scoring also needs the hg38 genome as an uncompressed FASTA (`--fasta`); its ind
   `--set key=value` overrides one. The schema (`PARAMS` in `score_eg.py`, extended by the add-ons `score.py` loads
   from `addons/` and by any `--addon MODULE`) is the source of truth, and `docs/parameters.md` lists every setting
   and value. To change a protocol, use a config or `--set`; do not edit `score_eg.py`. Run everything through
-  `score.py`: for a config that uses no add-on it is the same computation as `score_eg.py`.
+  `score.py`: for a config that uses no add-on it is the same computation as `score_eg.py`, except that it caches
+  in-silico mutagenesis (`--full-ism` turns that off).
 - `--set key=null` restores a setting's default, except `normalise` and `tta`, where null is refused (write `none`).
   An invalid combination raises `ConfigError` with the reason.
 - **`reproducing.tsv`** (tab-separated; columns `result`, `config`, `overrides`, `anchors`, `figures`, `note`,
   `paper`) maps each table in `scores/` to its command (above). `paper` is `icbinb` (workshop paper), `preprint` or
   `both`. The note names the run's flags (`--free-mean-subtract`, which implies `--free-grid`; `--cached-ism`;
-  `--ism-draws`), and the anchors column is part of the recipe. `(derived)` rows come from
+  `--ism-draws`), and the anchors column is part of the recipe. An ISM row whose note lacks `--cached-ism`
+  was run with the full loop: add `--full-ism` to repeat it exactly. `(derived)` rows come from
   `scripts/ism_statistic_tables.py`, `(baseline)` rows from `scripts/baselines/score_baselines.py`; a preprint table
   derived from a run says how in its note (`run: ...; then: ...`), as do the tables that are not E2GScore runs
   (`(not an E2GScore run)`: the expert models and AlphaGenome 2). Details: `docs/rerun.md`.

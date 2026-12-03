@@ -14,8 +14,10 @@ TSSs a region=all-tss readout sums over; default gencode-all). Registering only 
 none of them scores as it does under score_eg.py; its resolved settings gain only readout_tss_set, at its default.
 
 A screen, model, track set or setting of your own is a module that makes the same registry calls: load it with
---addon MODULE instead of editing this file. --cached-ism and --lean-alphagenome compute the same protocol, faster
-or in less GPU memory. The manifest records all three (runtime), and --help lists every option, model and screen.
+--addon MODULE instead of editing this file. In silico mutagenesis encodes the wild type once and re-runs only what
+each shuffle changes; --full-ism runs a whole forward pass for every shuffle instead, as score_eg.py does.
+--lean-alphagenome computes AlphaGenome 1's input gradients in less GPU memory. The manifest records all of them
+(runtime), and --help lists every option, model and screen.
 """
 import argparse
 import importlib.util
@@ -49,11 +51,14 @@ def add_options(parser):
                      help="import an add-on of your own after the built-in ones (repeatable): a module on the "
                           "Python path (the repository root, addons/ or PYTHONPATH) that registers a screen, model, "
                           "track set or setting through addons/registry.py. The manifest lists it (runtime.addons)")
-    own.add_argument("--cached-ism", action="store_true",
-                     help="in silico mutagenesis with the wild type encoded once and each shuffle re-encoding only "
-                          "what it changes (addons/ism_fast.py): 2.1-5.2 times faster on the samples measured, "
-                          "the largest score difference 3.2e-5 of the 99th-percentile score, no rank changed. "
-                          "Cerberus has no cached path and runs the full loop")
+    ism = own.add_mutually_exclusive_group()
+    ism.add_argument("--full-ism", action="store_true",
+                     help="in silico mutagenesis with a whole forward pass for every shuffle. Without it the wild type "
+                          "is encoded once and each shuffle re-runs only what it changes (addons/ism_fast.py): 1.6 to "
+                          "5.2 times faster on the models measured, with scores within a few parts in 100,000 of the "
+                          "score scale and no pair's rank changed on the samples measured")
+    ism.add_argument("--cached-ism", action="store_true",
+                     help=argparse.SUPPRESS)     # the default now; older commands and reproducing.tsv still name it
     own.add_argument("--lean-alphagenome", action="store_true",
                      help="AlphaGenome input gradients in tiles (addons/backend_alphagenome_lean.py), for GPUs with "
                           "less than 40 GiB; scores within 3.7e-6 of the score scale")
@@ -116,9 +121,10 @@ def main(argv=None):
     if opts.lean_alphagenome:
         import backend_alphagenome_lean
         backend_alphagenome_lean.install()
-    if opts.cached_ism:
+    if not opts.full_ism:
         import ism_fast
-        import ism_fast_ntv3            # noqa: F401  NTv3's cached session
+        import ism_fast_cerberus        # noqa: F401  Cerberus's cached session
+        import ism_fast_ntv3            # noqa: F401  NTv3's
         ism_fast.install()
     load_addons(opts.addon)             # after the fast paths: a user's wrapper of an engine function wraps theirs
     if "-h" in rest or "--help" in rest:

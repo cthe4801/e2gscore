@@ -8,7 +8,8 @@ python3 score.py --config configs/<name>.yaml [--set key=value ...] \
 ```
 
 `score.py` is `score_eg.py` with the add-ons in `addons/` registered: the models, screens, track sets and readout
-of the preprint. For a config that uses none of them the two are the same computation, so the workshop paper's
+of the preprint. For a config that uses none of them the two are the same computation, except that `score.py` caches
+in-silico mutagenesis ([below](#cached-in-silico-mutagenesis-and-lean-alphagenome-gradients)), so the workshop paper's
 commands below (`python3 score_eg.py ...`) run unchanged under either. To add a screen, a cell type, a model or a
 method, see [extending.md](extending.md).
 
@@ -27,7 +28,7 @@ method, see [extending.md](extending.md).
 | `--anchors FILE` | each gene's major TSS, precomputed (`data/anchors/`); `reproducing.tsv` names it where a run used one |
 | `--free-grid`, `--free-mean-subtract` | also write the `score__*` and `nu_*` columns ([output](#output)) |
 | `--ism-draws FILE.npz` | ISM: keep every draw ([below](#in-silico-mutagenesis-runs)) |
-| `--cached-ism`, `--lean-alphagenome` | `score.py` only: the same computation, faster or in less memory ([below](#two-options-the-same-computation-faster-or-smaller)) |
+| `--full-ism`, `--lean-alphagenome` | `score.py` only: in-silico mutagenesis without its cache, and AlphaGenome 1 gradients in less GPU memory ([below](#cached-in-silico-mutagenesis-and-lean-alphagenome-gradients)) |
 | `--addon MODULE` | `score.py` only: register an add-on of your own for this run ([extending.md](extending.md)) |
 
 The manifest records the resolved protocol, the backend's provenance (weights, precision, device) and the frame
@@ -73,19 +74,23 @@ needs a soft-masked FASTA (UCSC's `hg38.fa` is one) and refuses one without lowe
 input gradients through the API and scores each element with DeepMind's own `score_enhancers`, and
 `scripts/alphagenome2/score_table.py` writes the per-pair table.
 
-## Two options: the same computation, faster or smaller
+## Cached in-silico mutagenesis, and lean AlphaGenome gradients
+
+`score.py` caches in-silico mutagenesis: it encodes the wild type once, and each shuffle re-runs only the part of the
+model it can change. The other option, `--lean-alphagenome`, is off by default.
 
 | option | what it changes | measured |
 |---|---|---|
 | `--lean-alphagenome` | AlphaGenome 1 input gradients computed in phases and tiles (`addons/backend_alphagenome_lean.py`): the chain rule regrouped, the same function of the same weights in fp32 | fits an 8 GB card; on the long genes where the full path offloads to the host, 3.1x faster, scores within 3.7e-6 of the score scale |
-| `--cached-ism` | in-silico mutagenesis that encodes the wild type once and re-encodes only the span each shuffle reaches, plus an exact halo (`addons/ism_fast.py`, `ism_fast_ntv3.py`) | the same perturbed sequences byte for byte (`tests/test_ism_fast.py`); 2.1 to 5.2 times faster on the models measured, scores within 3.2e-5 of the 99th-percentile score on the samples measured, no rank changed. Cerberus has no cached session and runs the full loop |
+| `--full-ism` | in-silico mutagenesis with a whole forward pass for every shuffle, as `score_eg.py` runs it, instead of the cache (`addons/ism_fast.py`, `ism_fast_ntv3.py`, `ism_fast_cerberus.py`) | the same perturbed sequences byte for byte (`tests/test_ism_fast.py`); the cache is 2.1 to 5.2 times faster on an RTX 6000 Ada (Cerberus: 1.6 to 1.7 on a Quadro RTX 4000), with scores within a few parts in 100,000 of the score scale and no pair's rank changed on the samples measured. Cerberus gains least, because its Hydra blocks re-run over the whole window for every shuffle |
 
-`reproducing.tsv` names the option in a table's `note` where the preprint's run used it, and
-`tests/weights/check_fast_paths.py` compares either option with the full path on one gene. The counters a manifest keeps
+`reproducing.tsv` names `--cached-ism` in a table's `note` where the preprint's run used the cache; the other ISM
+tables came from the full loop, and `--full-ism` repeats them that way ([rerun.md](rerun.md)).
+`tests/weights/check_fast_paths.py` compares either path with the full one on one gene. The counters a manifest keeps
 under `runtime.ism_fast` and `runtime.lean_gradients` are those of one process: a merged sharded table's manifest
-carries one shard's. On AlphaGenome, `--cached-ism` keeps an 8 MiB column per track the readout reads for every
-shuffle of an enhancer, so a wide set, such as `cage` at `cell_type: all` read at `strand_mask: off`, needs tens of GiB
-of host memory: run such an arm without it.
+carries one shard's. On AlphaGenome, the cache keeps each shuffle's readout rows for every track: 8 MiB a track where
+a gene's readout spans the whole window, so a wide set such as `cage` at `cell_type: all` across a long gene needs tens
+of GiB of host memory: run such an arm with `--full-ism`.
 
 These environment variables change speed or memory, not what is computed:
 
@@ -95,8 +100,8 @@ These environment variables change speed or memory, not what is computed:
 | `SCORE_EG_AG_DECODER_CROP` | `1` | `0` runs AlphaGenome's 1 bp decoder over the whole window instead of the readout span and a 2,048 bp halo |
 | `SCORE_EG_AG_GRAD`, `SCORE_EG_AG_LONG_CROP` | `auto`; by card (`lean` on 40-100 GiB, else `offload`) | `--lean-alphagenome`: which genes take the lean path |
 | `SCORE_EG_AG_LEAN_*` | sizes in the docstring of `addons/backend_alphagenome_lean.py` | `--lean-alphagenome`: its tiles, halos and query chunk; a halo below the receptive field, or a tile or halo off the 128 bp grid, is refused |
-| `SCORE_EG_ISM_BATCH` | from free GPU memory | `--cached-ism`: perturbed sequences per batch |
-| `SCORE_EG_ISM_HALO_BP`, `SCORE_EG_ISM_RF_BP`, `SCORE_EG_ISM_DEC_HALO_BP` | `4096`, `1024`, `2048` | `--cached-ism`: the margins re-encoded and spliced around each edit, and the decoder's halo around the readout span; for a model with a wider receptive field raise `SCORE_EG_ISM_HALO_BP` with `SCORE_EG_ISM_RF_BP`. Settings that would make the scores inexact are refused: `SCORE_EG_ISM_RF_BP` below 640, a `SCORE_EG_ISM_HALO_BP` whose margin beyond the spliced one is under `SCORE_EG_ISM_RF_BP`, and `SCORE_EG_ISM_DEC_HALO_BP` below 128 |
+| `SCORE_EG_ISM_BATCH` | from free GPU memory; 1 on the CPU | the cache: perturbed sequences per batch. The default uses most of the GPU's free memory: set `1` on a card that other jobs share |
+| `SCORE_EG_ISM_HALO_BP`, `SCORE_EG_ISM_RF_BP`, `SCORE_EG_ISM_DEC_HALO_BP` | `4096`, `1024`, `2048` | the cache: the margins re-encoded and spliced around each edit, and the decoder's halo around the readout span; for a model with a wider receptive field raise `SCORE_EG_ISM_HALO_BP` with `SCORE_EG_ISM_RF_BP`. Settings that would make the scores inexact are refused: `SCORE_EG_ISM_RF_BP` below 640, a `SCORE_EG_ISM_HALO_BP` whose margin beyond the spliced one is under `SCORE_EG_ISM_RF_BP`, and `SCORE_EG_ISM_DEC_HALO_BP` below 128 |
 | `SCORE_EG_NTV3_TILE_A` | `65536` | NTv3's encoder tile without gradients |
 | `SCORE_EG_NTV3_TILE_C`, `SCORE_EG_NTV3_Q_CHUNK` | by card: `65536` and the whole query on 24 GiB or more, else `16384` and `1024` | NTv3's encoder tile with gradients, and its attention query chunk |
 | `EG_GPU_REPLICATE_CACHE` | off | `1` keeps the replicate weights of Borzoi, Flashzoi or Cerberus on the GPU: one more copy of every replicate in device memory (0.69 GB per Borzoi replicate, 553 MB per Cerberus fold) |

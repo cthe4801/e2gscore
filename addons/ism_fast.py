@@ -1,7 +1,7 @@
 """
 ism_fast.py -- ISM with the wild type encoded once and each shuffle re-encoding only what it changes.
 
-    import ism_fast; ism_fast.install()        # before score_eg.main(); score.py --cached-ism does this
+    import ism_fast; ism_fast.install()        # before score_eg.main(); score.py does this unless --full-ism
 
 WHAT IS THE SAME. Every input and every output of `score_eg.ism_map`:
   * the inputs: the loop below is `score_eg._ism_map_in_frame` statement for statement -- lesion placement,
@@ -28,11 +28,12 @@ So, per (gene window, replicate, augmentation):
   4. Borzoi/Flashzoi and AlphaGenome decode and run the head only over the readout's span (+ halo) and
      tracks, which the full forward computes everywhere and then discards.
 
-A backend without a session class here (Cerberus has none) or a multi-assay readout falls back to the
-original loop unchanged. HALO_BP, RF_BP and DEC_HALO_BP can be raised through SCORE_EG_ISM_* (a model with
-a wider field; raise SCORE_EG_ISM_HALO_BP with SCORE_EG_ISM_RF_BP). Settings that would splice or decode inexact
-values are refused: an RF_BP below the measured 640 bp, a HALO_BP whose margin beyond the spliced one is under
-RF_BP, a DEC_HALO_BP under 128 bp (Borzoi's decoder reads 96 bp past its span).
+NTv3 and Cerberus have their own sessions (ism_fast_ntv3.py, ism_fast_cerberus.py). A backend without a
+session class, or a multi-assay readout, falls back to the original loop unchanged. HALO_BP, RF_BP and
+DEC_HALO_BP can be raised through SCORE_EG_ISM_* (a model with a wider field; raise SCORE_EG_ISM_HALO_BP with
+SCORE_EG_ISM_RF_BP). Sizes that would splice or decode inexact values are refused when a run first uses them:
+an RF_BP below the measured 640 bp, a HALO_BP whose margin beyond the spliced one is under RF_BP, a DEC_HALO_BP
+under 128 bp (Borzoi's decoder reads 96 bp past its span).
 """
 from __future__ import annotations
 
@@ -44,20 +45,32 @@ import numpy as np
 import registry as R
 import score_eg as S
 
-HALO_BP = int(os.environ.get("SCORE_EG_ISM_HALO_BP", "4096"))   # re-encode margin each side of the edit
-RF_BP = int(os.environ.get("SCORE_EG_ISM_RF_BP", "1024"))       # spliced margin; >= measured RF (<= 640)
-DEC_HALO_BP = int(os.environ.get("SCORE_EG_ISM_DEC_HALO_BP", "2048"))
-ALIGN = 128                                                        # coarsest pooling stride, all three models
-if RF_BP < 640:
-    raise S.ConfigError(f"SCORE_EG_ISM_RF_BP={RF_BP}: below the encoders' 640 bp receptive field the cached ISM "
-                        "values are no longer the full forward's")
-if (HALO_BP - RF_BP) // ALIGN * ALIGN < RF_BP:      # patch_spans' condition, at every lesion offset
-    raise S.ConfigError(f"SCORE_EG_ISM_HALO_BP={HALO_BP}: the re-encoded margin beyond the spliced one, on the "
-                        f"{ALIGN} bp grid, must reach SCORE_EG_ISM_RF_BP={RF_BP}; raise them together")
-if DEC_HALO_BP < ALIGN:
-    raise S.ConfigError(f"SCORE_EG_ISM_DEC_HALO_BP={DEC_HALO_BP}: below {ALIGN} bp Borzoi's decoder (k=3 "
-                        "convolutions after each 2x upsampling) reads past the decoded span, so its values are not "
-                        "the full forward's")
+HALO_BP = 4096                                                   # re-encode margin each side of the edit
+RF_BP = 1024                                                     # spliced margin; >= measured RF (<= 640)
+DEC_HALO_BP = 2048
+ALIGN = 128                                                      # coarsest pooling stride, all three models
+
+
+def check_sizes() -> None:
+    """Read SCORE_EG_ISM_* and refuse sizes that would make the cached values inexact. The cached loop calls it, so a
+    run without ISM never depends on them."""
+    global HALO_BP, RF_BP, DEC_HALO_BP
+    try:
+        HALO_BP, RF_BP, DEC_HALO_BP = (int(os.environ.get("SCORE_EG_ISM_" + name, default)) for name, default in
+                                       (("HALO_BP", 4096), ("RF_BP", 1024), ("DEC_HALO_BP", 2048)))
+    except ValueError as exc:
+        raise S.ConfigError(f"SCORE_EG_ISM_HALO_BP, SCORE_EG_ISM_RF_BP, SCORE_EG_ISM_DEC_HALO_BP: {exc}") from None
+    if RF_BP < 640:
+        raise S.ConfigError(f"SCORE_EG_ISM_RF_BP={RF_BP}: below the encoders' 640 bp receptive field the cached ISM "
+                            "values are no longer the full forward's")
+    if (HALO_BP - RF_BP) // ALIGN * ALIGN < RF_BP:      # patch_spans' condition, at every lesion offset
+        raise S.ConfigError(f"SCORE_EG_ISM_HALO_BP={HALO_BP}: the re-encoded margin beyond the spliced one, on the "
+                            f"{ALIGN} bp grid, must reach SCORE_EG_ISM_RF_BP={RF_BP}; raise them together")
+    if DEC_HALO_BP < ALIGN:
+        raise S.ConfigError(f"SCORE_EG_ISM_DEC_HALO_BP={DEC_HALO_BP}: below {ALIGN} bp Borzoi's decoder (k=3 "
+                            "convolutions after each 2x upsampling) reads past the decoded span, so its values are not "
+                            "the full forward's")
+
 
 _ORIG = S._ism_map_in_frame
 #: what this process did, for the manifest: per process, so a sharded run's merged manifest holds one shard's counts
@@ -85,18 +98,19 @@ def patch_spans(p: int, q: int, L: int) -> Tuple[Tuple[int, int], Tuple[int, int
     return (u, v), (a, b)
 
 
-#: rough transient GPU memory per batched variant, in GiB (attention logits dominate): sets the first batch size tried.
-PER_VARIANT_GB = {"enformer": 0.5, "borzoi": 3.0, "alphagenome": 8.0}
+#: rough transient GPU memory per batched variant, in GiB (attention logits dominate; Cerberus: its Hydra blocks): sets
+#: the first batch size tried.
+PER_VARIANT_GB = {"enformer": 0.5, "borzoi": 3.0, "alphagenome": 8.0, "cerberus": 3.5}
 
 
 def batch_size(kind: str, device: str, P: int) -> int:
-    """SCORE_EG_ISM_BATCH if set; else as many variants as the free GPU memory suggests (<= P); P on CPU.
+    """SCORE_EG_ISM_BATCH if set; else as many variants as the free GPU memory suggests (<= P); 1 on the CPU.
     The batch size changes only floating-point summation order, never which numbers are computed."""
     env = os.environ.get("SCORE_EG_ISM_BATCH")
     if env:
         return max(1, int(env))
     if not str(device).startswith("cuda"):
-        return P
+        return 1
     import torch
     free, _total = torch.cuda.mem_get_info(torch.device(device))
     return max(1, min(P, int((free / 2 ** 30 - 1.0) // PER_VARIANT_GB[kind])))
@@ -130,6 +144,7 @@ def _ism_map_in_frame_fast(gene, enhancers, w, r, a, theta, rho, backend):
     if sess_cls is None or theta["assay"] == "multi":
         STATS["fallback"] += 1
         return _ORIG(gene, enhancers, w, r, a, theta, rho, backend)
+    check_sizes()
     x = S.augment(S.one_hot(w, gene, backend), a)
     per_track = theta["track_abs_order"] == "before"                  # A.3 1b
     scalar = S.gene_scalar_fn(gene, w, theta, rho, per_track=per_track, aug=a)
@@ -179,6 +194,8 @@ def _record_path(b) -> None:
     if callable(prov):
         def provenance(_prov=prov):
             d = dict(_prov())
+            if not any(STATS.values()):                               # a run without ISM records nothing
+                return d
             d["ism_fast"] = {"session": getattr(SESSIONS.get(type(b).__name__), "__name__", None),
                              "halo_bp": HALO_BP, "rf_bp": RF_BP, "dec_halo_bp": DEC_HALO_BP,
                              "batch_env": os.environ.get("SCORE_EG_ISM_BATCH"),
@@ -206,10 +223,25 @@ def _check_edit(x, xs, p, q) -> None:
             raise AssertionError(f"a perturbed input differs outside its lesion [{p}, {q})")
 
 
-def _sparse(cols: Dict[int, np.ndarray], n_bins: int):
-    """A (n_bins, n_tracks) prediction holding only the readout's tracks (NaN off the readout bins),
-    exactly what GENE-SCALAR indexes (`y[:, tracks]`, then the readout bins)."""
-    return S._ProbeOutput(cols, n_bins)
+class Readout:
+    """One variant's prediction on the rows the gene scalar reads, a column per readout track (NaN off the readout bins).
+
+    The scalar slices y[lo:hi, tracks] (score_eg.gene_scalar_fn), so only [lo, hi) is kept: a whole column of a 1 Mb,
+    1 bp model would be 8 MiB per track and shuffle."""
+
+    def __init__(self, bins: np.ndarray, n_bins: int, tracks) -> None:
+        self.lo = max(0, min(int(bins[0]), n_bins - 2))               # gene_scalar_fn's own lo and hi
+        self.hi = max(int(bins[-1]) + 1, self.lo + 2)
+        self.cols = {int(t): np.full(self.hi - self.lo, np.nan) for t in tracks}
+
+    def put(self, track: int, bins: np.ndarray, values: np.ndarray) -> None:
+        self.cols[int(track)][np.asarray(bins) - self.lo] = values
+
+    def __getitem__(self, key):
+        rows, tracks = key
+        if rows.start < self.lo or rows.stop > self.hi:
+            raise IndexError(f"rows {rows.start}:{rows.stop} are outside the kept readout rows {self.lo}:{self.hi}")
+        return np.stack([self.cols[int(t)][rows.start - self.lo:rows.stop - self.lo] for t in tracks], axis=1)
 
 
 # ============================================================================== Enformer
@@ -308,12 +340,10 @@ class BorzoiISMSession:
         out = b._head(z, tt).float().cpu().numpy()                    # (B, |tracks|, |bins|)
         res = []
         for k in range(out.shape[0]):
-            cols = {}
+            y = Readout(self.bins, b.meta.n_bins, self.tracks)
             for j, tr in enumerate(self.tracks):
-                c = np.full(b.meta.n_bins, np.nan, dtype=np.float64)
-                c[self.bins] = out[k, j]
-                cols[tr] = c
-            res.append(_sparse(cols, b.meta.n_bins))
+                y.put(tr, self.bins, out[k, j])
+            res.append(y)
         return res
 
     def wt(self):
@@ -387,12 +417,10 @@ class AlphaGenomeISMSession:
         y = self._head(e1)                                            # (B, n, T)
         res = []
         for k in range(y.shape[0]):
-            cols = {}
-            for j in self.tracks:                                     # a column of n_bins each: the read ones only
-                c = np.full(b.meta.n_bins, np.nan, dtype=np.float64)
-                c[self.bins] = y[k, :, j]
-                cols[j] = c
-            res.append(_sparse(cols, b.meta.n_bins))
+            out = Readout(self.bins, b.meta.n_bins, self.tracks)
+            for j in self.tracks:
+                out.put(j, self.bins, y[k, :, j])
+            res.append(out)
         return res
 
     def _head(self, emb):

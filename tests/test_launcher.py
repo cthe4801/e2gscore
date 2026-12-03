@@ -103,7 +103,7 @@ def test_user_addon(tmp):
         k: v for k, v in base.items() if k != "screen"})
 
     rc, out, err = score("--addon", "toy_addon", "--help", addon_dir=tmp)
-    words = MODELS + SCREENS + ("toy-screen", "--addon MODULE", "--cached-ism", "--lean-alphagenome")
+    words = MODELS + SCREENS + ("toy-screen", "--addon MODULE", "--full-ism", "--lean-alphagenome")
     check("--help lists the models, the screens (the add-on's too), --addon and the fast paths",
           rc == 0 and all(w in out for w in words), err)
 
@@ -175,14 +175,26 @@ def test_own_options():
     short, _ = settings("--c", BACKBONE)
     check("--c abbreviates score_eg.py's --config, not one of score.py's options",
           full is not None and short == full, err)
-    probe = ("import sys; sys.path.insert(0, '.'); import score, score_eg as S, registry as R; "
-             f"rc = score.main(['--config', '{BACKBONE}', '--cached-ism', '--lean-alphagenome', '--print-config']); "
-             "print(rc, getattr(S._ism_map_in_frame, '_ism_fast', False), "
-             "getattr(R.BUILDERS.get('alphagenome'), '__module__', None), file=sys.stderr)")
-    p = subprocess.run([sys.executable, "-B", "-I", "-c", probe], cwd=ROOT, stdout=subprocess.PIPE,
-                       stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
-    check("--cached-ism and --lean-alphagenome install their paths",
-          p.stderr.split()[-3:] == ["0", "True", "backend_alphagenome_lean"], p.stderr)
+
+    def fast_paths(*options):
+        """[exit status, whether ISM is cached, the module of AlphaGenome's registered builder] after score.main."""
+        probe = ("import sys; sys.path.insert(0, '.'); import score, score_eg as S, registry as R; "
+                 f"rc = score.main(['--config', '{BACKBONE}', '--print-config'] + {list(options)!r}); "
+                 "print(rc, getattr(S._ism_map_in_frame, '_ism_fast', False), "
+                 "getattr(R.BUILDERS.get('alphagenome'), '__module__', None), file=sys.stderr)")
+        p = subprocess.run([sys.executable, "-B", "-I", "-c", probe], cwd=ROOT, stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
+        return p.stderr.split()[-3:], p.stderr
+
+    got, err = fast_paths()
+    check("ISM is cached unless --full-ism says otherwise", got == ["0", "True", "None"], err)
+    got, err = fast_paths("--cached-ism", "--lean-alphagenome")
+    check("--cached-ism, now the default, is still accepted; --lean-alphagenome installs its path",
+          got == ["0", "True", "backend_alphagenome_lean"], err)
+    got, err = fast_paths("--full-ism")
+    check("--full-ism leaves the engine's own loop", got == ["0", "False", "None"], err)
+    rc, _, err = score("--config", BACKBONE, "--full-ism", "--cached-ism", "--print-config")
+    check("--full-ism with --cached-ism: refused in one line", one_line_error(rc, err, "--cached-ism"), err)
 
 
 def _main():

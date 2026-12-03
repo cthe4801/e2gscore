@@ -262,8 +262,8 @@ JAX or TensorFlow adapter, which picks its own accelerator, runs with `--device 
   [the self-test](scoring.md#correctness-guards) nor the frame probe that opens every run checks that the declared
   geometry describes the model.
 
-`--cached-ism` runs a model without a cached session (`SESSIONS` in `addons/ism_fast.py`) through the full ISM loop,
-and the manifest counts it under `runtime.ism_fast.stats.fallback`. The `data/anchors/` tables were computed per
+In-silico mutagenesis runs a model without a cached session (`SESSIONS` in `addons/ism_fast.py`) through the full
+loop, and the manifest counts it under `runtime.ism_fast.stats.fallback`. The `data/anchors/` tables were computed per
 model: a new model's anchored configs need anchors of its own. Outputs under a model's licence terms get a
 `NOTICE-<model>.md`, as AlphaGenome and NTv3 have. E2GMap runs AlphaGenome only (see
 [the map](../e2gmap/README.md#change-the-map)).
