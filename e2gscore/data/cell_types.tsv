@@ -1,0 +1,1251 @@
+system	organ	id	name	everyday_names	search_words	kind	includes
+Brain and nervous system	Brain	UBERON:0000955	brain			tissue	
+Brain and nervous system	Brain	NTR:0001407	germinal matrix			tissue	
+Brain and nervous system	Brain	UBERON:0001870	frontal cortex	frontal lobe; cerebral cortex	GTEx Brain - Cortex; cortex	tissue	
+Brain and nervous system	Brain	UBERON:0009834	dorsolateral prefrontal cortex	prefrontal cortex; DLPFC; BA9	GTEx Brain - Frontal Cortex (BA9)	tissue	
+Brain and nervous system	Brain	UBERON:0002702	middle frontal gyrus			tissue	
+Brain and nervous system	Brain	UBERON:0002967	cingulate gyrus	cingulate cortex		tissue	
+Brain and nervous system	Brain	UBERON:0009835	anterior cingulate cortex	BA24		tissue	
+Brain and nervous system	Brain	UBERON:0002740	posterior cingulate gyrus	posterior cingulate cortex		tissue	
+Brain and nervous system	Brain	UBERON:0002022	insula	insular cortex		tissue	
+Brain and nervous system	Brain	UBERON:0007190	paracentral gyrus	paracentral lobule		tissue	
+Brain and nervous system	Brain	UBERON:0001872	parietal lobe	parietal cortex		tissue	
+Brain and nervous system	Brain	UBERON:0006088	inferior parietal cortex			tissue	
+Brain and nervous system	Brain	UBERON:0002686	angular gyrus			tissue	
+Brain and nervous system	Brain	UBERON:0002581	postcentral gyrus	somatosensory cortex		tissue	
+Brain and nervous system	Brain	UBERON:0001871	temporal lobe	temporal cortex		tissue	
+Brain and nervous system	Brain	UBERON:0002769	superior temporal gyrus			tissue	
+Brain and nervous system	Brain	UBERON:0002771	middle temporal gyrus			tissue	
+Brain and nervous system	Brain	UBERON:0002021	occipital lobe	occipital cortex		tissue	
+Brain and nervous system	Brain	UBERON:0002902	occipital pole	visual cortex		tissue	
+Brain and nervous system	Brain	UBERON:0003112	olfactory region	olfactory cortex		tissue	
+Brain and nervous system	Brain	UBERON:0001954	Ammon's horn	hippocampus		tissue	
+Brain and nervous system	Brain	UBERON:0002305	layer of hippocampus			tissue	
+Brain and nervous system	Brain	UBERON:0001876	amygdala			tissue	
+Brain and nervous system	Brain	UBERON:0001873	caudate nucleus	caudate	basal ganglia; striatum	tissue	
+Brain and nervous system	Brain	UBERON:0002626	head of caudate nucleus			tissue	
+Brain and nervous system	Brain	UBERON:0001874	putamen		basal ganglia; striatum	tissue	
+Brain and nervous system	Brain	UBERON:0001882	nucleus accumbens		basal ganglia; striatum	tissue	
+Brain and nervous system	Brain	UBERON:0001875	globus pallidus		basal ganglia	tissue	
+Brain and nervous system	Brain	UBERON:0002336	corpus callosum		white matter	tissue	
+Brain and nervous system	Brain	UBERON:0001894	diencephalon			tissue	
+Brain and nervous system	Brain	UBERON:0001897	dorsal plus ventral thalamus	thalamus		tissue	
+Brain and nervous system	Brain	UBERON:0001898	hypothalamus			tissue	
+Brain and nervous system	Brain	UBERON:0001891	midbrain			tissue	
+Brain and nervous system	Brain	UBERON:0002038	substantia nigra		midbrain	tissue	
+Brain and nervous system	Brain	UBERON:0000988	pons		brainstem	tissue	
+Brain and nervous system	Brain	UBERON:0002148	locus ceruleus	locus coeruleus		tissue	
+Brain and nervous system	Brain	UBERON:0001896	medulla oblongata	medulla	brainstem	tissue	
+Brain and nervous system	Brain	UBERON:0002037	cerebellum			tissue	UBERON:0002245
+Brain and nervous system	Brain	UBERON:0002245	cerebellar hemisphere			tissue	
+Brain and nervous system	Brain	UBERON:0002129	cerebellar cortex			tissue	
+Brain and nervous system	Brain	CL:0000540	neuron	neurons		primary cell	
+Brain and nervous system	Brain	CL:0000121	Purkinje cell			primary cell	
+Brain and nervous system	Brain	CL:0000127	astrocyte	NHA; astrocytes		primary cell	CL:0002605; CL:0002603
+Brain and nervous system	Brain	CL:0002605	astrocyte of the cerebral cortex	cortical astrocyte		primary cell	
+Brain and nervous system	Brain	CL:0002603	astrocyte of the cerebellum	cerebellar astrocyte		primary cell	
+Brain and nervous system	Brain	CL:0002575	central nervous system pericyte	brain pericyte	pericyte	primary cell	
+Brain and nervous system	Brain	CL:0002590	smooth muscle cell of the brain vasculature	brain vascular smooth muscle cell		primary cell	
+Brain and nervous system	Brain	NTR:0000427	neurosphere			primary cell	
+Brain and nervous system	Brain	CL:0000047	neuronal stem cell	neural stem cell; NSC		primary cell	
+Brain and nervous system	Brain	CL:0000617	GABAergic neuron	inhibitory neuron	GABA-ergic neuron	primary cell	
+Brain and nervous system	Brain	CL:0000099	interneuron		association neuron; internuncial neuron	primary cell	
+Brain and nervous system	Brain	CL:0000498	inhibitory interneuron			primary cell	
+Brain and nervous system	Brain	CL:4023016	VIP GABAergic interneuron	VIP interneuron		primary cell	
+Brain and nervous system	Brain	CL:4023015	sncg GABAergic interneuron	SNCG interneuron		primary cell	
+Brain and nervous system	Brain	CL:4023011	lamp5 GABAergic interneuron	LAMP5 interneuron		primary cell	
+Brain and nervous system	Brain	CL:4042013	Lamp5 Lhx6 neuron		Ivy cell; Lamp5-Lhx6 type	primary cell	
+Brain and nervous system	Brain	CL:4023017	sst GABAergic interneuron	SST interneuron; somatostatin interneuron		primary cell	
+Brain and nervous system	Brain	CL:4023121	sst chodl GABAergic interneuron			primary cell	
+Brain and nervous system	Brain	CL:4023018	pvalb GABAergic interneuron	PVALB interneuron; parvalbumin interneuron		primary cell	
+Brain and nervous system	Brain	CL:4023036	pvalb chandelier GABAergic interneuron	chandelier cell	chandelier PV	primary cell	
+Brain and nervous system	Brain	CL:4023063	medial ganglionic eminence derived interneuron		MGE interneuron	primary cell	
+Brain and nervous system	Brain	CL:4023064	caudal ganglionic eminence derived interneuron			primary cell	
+Brain and nervous system	Brain	CL:4030059	L2/3 intratelencephalic projecting glutamatergic neuron	L2/3 IT neuron	cortical layer 2/3 neuron	primary cell	
+Brain and nervous system	Brain	CL:4030063	L4 intratelencephalic projecting glutamatergic neuron	L4 IT neuron	cortical layer 4 neuron	primary cell	
+Brain and nervous system	Brain	CL:4030062	L4/5 intratelencephalic projecting glutamatergic neuron	L4/5 IT neuron		primary cell	
+Brain and nervous system	Brain	CL:4030064	L5 intratelencephalic projecting glutamatergic neuron	L5 IT neuron	cortical layer 5 neuron	primary cell	
+Brain and nervous system	Brain	CL:4023041	L5 extratelencephalic projecting glutamatergic cortical neuron	L5 ET neuron	cortical layer 5 neuron; burst-firing layer 5 neuron; Pyramidal tract-like (PT-l); thick-tufted layer 5 (TTL5) pyramidal neuron	primary cell	
+Brain and nervous system	Brain	CL:4030067	L5/6 near-projecting glutamatergic neuron	L5/6 NP neuron		primary cell	
+Brain and nervous system	Brain	CL:4023012	near-projecting glutamatergic cortical neuron		NP neuron	primary cell	
+Brain and nervous system	Brain	CL:4030065	L6 intratelencephalic projecting glutamatergic neuron	L6 IT neuron	cortical layer 6 neuron	primary cell	
+Brain and nervous system	Brain	CL:4030068	L6 intratelencephalic projecting Car3 glutamatergic neuron	L6 IT Car3 neuron	L6 IT Car3 glutamatergic neuron	primary cell	
+Brain and nervous system	Brain	CL:4023042	L6 corticothalamic-projecting glutamatergic cortical neuron	L6 CT neuron	cortical layer 6 neuron; L6 CT	primary cell	
+Brain and nervous system	Brain	CL:4023013	corticothalamic-projecting glutamatergic cortical neuron		CT projecting neuron	primary cell	
+Brain and nervous system	Brain	CL:4023038	L6b glutamatergic cortical neuron	L6b neuron		primary cell	
+Brain and nervous system	Brain	CL:0000700	dopaminergic neuron		dopaminergic cell	primary cell	
+Brain and nervous system	Brain	CL:0000850	serotonergic neuron		5-HT neuron; 5-hydroxytryptamine neuron	primary cell	
+Brain and nervous system	Brain	CL:1001509	glycinergic neuron			primary cell	
+Brain and nervous system	Brain	CL:0001031	cerebellar granule cell	cerebellar granule neuron	granule cell of the cerebellum	primary cell	
+Brain and nervous system	Brain	CL:0000681	radial glial cell	radial glia		primary cell	
+Brain and nervous system	Brain	CL:0000338	neuroblast			primary cell	
+Brain and nervous system	Brain	CL:0000030	glioblast			primary cell	
+Brain and nervous system	Brain	CL:0000128	oligodendrocyte		OLs	primary cell	
+Brain and nervous system	Brain	CL:4023059	committed oligodendrocyte precursor		COP	primary cell	
+Brain and nervous system	Brain	CL:0000129	microglial cell	microglia	brain-resident macrophage; hortega cells; microgliocyte	primary cell	
+Brain and nervous system	Brain	CL:0000878	central nervous system macrophage		CNS macrophage	primary cell	
+Brain and nervous system	Brain	CL:2000044	brain microvascular endothelial cell			primary cell	
+Brain and nervous system	Brain	CL:1001602	cerebral cortex endothelial cell			primary cell	
+Brain and nervous system	Brain	CL:0011020	neural progenitor cell	NPC		differentiated in vitro	
+Brain and nervous system	Brain	NTR:0000474	ecto neural progenitor cell			differentiated in vitro	
+Brain and nervous system	Brain	CL:0002319	neural cell	neuron made from H1 cells		differentiated in vitro	
+Brain and nervous system	Brain	CL:0000679	glutamatergic neuron	excitatory neuron		differentiated in vitro	
+Brain and nervous system	Brain	CL:0000103	bipolar neuron			differentiated in vitro	
+Brain and nervous system	Brain	EFO:0002101	A172		glioblastoma cell line; GBM	cell line	
+Brain and nervous system	Brain	EFO:0005697	M059J		glioblastoma cell line; GBM	cell line	
+Brain and nervous system	Brain	EFO:0005237	U-87 MG	U87	glioblastoma cell line; GBM	cell line	
+Brain and nervous system	Brain	EFO:0002184	H4		astrocytoma cell line; neuroglioma cell line	cell line	
+Brain and nervous system	Brain	EFO:0005698	Daoy		medulloblastoma cell line	cell line	
+Brain and nervous system	Brain	EFO:0005234	PFSK-1		neuroectodermal tumor cell line	cell line	
+Brain and nervous system	Brain	EFO:0002156	D283 Med		medulloblastoma, non-WNT/non-SHH, group 3 cell line	cell line	
+Brain and nervous system	Brain	EFO:0005696	D721Med		medulloblastoma cell line	cell line	
+Brain and nervous system	Brain	CLO:0050634	GI-1		gliosarcoma cell line	cell line	
+Brain and nervous system	Brain	EFO:0002782	H54		glioblastoma cell line	cell line	
+Brain and nervous system	Brain	EFO:0022571	ONS-76		medulloblastoma, SHH-activated, TP53-wildtype cell line	cell line	
+Brain and nervous system	Brain	EFO:0002085	T98G		glioblastoma cell line	cell line	
+Brain and nervous system	Brain	CLO:0050635	TM-31		astrocytoma cell line	cell line	
+Brain and nervous system	Meninges and choroid plexus	UBERON:0002360	meninx	meninges		tissue	
+Brain and nervous system	Meninges and choroid plexus	UBERON:0002363	dura mater			tissue	
+Brain and nervous system	Meninges and choroid plexus	CL:0000708	leptomeningeal cell	meningeal cell		primary cell	
+Brain and nervous system	Meninges and choroid plexus	CL:0002549	fibroblast of choroid plexus	choroid plexus fibroblast		primary cell	
+Brain and nervous system	Meninges and choroid plexus	CL:4023051	vascular leptomeningeal cell	VLMC		primary cell	
+Brain and nervous system	Meninges and choroid plexus	CLO:0050633	HKBMM		meningioma cell line	cell line	
+Brain and nervous system	Spinal cord	UBERON:0002240	spinal cord			tissue	UBERON:0006469
+Brain and nervous system	Spinal cord	UBERON:0006469	C1 segment of cervical spinal cord	cervical spinal cord		tissue	
+Brain and nervous system	Spinal cord	CL:0000100	motor neuron			differentiated in vitro	
+Brain and nervous system	Nerves	UBERON:0000941	cranial nerve II	optic nerve	nerve	tissue	
+Brain and nervous system	Nerves	UBERON:0001322	sciatic nerve		nerve	tissue	
+Brain and nervous system	Nerves	UBERON:0001323	tibial nerve		nerve	tissue	
+Brain and nervous system	Nerves	CL:0002573	Schwann cell			primary cell	
+Brain and nervous system	Nerves	CL:0002576	perineural cell	perineurial cell		primary cell	
+Brain and nervous system	Nerves	CL:0000218	myelinating Schwann cell		neurilemmal cell	primary cell	
+Brain and nervous system	Nerves	CL:0002376	non-myelinating Schwann cell			primary cell	
+Brain and nervous system	Nerves	CL:1001451	sensory neuron of dorsal root ganglion	DRG neuron	proprioceptive neuron	primary cell	
+Brain and nervous system	Nerves	CL:2000032	peripheral nervous system neuron		peripheral neuron; PNS neuron	primary cell	
+Brain and nervous system	Nerves	CL:0011012	neural crest cell			differentiated in vitro	
+Brain and nervous system	Nerves	EFO:0005725	BE2C	SK-N-BE(2)-C; BE(2)-C	neuroblastoma cell line	cell line	
+Brain and nervous system	Nerves	EFO:0005721	SK-N-DZ		neuroblastoma cell line	cell line	
+Brain and nervous system	Nerves	EFO:0003072	SK-N-SH		neuroblastoma cell line	cell line	
+Brain and nervous system	Nerves	CLO:0051417	CHP-134		adrenal gland neuroblastoma cell line	cell line	
+Brain and nervous system	Nerves	CLO:0003987	Hs 53.T		neurofibroma cell line	cell line	
+Brain and nervous system	Nerves	CLO:0051534	HS-PSS		malignant peripheral nerve sheath tumor cell line	cell line	
+Brain and nervous system	Nerves	EFO:0022502	NB1	NB-1	neuroblastoma cell line	cell line	
+Brain and nervous system	Nerves	CLO:0050117	NBsusSR		neuroblastoma cell line	cell line	
+Brain and nervous system	Nerves	CLO:0050267	NH-12		adrenal gland neuroblastoma cell line	cell line	
+Brain and nervous system	Nerves	EFO:0002717	SH-SY5Y		neuroblastoma cell line	cell line	
+Eye	Eye	UBERON:0000019	camera-type eye	fetal eye	eye	tissue	
+Eye	Eye	UBERON:0000970	eye			tissue	
+Eye	Eye	UBERON:0000966	retina			tissue	
+Eye	Eye	UBERON:0001797	vitreous humor			tissue	
+Eye	Eye	CL:0000575	corneal epithelial cell		cornea	primary cell	
+Eye	Eye	CL:0002363	keratocyte	corneal keratocyte	cornea	primary cell	
+Eye	Eye	CL:0002550	fibroblast of the conjuctiva	conjunctival fibroblast		primary cell	
+Eye	Eye	CL:0002565	iris pigment epithelial cell			primary cell	
+Eye	Eye	CL:0002304	non-pigmented ciliary epithelial cell	ciliary epithelial cell		primary cell	
+Eye	Eye	CL:0002367	trabecular meshwork cell			primary cell	
+Eye	Eye	CL:0002224	lens epithelial cell			primary cell	
+Eye	Eye	CL:0002586	retinal pigment epithelial cell	RPE		primary cell	
+Eye	Eye	CL:0000604	retinal rod cell	rod; rod photoreceptor	photoreceptor	primary cell	
+Eye	Eye	CL:0000573	retinal cone cell	cone; cone photoreceptor	photoreceptor	primary cell	
+Eye	Eye	CL:0003050	S cone cell		S cone; S-(short-wavelength sensitive) cone; S-cone; S-cone photoreceptor; short wavelength sensitive cone; short- (S) wavelength-sensitive cone; short-wavelength sensitive cone; short-wavelength-sensitive (S) cone	primary cell	
+Eye	Eye	CL:0000748	retinal bipolar neuron	bipolar cell		primary cell	
+Eye	Eye	CL:0000751	rod bipolar cell			primary cell	
+Eye	Eye	CL:4033019	ON-blue cone bipolar cell			primary cell	
+Eye	Eye	CL:4033027	diffuse bipolar 1 cell		Diffuse Bipolar Cell Type DB1	primary cell	
+Eye	Eye	CL:4033028	diffuse bipolar 2 cell			primary cell	
+Eye	Eye	CL:4033029	diffuse bipolar 3a cell			primary cell	
+Eye	Eye	CL:4033030	diffuse bipolar 3b cell			primary cell	
+Eye	Eye	CL:4033031	diffuse bipolar 4 cell			primary cell	
+Eye	Eye	CL:4033032	diffuse bipolar 6 cell			primary cell	
+Eye	Eye	CL:4033033	flat midget bipolar cell			primary cell	
+Eye	Eye	CL:4033034	invaginating midget bipolar cell			primary cell	
+Eye	Eye	CL:4033035	giant bipolar cell			primary cell	
+Eye	Eye	CL:4033036	OFFx cell			primary cell	
+Eye	Eye	CL:0000745	retina horizontal cell	horizontal cell		primary cell	
+Eye	Eye	CL:0004217	H1 horizontal cell		A Horizontal Cell	primary cell	
+Eye	Eye	CL:0004218	H2 horizontal cell		B Horizontal Cell	primary cell	
+Eye	Eye	CL:0000561	amacrine cell		amacrine neuron	primary cell	
+Eye	Eye	CL:4030027	GABAergic amacrine cell		amacrine cell, GABAergic	primary cell	
+Eye	Eye	CL:4030028	glycinergic amacrine cell		amacrine cell, glycinergic	primary cell	
+Eye	Eye	CL:0004232	starburst amacrine cell			primary cell	
+Eye	Eye	CL:0000740	retinal ganglion cell	RGC	gangliocyte; ganglion cell of retina	primary cell	
+Eye	Eye	CL:4033046	ON midget ganglion cell		inner stratifying midget cell; ON-midget cell; ON-midget RGC	primary cell	
+Eye	Eye	CL:4033047	OFF midget ganglion cell		OFF-midget cell; OFF-midget RGC; outer stratifying midget cell	primary cell	
+Eye	Eye	CL:4033052	ON parasol ganglion cell		inner parasol cell; ON-parasol retinal ganglion cell; ON-parasol RGC	primary cell	
+Eye	Eye	CL:4033051	OFF parasol ganglion cell		OFF-parasol retinal ganglion cell; OFF-parasol RGC; outer parasol cell	primary cell	
+Eye	Eye	CL:0000636	Mueller cell	Müller glia; Muller glia; Müller cell	Muller cell	primary cell	
+Eye	Eye	CL:0002672	retinal progenitor cell			primary cell	
+Eye	Eye	CL:0002303	pigmented ciliary epithelial cell		PE cell	primary cell	
+Eye	Eye	CL:2000070	optic choroid fibroblast			primary cell	
+Eye	Eye	CL:4030000	uveal melanocyte			primary cell	
+Eye	Eye	CLO:0051565	SRA01/04	SRA 01/04	lens epithelial cell line	cell line	
+Eye	Eye	EFO:0005715	WERI-Rb-1		retinoblastoma cell line	cell line	
+Eye	Eye	EFO:0002392	Y-79	Y79	retinoblastoma cell line	cell line	
+Endocrine glands	Pituitary gland	UBERON:0000007	pituitary gland	pituitary		tissue	
+Endocrine glands	Pineal gland	UBERON:0001905	pineal body	pineal gland		tissue	
+Endocrine glands	Thyroid and parathyroid glands	UBERON:0002046	thyroid gland	thyroid		tissue	
+Endocrine glands	Thyroid and parathyroid glands	NTR:0001226	parathyroid adenoma			tissue	
+Endocrine glands	Thyroid and parathyroid glands	CL:0002258	thyroid follicular cell		follicular cell of thyroid gland; principal cell of thyroid gland; thyroid gland follicular cell; thyroid hormone secreting cell	primary cell	
+Endocrine glands	Thyroid and parathyroid glands	EFO:0022717	8305C		thyroid gland anaplastic carcinoma cell line	cell line	
+Endocrine glands	Thyroid and parathyroid glands	EFO:0022669	8505C		thyroid gland anaplastic carcinoma cell line	cell line	
+Endocrine glands	Thyroid and parathyroid glands	CVCL:2975	KHM-5M		thyroid gland anaplastic carcinoma cell line	cell line	
+Endocrine glands	Thyroid and parathyroid glands	CLO:0050948	T3M-5		thyroid gland squamous cell carcinoma cell line	cell line	
+Endocrine glands	Thyroid and parathyroid glands	FANTOM:tco1	TCO-1		thyroid carcinoma cell line	cell line	
+Endocrine glands	Adrenal gland	UBERON:0002369	adrenal gland	adrenal		tissue	
+Endocrine glands	Adrenal gland	CL:0002097	cortical cell of adrenal gland		adrenal cortex cell; adrenocortical cell	primary cell	
+Endocrine glands	Adrenal gland	CL:0002099	type I cell of adrenal cortex	zona glomerulosa cell		primary cell	
+Endocrine glands	Adrenal gland	CL:0002136	type II cell of adrenal cortex	zona fasciculata cell	type II cortical cell of adrenal gland	primary cell	
+Endocrine glands	Adrenal gland	CL:0002137	type III cell of adrenal cortex	zona reticularis cell		primary cell	
+Endocrine glands	Adrenal gland	CL:0000336	adrenal medulla chromaffin cell	chromaffin cell	medullary chromaffin cell of adrenal gland	primary cell	
+Endocrine glands	Adrenal gland	CLO:0009185	SW13	SW-13	adrenal cortex carcinoma cell line	cell line	
+Lungs and airways	Nose	CL:0002167	olfactory epithelial cell	nasal and olfactory epithelial cell		primary cell	
+Lungs and airways	Nose	CL:2000094	nasal cavity respiratory epithelium epithelial cell of viscerocranial mucosa	nasal epithelial cell; HNEpC		primary cell	
+Lungs and airways	Nose	CLO:0050085	HSQ-89		maxillary sinus squamous cell carcinoma cell line	cell line	
+Lungs and airways	Nose	EFO:0006478	RPMI-2650	RPMI 2650	head and neck squamous cell carcinoma cell line	cell line	
+Lungs and airways	Windpipe and bronchi	UBERON:0003126	trachea	windpipe		tissue	
+Lungs and airways	Windpipe and bronchi	CL:0000307	tracheal epithelial cell			primary cell	
+Lungs and airways	Windpipe and bronchi	CL:0002600	smooth muscle cell of trachea	tracheal smooth muscle cell		primary cell	
+Lungs and airways	Windpipe and bronchi	CL:0002328	bronchial epithelial cell	NHBE; HBEC		primary cell	
+Lungs and airways	Windpipe and bronchi	CL:0002598	bronchial smooth muscle cell			primary cell	
+Lungs and airways	Windpipe and bronchi	UBERON:0004225	respiratory system smooth muscle	airway smooth muscle		primary cell	
+Lungs and airways	Windpipe and bronchi	CL:2000093	bronchus fibroblast of lung	bronchial fibroblast		primary cell	
+Lungs and airways	Windpipe and bronchi	CL:0002368	airway epithelial cell	small airway epithelial cell; SAEC; respiratory epithelial cell		primary cell	
+Lungs and airways	Windpipe and bronchi	CL:0002633	respiratory basal cell	airway basal cell	airway basal stem cell	primary cell	
+Lungs and airways	Windpipe and bronchi	CL:4033048	respiratory tract suprabasal cell		respiratory parabasal cell; respiratory suprabasal cell; respiratory suprabasal progenitor cell	primary cell	
+Lungs and airways	Windpipe and bronchi	CL:0000158	club cell	Clara cell		primary cell	
+Lungs and airways	Windpipe and bronchi	CL:1000271	lung multiciliated epithelial cell	airway ciliated cell	ciliated cell; lung ciliated cell	primary cell	
+Lungs and airways	Windpipe and bronchi	CL:1000272	lung secretory cell			primary cell	
+Lungs and airways	Windpipe and bronchi	CL:4033005	serous secreting cell of bronchus submucosal gland			primary cell	
+Lungs and airways	Windpipe and bronchi	CL:4033024	airway submucosal gland duct basal cell			primary cell	
+Lungs and airways	Windpipe and bronchi	CL:1000223	pulmonary neuroendocrine cell	PNEC	lung neuroendocrine cell	primary cell	
+Lungs and airways	Lung	UBERON:0002048	lung			tissue	
+Lungs and airways	Lung	UBERON:0002167	right lung			tissue	UBERON:0002170; UBERON:0002171
+Lungs and airways	Lung	UBERON:0002170	upper lobe of right lung			tissue	
+Lungs and airways	Lung	UBERON:0002171	lower lobe of right lung			tissue	
+Lungs and airways	Lung	UBERON:0002168	left lung			tissue	
+Lungs and airways	Lung	UBERON:0008952	upper lobe of left lung		GTEx Lung	tissue	
+Lungs and airways	Lung	UBERON:0008953	lower lobe of left lung			tissue	
+Lungs and airways	Lung	CL:0000322	pneumocyte	alveolar epithelial cell		primary cell	
+Lungs and airways	Lung	CL:0010003	epithelial cell of alveolus of lung	HPAEpiC		primary cell	
+Lungs and airways	Lung	CL:0002553	fibroblast of lung	lung fibroblast; NHLF	fibroblast	primary cell	
+Lungs and airways	Lung	CL:2000016	lung microvascular endothelial cell			primary cell	
+Lungs and airways	Lung	CL:0002062	pulmonary alveolar type 1 cell	AT1 cell; type I pneumocyte; type 1 pneumocyte	lung type 1 cells; membranous pneumocytes; pulmonary alveolar type I cell; small alveolar cells; squamous alveolar cell; squamous alveolar lining cell; type 1 alveolar epithelial cells; type I alveolar cells; type I alveolar epithelial cells	primary cell	
+Lungs and airways	Lung	CL:0002063	pulmonary alveolar type 2 cell	AT2 cell; type II pneumocyte; type 2 pneumocyte	cuboidal type II cell; granular pneumocyte; great alveolar cell; lung type 2 cell; type 2 alveolar epithelial cell; type 2 alveolocyte; type II alveolar cell; type II alveolar epithelial cell; type II alveolocyte	primary cell	
+Lungs and airways	Lung	CL:0000082	epithelial cell of lung	lung epithelial cell		primary cell	
+Lungs and airways	Lung	CL:4028002	alveolar capillary type 1 endothelial cell			primary cell	
+Lungs and airways	Lung	CL:4028003	alveolar capillary type 2 endothelial cell			primary cell	
+Lungs and airways	Lung	CL:0002241	pulmonary interstitial fibroblast		pulmonary myofibroblast; pulmonary septal cell	primary cell	
+Lungs and airways	Lung	CL:4028006	alveolar adventitial fibroblast		alveolar type 2 fibroblast cell	primary cell	
+Lungs and airways	Lung	CL:4033026	lung perichondrial fibroblast			primary cell	
+Lungs and airways	Lung	CL:0009089	lung pericyte		lung pericyte cell; pulmonary pericyte	primary cell	
+Lungs and airways	Lung	CL:1000491	mesothelial cell of pleura		pleural mesothelial cell	primary cell	
+Lungs and airways	Lung	CL:0000583	alveolar macrophage		dust cell	primary cell	
+Lungs and airways	Lung	CL:4033042	metallothionein-positive alveolar macrophage		alveolar macrophage metallothionein-positive; alveolar macrophage MT-positive	primary cell	
+Lungs and airways	Lung	CL:4033043	lung interstitial macrophage			primary cell	
+Lungs and airways	Lung	CL:1001603	lung macrophage			primary cell	
+Lungs and airways	Lung	EFO:0006270	AG04450		fetal lung fibroblast cell line	cell line	
+Lungs and airways	Lung	EFO:0001196	IMR-90	IMR90	fetal lung fibroblast cell line	cell line	
+Lungs and airways	Lung	EFO:0001086	A549		lung adenocarcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002819	Calu3		lung adenocarcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002847	PC-9		lung adenocarcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0003044	NCI-H460	H460	large cell lung cancer cell line	cell line	
+Lungs and airways	Lung	EFO:0002285	NCI-H226	H226	mesothelioma cell line; squamous lung cancer cell line	cell line	
+Lungs and airways	Lung	CLO:0050082	ACC-MESO-1		pleural epithelioid mesothelioma cell line	cell line	
+Lungs and airways	Lung	CLO:0050083	ACC-MESO-4		pleural epithelioid mesothelioma cell line	cell line	
+Lungs and airways	Lung	EFO:0002155	ChaGo-K-1		bronchogenic carcinoma cell line	cell line	
+Lungs and airways	Lung	FANTOM:dms144	DMS 144		small cell lung carcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0003115	EBC-1		lung squamous cell carcinoma cell line	cell line	
+Lungs and airways	Lung	CLO:0050075	IA-LM		lung large cell carcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0006620	KNS-62		lung squamous cell carcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002827	LC-1F		lung squamous cell carcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0003141	LK-2		lung squamous cell carcinoma cell line	cell line	
+Lungs and airways	Lung	CLO:0050059	Lu-65	LU65	lung giant cell carcinoma cell line	cell line	
+Lungs and airways	Lung	CLO:0037029	Lu-99B	Lu99B	lung giant cell carcinoma cell line	cell line	
+Lungs and airways	Lung	CVCL:2590	Mero-14		pleural epithelioid mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:2591	Mero-25		pleural biphasic mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:2592	Mero-41		pleural epithelioid mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:2593	Mero-48a		pleural biphasic mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:2594	Mero-82		pleural epithelioid mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:2595	Mero-83		pleural biphasic mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:2596	Mero-84		pleural biphasic mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:2597	Mero-95		pleural epithelioid mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:IQ55	Ms-1	MS-1	lung small cell carcinoma cell line	cell line	
+Lungs and airways	Lung	CLO:0007991	NCI-H1385		lung squamous cell carcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002265	NCI-H1770		lung non-small cell carcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002275	NCI-H2052		pleural sarcomatoid mesothelioma cell line	cell line	
+Lungs and airways	Lung	EFO:0006680	NCI-H2452		pleural biphasic mesothelioma cell line	cell line	
+Lungs and airways	Lung	EFO:0006686	NCI-H28		pleural malignant mesothelioma cell line	cell line	
+Lungs and airways	Lung	EFO:0002291	NCI-H358		lung adenocarcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002292	NCI-H441		lung papillary adenocarcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002298	NCI-H650		lung adenocarcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0006695	NCI-H727		lung carcinoid tumor cell line	cell line	
+Lungs and airways	Lung	EFO:0002306	NCI-H82		lung small cell carcinoma cell line	cell line	
+Lungs and airways	Lung	CVCL:2658	NO36	No36	pleural epithelioid mesothelioma cell line	cell line	
+Lungs and airways	Lung	CVCL:2671	ONE58		pleural epithelioid mesothelioma cell line	cell line	
+Lungs and airways	Lung	EFO:0002844	PC-14		lung adenocarcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002850	RERF-LC-A1	RERF-LC-AI	lung squamous cell carcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0002363	SW1573	SW 1573	lung adenocarcinoma cell line	cell line	
+Lungs and airways	Lung	CLO:0050041	WA-hT		lung small cell carcinoma cell line	cell line	
+Lungs and airways	Lung	EFO:0001260	WI38		cell line	cell line	
+Digestive system	Mouth and throat	UBERON:0001723	tongue			tissue	
+Digestive system	Mouth and throat	UBERON:0002448	fungiform papilla	taste papilla		tissue	
+Digestive system	Mouth and throat	UBERON:0006330	anterior lingual gland	minor salivary gland		tissue	
+Digestive system	Mouth and throat	UBERON:0001044	saliva-secreting gland	salivary gland		tissue	
+Digestive system	Mouth and throat	UBERON:0001831	parotid gland			tissue	
+Digestive system	Mouth and throat	UBERON:0001736	submandibular gland			tissue	
+Digestive system	Mouth and throat	UBERON:0000341	throat		pharynx	tissue	
+Digestive system	Mouth and throat	UBERON:0003729	mouth mucosa	oral keratinocyte		primary cell	
+Digestive system	Mouth and throat	CL:0002623	acinar cell of salivary gland	salivary acinar cell		primary cell	
+Digestive system	Mouth and throat	CL:0002621	gingival epithelial cell	gum epithelial cell		primary cell	
+Digestive system	Mouth and throat	CL:0002552	fibroblast of gingiva	gingival fibroblast		primary cell	
+Digestive system	Mouth and throat	CL:0002556	fibroblast of periodontium	periodontal ligament fibroblast		primary cell	
+Digestive system	Mouth and throat	CL:0002166	epithelial cell of Malassez			primary cell	
+Digestive system	Mouth and throat	EFO:0007070	ACC112		salivary gland adenoid cystic carcinoma cell line	cell line	
+Digestive system	Mouth and throat	CLO:0051380	Ca9-22		gingival squamous cell carcinoma cell line	cell line	
+Digestive system	Mouth and throat	EFO:0002170	Detroit 562		pharyngeal squamous cell carcinoma cell line	cell line	
+Digestive system	Mouth and throat	CLO:0003714	HEPM		normal embryonic palatal mesenchymal cell line	cell line	
+Digestive system	Mouth and throat	CLO:0051384	HO-1-u-1		floor of mouth squamous cell carcinoma cell line	cell line	
+Digestive system	Mouth and throat	EFO:0022703	HSC-3		tongue squamous cell carcinoma cell line	cell line	
+Digestive system	Mouth and throat	CLO:0051568	SAS		tongue squamous cell carcinoma cell line	cell line	
+Digestive system	Mouth and throat	CLO:0021754	AG09319		cell line	cell line	
+Digestive system	Esophagus	UBERON:0001043	esophagus			tissue	
+Digestive system	Esophagus	UBERON:0002469	esophagus mucosa	esophageal mucosa		tissue	
+Digestive system	Esophagus	UBERON:0006920	esophagus squamous epithelium	esophagus lining	GTEx Esophagus - Mucosa	tissue	
+Digestive system	Esophagus	UBERON:0004648	esophagus muscularis mucosa	esophageal muscle	GTEx Esophagus - Muscularis	tissue	
+Digestive system	Esophagus	UBERON:0004550	gastroesophageal sphincter	gastroesophageal junction		tissue	
+Digestive system	Esophagus	CL:0002252	epithelial cell of esophagus	esophageal epithelial cell		primary cell	
+Digestive system	Esophagus	CL:0002599	smooth muscle cell of the esophagus	esophageal smooth muscle cell		primary cell	
+Digestive system	Esophagus	CLO:0051378	EC-GI-10		esophageal squamous cell carcinoma cell line	cell line	
+Digestive system	Stomach	UBERON:0000945	stomach			tissue	
+Digestive system	Stomach	UBERON:0001199	mucosa of stomach	stomach lining		tissue	
+Digestive system	Stomach	UBERON:0004222	stomach smooth muscle			tissue	
+Digestive system	Stomach	CL:0000155	peptic cell	chief cell	chief cell of stomach; gastric chief cell; pepsinogen secreting cell; zymogenic cell	primary cell	
+Digestive system	Stomach	CL:0000162	parietal cell		gastric parietal cell; oxyntic cell	primary cell	
+Digestive system	Stomach	CL:0000163	endocrine cell	stomach endocrine cell	endocrinocyte	primary cell	
+Digestive system	Stomach	CL:0002204	tuft cell	stomach tuft cell	tuft cell; brush cell; caveolated cell; fibrillovesicular cell; multivesicular cell; peculiar cell	primary cell	
+Digestive system	Stomach	CL:0002088	interstitial cell of Cajal	ICC	intestinal pacemaker cell	primary cell	
+Digestive system	Stomach	CL:0007011	enteric neuron			primary cell	
+Digestive system	Stomach	CL:4040002	enteroglial cell	enteric glia	enteric glial cell	primary cell	
+Digestive system	Stomach	CL:1000490	mesothelial cell of peritoneum		peritoneal mesothelial cell	primary cell	
+Digestive system	Stomach	CLO:0050796	ECC10		gastric small cell carcinoma cell line	cell line	
+Digestive system	Stomach	CLO:0050807	ECC12		gastric small cell carcinoma cell line	cell line	
+Digestive system	Stomach	CLO:0050795	GSS		gastric carcinoma cell line	cell line	
+Digestive system	Stomach	CLO:0050118	HGRT		mature gastric teratoma cell line	cell line	
+Digestive system	Stomach	EFO:0006598	IM95m		gastric adenocarcinoma cell line	cell line	
+Digestive system	Stomach	EFO:0002217	KATO III	Kato III	signet ring carcinoma cell line	cell line	
+Digestive system	Stomach	EFO:0002830	MKN1		gastric adenosquamous carcinoma cell line	cell line	
+Digestive system	Stomach	EFO:0002832	MKN45		gastric adenocarcinoma cell line	cell line	
+Digestive system	Stomach	EFO:0006703	NUGC-4		gastric signet ring cell adenocarcinoma cell line	cell line	
+Digestive system	Stomach	EFO:0002856	SCH		gastric choriocarcinoma cell line	cell line	
+Digestive system	Small intestine	UBERON:0002108	small intestine		intestine; gut	tissue	
+Digestive system	Small intestine	UBERON:0002114	duodenum	fetal duodenum and pancreas		tissue	
+Digestive system	Small intestine	UBERON:0000320	duodenal mucosa			tissue	
+Digestive system	Small intestine	UBERON:0012488	muscle layer of duodenum			tissue	
+Digestive system	Small intestine	UBERON:0001211	Peyer's patch	terminal ileum	GTEx Small Intestine; ileum	tissue	
+Digestive system	Small intestine	CL:0002563	intestinal epithelial cell			primary cell	
+Digestive system	Small intestine	CL:0002504	enteric smooth muscle cell	intestinal smooth muscle cell		primary cell	
+Digestive system	Small intestine	CL:1000347	crypt top colonocyte	enterocyte		primary cell	
+Digestive system	Small intestine	CL:0019031	intestine goblet cell	intestinal goblet cell	goblet cell	primary cell	
+Digestive system	Small intestine	CL:0000682	M cell of gut	M cell	M-cell; microfold cell	primary cell	
+Digestive system	Small intestine	CL:0019032	mature intestinal tuft cell	intestinal tuft cell	tuft cell	primary cell	
+Digestive system	Small intestine	CL:0000164	enteroendocrine cell			primary cell	
+Digestive system	Small intestine	CL:0000577	type EC enteroendocrine cell	enterochromaffin cell	argentaffin cell; Kulchitsky cell	primary cell	
+Digestive system	Small intestine	CL:0002277	type I enteroendocrine cell	I cell	CCK cell	primary cell	
+Digestive system	Small intestine	CL:0002607	migratory enteric neural crest cell			primary cell	
+Digestive system	Small intestine	EFO:0002814	AZ-521	AZ521	duodenal adenocarcinoma cell line	cell line	
+Digestive system	Small intestine	CLO:0003245	FHs 74 Int		normal intestinal epithelial cell line	cell line	
+Digestive system	Large intestine	UBERON:0000059	large intestine		intestine; gut	tissue	UBERON:0001157; UBERON:0001159
+Digestive system	Large intestine	UBERON:0001154	vermiform appendix	appendix		tissue	
+Digestive system	Large intestine	UBERON:0001155	colon			tissue	
+Digestive system	Large intestine	UBERON:0000317	colonic mucosa			tissue	
+Digestive system	Large intestine	UBERON:0012489	muscle layer of colon			tissue	
+Digestive system	Large intestine	UBERON:0001157	transverse colon			tissue	
+Digestive system	Large intestine	UBERON:0008971	left colon			tissue	
+Digestive system	Large intestine	UBERON:0004992	mucosa of descending colon			tissue	
+Digestive system	Large intestine	UBERON:0001159	sigmoid colon			tissue	
+Digestive system	Large intestine	UBERON:0001052	rectum	fetal rectum		tissue	
+Digestive system	Large intestine	UBERON:0003346	mucosa of rectum			tissue	
+Digestive system	Large intestine	UBERON:0018112	rectum smooth muscle tissue			tissue	
+Digestive system	Large intestine	CL:1000280	smooth muscle cell of colon	colon smooth muscle cell		primary cell	
+Digestive system	Large intestine	CL:0011108	colon epithelial cell	colonocyte	colonic epithelial cell	primary cell	
+Digestive system	Large intestine	CL:0000584	mature enterocyte	colon enterocyte	differentiated enterocyte	primary cell	
+Digestive system	Large intestine	CL:4030026	BEST4+ enterocyte			primary cell	
+Digestive system	Large intestine	CL:0009039	colon goblet cell		goblet cell; goblet cell of colon	primary cell	
+Digestive system	Large intestine	CL:0009041	tuft cell of colon	colon tuft cell	tuft cell	primary cell	
+Digestive system	Large intestine	CL:0009043	intestinal crypt stem cell of colon	colon stem cell	intestinal stem cell	primary cell	
+Digestive system	Large intestine	CL:0009011	transit amplifying cell of colon	colon transit amplifying cell	transient amplifying cell of colon; transit-amplifying cell of colon	primary cell	
+Digestive system	Large intestine	EFO:0001099	Caco-2	Caco2	colon cancer cell line	cell line	
+Digestive system	Large intestine	EFO:0002824	HCT116	HCT-116	colon cancer cell line	cell line	
+Digestive system	Large intestine	EFO:0001193	HT-29	HT29	colon cancer cell line	cell line	
+Digestive system	Large intestine	EFO:0022664	COLO 320	COLO-320	colon adenocarcinoma cell line	cell line	
+Digestive system	Large intestine	CLO:0051398	ECC4		rectal adenocarcinoma cell line	cell line	
+Digestive system	Large intestine	EFO:0009500	HCEC 1CT		cell line	cell line	
+Digestive system	Large intestine	EFO:0006639	LoVo		colon adenocarcinoma cell line	cell line	
+Digestive system	Large intestine	EFO:0001232	RKO		colon carcinoma cell line	cell line	
+Digestive system	Large intestine	EFO:0002083	SW480		colon adenocarcinoma cell line	cell line	
+Digestive system	Large intestine	CLO:0051401	TT1TKB		rectal adenocarcinoma cell line	cell line	
+Liver and pancreas	Liver	UBERON:0002107	liver			tissue	
+Liver and pancreas	Liver	UBERON:0001114	right lobe of liver		GTEx Liver	tissue	
+Liver and pancreas	Liver	UBERON:0001115	left lobe of liver			tissue	
+Liver and pancreas	Liver	CL:0000182	hepatocyte	liver cell		primary cell	
+Liver and pancreas	Liver	CL:0000632	hepatic stellate cell	stellate cell		primary cell	
+Liver and pancreas	Liver	CL:1000398	endothelial cell of hepatic sinusoid	liver endothelial cell; LSEC		primary cell	
+Liver and pancreas	Liver	CL:0002571	hepatic mesenchymal stem cell	liver mesenchymal stem cell	MSC	primary cell	
+Liver and pancreas	Liver	CL:0000091	Kupffer cell		hepatic macrophage; littoral cell of hepatic sinusoid; liver macrophage; macrophagocytus stellatus; stellate cell of von Kupffer; von Kupffer cell	primary cell	
+Liver and pancreas	Liver	CL:0009100	hepatic portal fibroblast			primary cell	
+Liver and pancreas	Liver	EFO:0001187	HepG2	Hep G2	liver cancer cell line; hepatoblastoma	cell line	
+Liver and pancreas	Liver	CLO:0050851	HuH-6		hepatoblastoma cell line	cell line	
+Liver and pancreas	Liver	EFO:0005384	HuH-7		hepatocellular carcinoma cell line	cell line	
+Liver and pancreas	Liver	EFO:0005704	HuH-7.5		hepatocellular carcinoma cell line	cell line	
+Liver and pancreas	Liver	CLO:0050854	Li-7		hepatocellular carcinoma cell line	cell line	
+Liver and pancreas	Liver	CVCL:0390	LI90		epithelioid hemangioendothelioma cell line	cell line	
+Liver and pancreas	Liver	EFO:0002346	SNU-387		hepatocellular carcinoma cell line	cell line	
+Liver and pancreas	Gallbladder and bile duct	UBERON:0002110	gallbladder			tissue	
+Liver and pancreas	Gallbladder and bile duct	UBERON:0005033	mucosa of gallbladder			tissue	
+Liver and pancreas	Gallbladder and bile duct	UBERON:0002394	bile duct			tissue	
+Liver and pancreas	Gallbladder and bile duct	CL:1000488	cholangiocyte		epithelial cell of bile duct	primary cell	
+Liver and pancreas	Gallbladder and bile duct	CLO:0050009	HuCC-T1	HuCCT1	intrahepatic cholangiocarcinoma cell line	cell line	
+Liver and pancreas	Gallbladder and bile duct	CLO:0050855	HuH-28		intrahepatic cholangiocarcinoma cell line	cell line	
+Liver and pancreas	Gallbladder and bile duct	CLO:0009330	TFK-1		cholangiocarcinoma cell line	cell line	
+Liver and pancreas	Gallbladder and bile duct	CLO:0050016	TGBC14TKB		gallbladder carcinoma cell line	cell line	
+Liver and pancreas	Gallbladder and bile duct	CLO:0051538	TGBC18TKB		ampulla of Vater adenocarcinoma cell line	cell line	
+Liver and pancreas	Gallbladder and bile duct	CLO:0050015	TGBC2TKB		gallbladder undifferentiated carcinoma cell line	cell line	
+Liver and pancreas	Pancreas	UBERON:0001264	pancreas			tissue	
+Liver and pancreas	Pancreas	UBERON:0001150	body of pancreas		GTEx Pancreas	tissue	
+Liver and pancreas	Pancreas	UBERON:0000016	endocrine pancreas	pancreatic islets; islets of Langerhans	islet	tissue	
+Liver and pancreas	Pancreas	CL:0002574	stromal cell of pancreas	pancreatic stromal cell		primary cell	
+Liver and pancreas	Pancreas	CL:0000171	pancreatic A cell	alpha cell; pancreatic alpha cell	alpha cell of islet of Langerhans	primary cell	
+Liver and pancreas	Pancreas	CL:0000173	pancreatic D cell	delta cell; pancreatic delta cell	D-cell of pancreatic islet; delta cell of islet; delta cell of pancreatic islet; pancreatic D-cell; somatostatin-secreting pancreatic cell	primary cell	
+Liver and pancreas	Pancreas	CL:0002275	pancreatic PP cell	PP cell; gamma cell	pancreatic polypeptide-secreting cell; PP cell of pancreatic islet; PP-cell of pancreatic islet	primary cell	
+Liver and pancreas	Pancreas	CL:0008024	pancreatic endocrine cell			primary cell	
+Liver and pancreas	Pancreas	CL:0000622	acinar cell	pancreatic acinar cell	acinic cell; acinous cell	primary cell	
+Liver and pancreas	Pancreas	CL:0002079	pancreatic ductal cell	duct cell of pancreas		primary cell	
+Liver and pancreas	Pancreas	CL:0002410	pancreatic stellate cell		pancreas stellate cell; PaSC	primary cell	
+Liver and pancreas	Pancreas	CL:0002351	progenitor cell of endocrine pancreas	pancreatic progenitor cell		differentiated in vitro	
+Liver and pancreas	Pancreas	NTR:0001484	islet precursor cell			differentiated in vitro	
+Liver and pancreas	Pancreas	CL:0000169	type B pancreatic cell	beta cell; pancreatic beta cell		differentiated in vitro	
+Liver and pancreas	Pancreas	EFO:0002713	Panc1	PANC-1	pancreatic cancer cell line	cell line	
+Liver and pancreas	Pancreas	CLO:0050258	1B2C6		embryonic pancreas cell line	cell line	
+Liver and pancreas	Pancreas	CLO:0050259	1C3D3		embryonic pancreas cell line	cell line	
+Liver and pancreas	Pancreas	CLO:0050257	1C3IKEI		embryonic pancreas cell line	cell line	
+Liver and pancreas	Pancreas	FANTOM:2c6	2C6		embryonic pancreas cell line	cell line	
+Liver and pancreas	Pancreas	EFO:0006610	KLM-1		pancreatic ductal adenocarcinoma cell line	cell line	
+Liver and pancreas	Pancreas	EFO:0002236	MIA PaCa-2	MIA Paca2	pancreatic undifferentiated carcinoma cell line	cell line	
+Liver and pancreas	Pancreas	CLO:0050103	NOR-P1		pancreatic adenocarcinoma cell line	cell line	
+Liver and pancreas	Pancreas	EFO:0006741	QGP-1		pancreatic somatostatinoma cell line	cell line	
+Liver and pancreas	Pancreas	EFO:0006495	SUIT-2		pancreatic ductal adenocarcinoma cell line	cell line	
+Kidney and bladder	Kidney	UBERON:0002113	kidney			tissue	
+Kidney and bladder	Kidney	UBERON:0004538	left kidney			tissue	
+Kidney and bladder	Kidney	UBERON:0004539	right kidney			tissue	
+Kidney and bladder	Kidney	UBERON:0000081	metanephros	fetal kidney		tissue	
+Kidney and bladder	Kidney	UBERON:0001225	cortex of kidney	kidney cortex; renal cortex		tissue	
+Kidney and bladder	Kidney	UBERON:0005270	renal cortex interstitium			tissue	
+Kidney and bladder	Kidney	UBERON:0018118	right renal cortex interstitium			tissue	
+Kidney and bladder	Kidney	UBERON:0018117	left renal cortex interstitium			tissue	
+Kidney and bladder	Kidney	UBERON:0001293	outer medulla of kidney	kidney medulla		tissue	
+Kidney and bladder	Kidney	UBERON:0001224	renal pelvis			tissue	
+Kidney and bladder	Kidney	UBERON:0018116	right renal pelvis			tissue	
+Kidney and bladder	Kidney	UBERON:0018115	left renal pelvis			tissue	
+Kidney and bladder	Kidney	UBERON:0001285	nephron			tissue	
+Kidney and bladder	Kidney	CL:0002518	kidney epithelial cell	renal epithelial cell		primary cell	
+Kidney and bladder	Kidney	CL:0002584	renal cortical epithelial cell			primary cell	
+Kidney and bladder	Kidney	CL:1000494	nephron tubule epithelial cell	renal tubule epithelial cell		primary cell	
+Kidney and bladder	Kidney	CL:0002306	epithelial cell of proximal tubule	proximal tubule cell; RPTEC		primary cell	
+Kidney and bladder	Kidney	CL:0002188	glomerular endothelial cell			primary cell	
+Kidney and bladder	Kidney	CL:1000892	kidney capillary endothelial cell			primary cell	
+Kidney and bladder	Kidney	CL:0000650	mesangial cell			primary cell	
+Kidney and bladder	Kidney	CL:0000653	podocyte		glomerular podocyte; glomerular visceral epithelial cell; kidney podocyte; renal podocyte	primary cell	
+Kidney and bladder	Kidney	CL:1000452	parietal epithelial cell			primary cell	
+Kidney and bladder	Kidney	CL:1001005	glomerular capillary endothelial cell			primary cell	
+Kidney and bladder	Kidney	CL:4030009	epithelial cell of proximal tubule segment 1	PT S1		primary cell	
+Kidney and bladder	Kidney	CL:4030010	epithelial cell of proximal tubule segment 2	PT S2		primary cell	
+Kidney and bladder	Kidney	CL:4030011	epithelial cell of proximal tubule segment 3	PT S3		primary cell	
+Kidney and bladder	Kidney	CL:1001111	kidney loop of Henle thin descending limb epithelial cell			primary cell	
+Kidney and bladder	Kidney	CL:1001107	kidney loop of Henle thin ascending limb epithelial cell			primary cell	
+Kidney and bladder	Kidney	CL:1001106	kidney loop of Henle thick ascending limb epithelial cell	TAL cell		primary cell	
+Kidney and bladder	Kidney	CL:1001109	kidney loop of Henle cortical thick ascending limb epithelial cell			primary cell	
+Kidney and bladder	Kidney	CL:1000850	macula densa epithelial cell		macula densa cell	primary cell	
+Kidney and bladder	Kidney	CL:1000849	kidney distal convoluted tubule epithelial cell	DCT cell		primary cell	
+Kidney and bladder	Kidney	CL:1000768	kidney connecting tubule epithelial cell			primary cell	
+Kidney and bladder	Kidney	CL:4030018	kidney connecting tubule principal cell			primary cell	
+Kidney and bladder	Kidney	CL:1000714	kidney cortex collecting duct principal cell			primary cell	
+Kidney and bladder	Kidney	CL:1001431	kidney collecting duct principal cell	principal cell		primary cell	
+Kidney and bladder	Kidney	CL:1001432	kidney collecting duct intercalated cell	intercalated cell		primary cell	
+Kidney and bladder	Kidney	CL:4030015	kidney collecting duct alpha-intercalated cell			primary cell	
+Kidney and bladder	Kidney	CL:4030005	kidney collecting duct beta-intercalated cell		B-IC	primary cell	
+Kidney and bladder	Kidney	CL:1000597	papillary tips cell			primary cell	
+Kidney and bladder	Kidney	CL:1000618	juxtaglomerular complex cell	juxtaglomerular cell	juxtaglomerulus cell	primary cell	
+Kidney and bladder	Kidney	CL:1001099	kidney efferent arteriole endothelial cell			primary cell	
+Kidney and bladder	Kidney	CL:1001033	peritubular capillary endothelial cell			primary cell	
+Kidney and bladder	Kidney	CL:1001124	kidney cortex peritubular capillary cell			primary cell	
+Kidney and bladder	Kidney	CL:1001123	kidney outer medulla peritubular capillary cell			primary cell	
+Kidney and bladder	Kidney	CL:1001036	vasa recta cell			primary cell	
+Kidney and bladder	Kidney	CL:1001285	vasa recta descending limb cell			primary cell	
+Kidney and bladder	Kidney	CL:1001131	vasa recta ascending limb cell			primary cell	
+Kidney and bladder	Kidney	CL:1000692	kidney interstitial fibroblast			primary cell	
+Kidney and bladder	Kidney	CL:4030022	renal medullary fibroblast		kidney medullary fibroblast	primary cell	
+Kidney and bladder	Kidney	CL:1000691	kidney interstitial myofibroblast			primary cell	
+Kidney and bladder	Kidney	CL:1001318	renal interstitial pericyte			primary cell	
+Kidney and bladder	Kidney	CL:1000698	kidney resident macrophage			primary cell	
+Kidney and bladder	Kidney	NTR:0000512	nephron progenitor cell			differentiated in vitro	
+Kidney and bladder	Kidney	EFO:0001182	HEK293	293	embryonic kidney cell line; HEK	cell line	
+Kidney and bladder	Kidney	EFO:0002150	Caki2	Caki-2	kidney cancer cell line	cell line	
+Kidney and bladder	Kidney	EFO:0002179	G401	G-401	kidney rhabdoid tumor cell line	cell line	
+Kidney and bladder	Kidney	EFO:0005707	786-0		renal cell carcinoma cell line	cell line	
+Kidney and bladder	Kidney	EFO:0002108	ACHN		papillary renal cell carcinoma cell line	cell line	
+Kidney and bladder	Kidney	CLO:0050891	FU-RPNT-1		primitive neuroectodermal tumor cell line	cell line	
+Kidney and bladder	Kidney	CLO:0050901	FU-RPNT-2		primitive neuroectodermal tumor cell line	cell line	
+Kidney and bladder	Kidney	EFO:0002180	G-402		kidney neoplasm cell line	cell line	
+Kidney and bladder	Kidney	CVCL:E8BM	HEK293-SLAM	HEK293/SLAM	embryonic kidney cell line	cell line	
+Kidney and bladder	Kidney	EFO:0001184	HEK293T		cell line	cell line	
+Kidney and bladder	Kidney	CLO:0050899	HFWT		kidney Wilms tumor cell line	cell line	
+Kidney and bladder	Kidney	CLO:0003771	HK-2		cell line	cell line	
+Kidney and bladder	Kidney	CLO:0050889	OS-RC-2		clear cell renal cell carcinoma cell line	cell line	
+Kidney and bladder	Kidney	EFO:0000681	renal cell carcinoma cell line		cell line	cell line	
+Kidney and bladder	Kidney	CLO:0050896	TUHR10TKB		clear cell renal cell carcinoma cell line	cell line	
+Kidney and bladder	Ureter, bladder, and urethra	UBERON:0000056	ureter			tissue	
+Kidney and bladder	Ureter, bladder, and urethra	UBERON:0001255	urinary bladder	bladder		tissue	
+Kidney and bladder	Ureter, bladder, and urethra	UBERON:0001259	mucosa of urinary bladder	bladder lining		tissue	
+Kidney and bladder	Ureter, bladder, and urethra	UBERON:0000057	urethra			tissue	
+Kidney and bladder	Ureter, bladder, and urethra	CL:0000731	urothelial cell			primary cell	
+Kidney and bladder	Ureter, bladder, and urethra	CL:0002597	smooth muscle cell of bladder	bladder smooth muscle cell		primary cell	
+Kidney and bladder	Ureter, bladder, and urethra	CL:2000040	bladder microvascular endothelial cell			primary cell	
+Kidney and bladder	Ureter, bladder, and urethra	CL:1001428	bladder urothelial cell			primary cell	
+Kidney and bladder	Ureter, bladder, and urethra	CL:1000706	ureter urothelial cell			primary cell	
+Kidney and bladder	Ureter, bladder, and urethra	CL:1000486	basal cell of urothelium		urothelial basal cell	primary cell	
+Kidney and bladder	Ureter, bladder, and urethra	EFO:0002096	5637		bladder carcinoma cell line	cell line	
+Kidney and bladder	Ureter, bladder, and urethra	CLO:0004103	Hs 769.T		urethral urothelial carcinoma cell line	cell line	
+Kidney and bladder	Ureter, bladder, and urethra	CLO:0050846	JMSU-1	JMSU1	bladder carcinoma cell line	cell line	
+Kidney and bladder	Ureter, bladder, and urethra	EFO:0005913	urothelium cell line		cell line	cell line	
+Male reproductive system	Testis and ducts	UBERON:0000473	testis		testes; testicle	tissue	
+Male reproductive system	Testis and ducts	UBERON:0001301	epididymis			tissue	
+Male reproductive system	Testis and ducts	UBERON:0001000	vas deferens			tissue	
+Male reproductive system	Testis and ducts	UBERON:0000998	seminal vesicle			tissue	
+Male reproductive system	Testis and ducts	CL:0000216	Sertoli cell			primary cell	
+Male reproductive system	Testis and ducts	CVCL:1315	ITO-II		testicular embryonal carcinoma cell line	cell line	
+Male reproductive system	Testis and ducts	CLO:0037149	NCC-IT-A3		testicular embryonal carcinoma cell line	cell line	
+Male reproductive system	Testis and ducts	CLO:0051395	NCR-G1		testicular yolk sac tumor cell line	cell line	
+Male reproductive system	Testis and ducts	CLO:0051392	NEC14		testicular embryonal carcinoma cell line	cell line	
+Male reproductive system	Testis and ducts	CLO:0051393	NEC15		testicular embryonal carcinoma cell line	cell line	
+Male reproductive system	Testis and ducts	CLO:0051391	NEC8		testicular embryonal carcinoma cell line	cell line	
+Male reproductive system	Testis and ducts	EFO:0005236	NT2/D1	NT2	embryonal carcinoma cell line	cell line	
+Male reproductive system	Prostate	UBERON:0002367	prostate gland	prostate		tissue	
+Male reproductive system	Prostate	CL:0002231	epithelial cell of prostate	prostate epithelial cell		primary cell	
+Male reproductive system	Prostate	CL:0002622	prostate stromal cell			primary cell	
+Male reproductive system	Prostate	CL:1000487	smooth muscle cell of prostate	prostate smooth muscle cell		primary cell	
+Male reproductive system	Prostate	CL:0002340	luminal cell of prostate epithelium	prostate luminal cell		primary cell	
+Male reproductive system	Prostate	CL:0002236	basal epithelial cell of prostatic duct	prostate basal cell		primary cell	
+Male reproductive system	Prostate	EFO:0005441	DU 145	DU145	prostate cancer cell line	cell line	
+Male reproductive system	Prostate	EFO:0002074	PC-3	PC3	prostate cancer cell line	cell line	
+Male reproductive system	Prostate	EFO:0002095	22Rv1		prostate carcinoma cell line	cell line	
+Male reproductive system	Prostate	EFO:0006365	C4-2B		prostate carcinoma cell line	cell line	
+Male reproductive system	Prostate	EFO:0002071	LNCAP		prostate carcinoma cell line	cell line	
+Male reproductive system	Prostate	EFO:0005726	LNCaP clone FGC		prostate carcinoma cell line	cell line	
+Male reproductive system	Prostate	EFO:0002323	RWPE1		cell line	cell line	
+Male reproductive system	Prostate	EFO:0007610	RWPE2		cell line	cell line	
+Male reproductive system	Prostate	EFO:0007752	VCaP		prostate carcinoma cell line	cell line	
+Male reproductive system	Penis	UBERON:0000989	penis			tissue	
+Female reproductive system	Ovary and fallopian tube	UBERON:0000992	female gonad	ovary		tissue	
+Female reproductive system	Ovary and fallopian tube	UBERON:0003889	fallopian tube			tissue	
+Female reproductive system	Ovary and fallopian tube	UBERON:0002118	right ovary			primary cell	
+Female reproductive system	Ovary and fallopian tube	UBERON:0002119	left ovary			primary cell	
+Female reproductive system	Ovary and fallopian tube	CL:0002132	stromal cell of ovary		ovarian stromal cell	primary cell	
+Female reproductive system	Ovary and fallopian tube	CL:4030006	fallopian tube secretory epithelial cell		uterine tube secretory epithelial cell	primary cell	
+Female reproductive system	Ovary and fallopian tube	CL:4030007	fallopian tube multiciliated epithelial cell		fallopian tube ciliated cell; fallopian tube multiciliated cell; uterine tube ciliated epithelial cell	primary cell	
+Female reproductive system	Ovary and fallopian tube	CLO:0051438	HSKT-C	HSKTC	Krukenberg tumor cell line	cell line	
+Female reproductive system	Ovary and fallopian tube	CLO:0051442	HTOA		ovarian serous cystadenocarcinoma cell line	cell line	
+Female reproductive system	Ovary and fallopian tube	CLO:0051439	JHOC-5		ovarian clear cell adenocarcinoma cell line	cell line	
+Female reproductive system	Ovary and fallopian tube	CLO:0051441	JHOM-1		ovarian mucinous adenocarcinoma cell line	cell line	
+Female reproductive system	Ovary and fallopian tube	CLO:0051440	JHOS-2		ovarian serous adenocarcinoma cell line	cell line	
+Female reproductive system	Ovary and fallopian tube	EFO:0022440	KGN		ovarian granulosa cell tumor cell line	cell line	
+Female reproductive system	Ovary and fallopian tube	EFO:0006453	MCAS		ovarian mucinous cystadenocarcinoma cell line	cell line	
+Female reproductive system	Ovary and fallopian tube	EFO:0006465	PA-1		ovarian mixed germ cell tumor cell line	cell line	
+Female reproductive system	Ovary and fallopian tube	CVCL:C8XP	SKOV3 (R)	SK-OV-3-R	ovarian serous cystadenocarcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	UBERON:0000995	uterus			tissue	
+Female reproductive system	Uterus, cervix, and vagina	UBERON:0005795	embryonic uterus	fetal uterus		tissue	
+Female reproductive system	Uterus, cervix, and vagina	UBERON:0000002	uterine cervix	cervix		tissue	
+Female reproductive system	Uterus, cervix, and vagina	UBERON:0000458	endocervix			tissue	
+Female reproductive system	Uterus, cervix, and vagina	UBERON:0012249	ectocervix			tissue	
+Female reproductive system	Uterus, cervix, and vagina	UBERON:0000996	vagina			tissue	
+Female reproductive system	Uterus, cervix, and vagina	CL:0002366	myometrial cell		myometrium	primary cell	
+Female reproductive system	Uterus, cervix, and vagina	CL:0002601	uterine smooth muscle cell		myometrium	primary cell	
+Female reproductive system	Uterus, cervix, and vagina	CL:2000091	endometrial microvascular endothelial cell			primary cell	
+Female reproductive system	Uterus, cervix, and vagina	CL:0009095	endothelial cell of uterus		uterine endothelial cell	primary cell	
+Female reproductive system	Uterus, cervix, and vagina	CL:0002343	decidual natural killer cell		decidual NK cell; dNK cell	primary cell	
+Female reproductive system	Uterus, cervix, and vagina	EFO:0002791	HeLa-S3	HeLa	cervical cancer cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	FANTOM:15242a	15242A		leiomyoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	FANTOM:15425	15425		leiomyoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	EFO:0006549	Ca Ski		cervical squamous cell carcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CVCL:8190	Detroit 98/AH-2	D98-AH2	endocervical adenocarcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CVCL:2919	HCSC-1		endocervical adenocarcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CVCL:1906	HEp-2		HeLa-derived cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0051382	HIRS-BM		uterine carcinosarcoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050937	HOKUG		cervical adenosquamous carcinoma, glassy cell variant cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050882	HTMMT		uterine carcinosarcoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	EFO:0005718	Ishikawa		type I endometrial adenocarcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050879	JHUCS-1		uterine carcinosarcoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050873	JHUEM-1		endometrial adenocarcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050925	JHUS-nk1		cervical squamous cell carcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	EFO:0006646	ME-180		cervical squamous cell carcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050887	OMC-2		endometrial adenocarcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050888	OMC-9		endometrioid stromal sarcoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050918	SKG-II-SF		cervical squamous cell carcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050913	TC-YIK		cervical small cell carcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0050884	TEN		endometrial clear cell adenocarcinoma cell line	cell line	
+Female reproductive system	Uterus, cervix, and vagina	CLO:0023367	GM10964	10964C	uterine corpus leiomyoma cell line	cell line	
+Female reproductive system	Breast	UBERON:0000310	breast			tissue	
+Female reproductive system	Breast	UBERON:0008367	breast epithelium	breast tissue; mammary tissue	GTEx Breast; mammary gland	tissue	
+Female reproductive system	Breast	CL:0002327	mammary epithelial cell	HMEC; breast epithelial cell; mammary gland epithelial cell		primary cell	
+Female reproductive system	Breast	CL:0002326	luminal epithelial cell of mammary gland	breast luminal cell		primary cell	
+Female reproductive system	Breast	CL:0002324	myoepithelial cell of mammary gland	breast myoepithelial cell		primary cell	
+Female reproductive system	Breast	CL:0002451	mammary stem cell	breast stem cell		primary cell	
+Female reproductive system	Breast	CL:0002555	fibroblast of mammary gland	breast fibroblast		primary cell	
+Female reproductive system	Breast	NTR:0003079	fibroblast of breast			primary cell	
+Female reproductive system	Breast	CL:2000071	mammary microvascular endothelial cell	breast microvascular endothelial cell		primary cell	
+Female reproductive system	Breast	CL:0002617	adipocyte of breast	breast fat cell		primary cell	
+Female reproductive system	Breast	CL:0002580	preadipocyte of the breast	breast preadipocyte	preadipocyte	primary cell	
+Female reproductive system	Breast	CL:4033058	luminal hormone-sensing cell of mammary gland	hormone-sensing luminal cell	ER-positive luminal hormone-sensor cell	primary cell	
+Female reproductive system	Breast	CL:4033057	luminal adaptive secretory precursor cell of mammary gland	secretory luminal precursor cell	ER-negative luminal alveolar progenitor	primary cell	
+Female reproductive system	Breast	EFO:0001200	MCF 10A	MCF10A	breast epithelial cell line	cell line	
+Female reproductive system	Breast	EFO:0001203	MCF-7	MCF7	breast cancer cell line	cell line	
+Female reproductive system	Breast	EFO:0005373	HCC1806		breast acantholytic squamous cell carcinoma cell line	cell line	
+Female reproductive system	Breast	EFO:0001215	MDA-MB-453		breast adenocarcinoma cell line	cell line	
+Female reproductive system	Breast	EFO:0001247	T47D		breast carcinoma cell line	cell line	
+Placenta and umbilical cord	Placenta	UBERON:0001987	placenta			tissue	
+Placenta and umbilical cord	Placenta	NTR:0003013	placental basal plate			tissue	
+Placenta and umbilical cord	Placenta	UBERON:0007106	chorionic villus			tissue	
+Placenta and umbilical cord	Placenta	UBERON:0000088	trophoblast			tissue	
+Placenta and umbilical cord	Placenta	CL:0002558	fibroblast of villous mesenchyme	placental fibroblast		primary cell	
+Placenta and umbilical cord	Placenta	CL:2000078	placental pericyte		pericyte	primary cell	
+Placenta and umbilical cord	Placenta	CL:0000525	syncytiotrophoblast cell	syncytiotrophoblast	syncytial trophoblast cell; syncytiotrophoblastic cell	primary cell	
+Placenta and umbilical cord	Placenta	CL:0008036	extravillous trophoblast	EVT	extravillous cytotrophloblast	primary cell	
+Placenta and umbilical cord	Placenta	CL:2000060	placental villous trophoblast	villous cytotrophoblast	vCTB	primary cell	
+Placenta and umbilical cord	Placenta	CL:0009092	endothelial cell of placenta		placental endothelial cell	primary cell	
+Placenta and umbilical cord	Placenta	CL:3000001	Hofbauer cell		fetal Hofbauer cell	primary cell	
+Placenta and umbilical cord	Placenta	CL:0000351	trophoblast cell			differentiated in vitro	
+Placenta and umbilical cord	Placenta	EFO:0002050	BeWo		gestational choriocarcinoma cell line	cell line	
+Placenta and umbilical cord	Placenta	EFO:0005709	HTR8/SVneo		cell line	cell line	
+Placenta and umbilical cord	Placenta	CLO:0050641	T3M-3		gestational choriocarcinoma cell line	cell line	
+Placenta and umbilical cord	Fetal membranes	UBERON:0003124	chorion			tissue	
+Placenta and umbilical cord	Fetal membranes	UBERON:0000920	egg chorion	chorionic membrane cells		primary cell	
+Placenta and umbilical cord	Fetal membranes	UBERON:0000305	amnion			tissue	
+Placenta and umbilical cord	Fetal membranes	CL:0002536	amniotic epithelial cell			primary cell	
+Placenta and umbilical cord	Fetal membranes	CL:0002577	placental epithelial cell	epithelial cell of the amnion; HPlEpC	amniotic epithelial cell	primary cell	
+Placenta and umbilical cord	Fetal membranes	CL:0002537	amnion mesenchymal stem cell		MSC	primary cell	
+Placenta and umbilical cord	Fetal membranes	CL:0002639	amniotic stem cell			primary cell	
+Placenta and umbilical cord	Fetal membranes	NTR:0005063	dedifferentiated amniotic fluid mesenchymal stem cell			primary cell	
+Placenta and umbilical cord	Umbilical cord	UBERON:0002331	umbilical cord			tissue	
+Placenta and umbilical cord	Umbilical cord	CL:0002569	mesenchymal stem cell of umbilical cord	umbilical cord mesenchymal stem cell	MSC	primary cell	
+Placenta and umbilical cord	Umbilical cord	CL:0002568	mesenchymal stem cell of Wharton's jelly	Wharton's jelly mesenchymal stem cell	MSC	primary cell	
+Heart and blood vessels	Heart	UBERON:0000948	heart			tissue	
+Heart and blood vessels	Heart	UBERON:0002079	left cardiac atrium	left atrium	atrium	tissue	
+Heart and blood vessels	Heart	UBERON:0002078	right cardiac atrium	right atrium	atrium	tissue	
+Heart and blood vessels	Heart	UBERON:0006631	right atrium auricular region	right atrial appendage	atrial appendage	tissue	
+Heart and blood vessels	Heart	UBERON:0002084	heart left ventricle	left ventricle		tissue	
+Heart and blood vessels	Heart	UBERON:0006566	left ventricle myocardium		GTEx Heart - Left Ventricle	tissue	
+Heart and blood vessels	Heart	NTR:0000494	left ventricle myocardium superior			tissue	
+Heart and blood vessels	Heart	NTR:0000493	left ventricle myocardium inferior			tissue	
+Heart and blood vessels	Heart	UBERON:0002080	heart right ventricle	right ventricle		tissue	
+Heart and blood vessels	Heart	NTR:0000492	Right ventricle myocardium superior			tissue	
+Heart and blood vessels	Heart	NTR:0000491	Right ventricle myocardium inferior			tissue	
+Heart and blood vessels	Heart	UBERON:0002099	cardiac septum	heart septum		tissue	
+Heart and blood vessels	Heart	UBERON:0002135	mitral valve			tissue	
+Heart and blood vessels	Heart	UBERON:0002134	tricuspid valve			tissue	
+Heart and blood vessels	Heart	UBERON:0002146	pulmonary valve			tissue	
+Heart and blood vessels	Heart	CL:0000746	cardiac muscle cell	cardiomyocyte; heart muscle cell		primary cell	
+Heart and blood vessels	Heart	CL:0002098	regular cardiac myocyte	cultured heart cell; HCM		primary cell	
+Heart and blood vessels	Heart	CL:0002548	cardiac fibroblast		fibroblast	primary cell	
+Heart and blood vessels	Heart	CL:2000067	cardiac atrium fibroblast	atrial fibroblast		primary cell	
+Heart and blood vessels	Heart	CL:2000066	cardiac ventricle fibroblast	ventricular fibroblast		primary cell	
+Heart and blood vessels	Heart	CL:2000068	pericardium fibroblast	pericardial fibroblast		primary cell	
+Heart and blood vessels	Heart	CL:0000569	cardiac mesenchymal cell			primary cell	
+Heart and blood vessels	Heart	CL:0002131	regular ventricular cardiac myocyte	ventricular cardiomyocyte	regular cardiac muscle cell of ventricle; regular ventricular cardiac muscle fiber; ventricular myocyte	primary cell	
+Heart and blood vessels	Heart	CL:2000046	ventricular cardiac muscle cell			primary cell	
+Heart and blood vessels	Heart	NTR:0008001	stressed ventricular cardiomyocyte	stressed ventricular cardiomyocyte		primary cell	
+Heart and blood vessels	Heart	CL:0002129	regular atrial cardiac myocyte	atrial cardiomyocyte	atrial cardiac muscle cell; atrial myocyte; regular atrial cardiac muscle fiber; regular cardiac muscle cell of atrium	primary cell	
+Heart and blood vessels	Heart	CL:1000477	cardiac pacemaker cell of sinoatrial node	pacemaker cell	cardiac pacemaker cell of sinuatrial node; pacemaker cell of sinoatrial node; pacemaker cell of sinuatrial node	primary cell	
+Heart and blood vessels	Heart	CL:1000410	myocyte of atrioventricular node		atrioventricular node cell; atrioventricular node myocyte; AV nodal myocyte; AV node cardiac muscle cell; AV node cell	primary cell	
+Heart and blood vessels	Heart	CL:0002350	endocardial cell		endocardial endothelial cell; endothelial cell of endocardium	primary cell	
+Heart and blood vessels	Heart	CL:0010008	cardiac endothelial cell			primary cell	
+Heart and blood vessels	Heart	NTR:0008000	activated cardiac fibroblast	activated cardiac fibroblast		primary cell	
+Heart and blood vessels	Heart	CL:1000309	epicardial adipocyte		adipocyte of epicardial fat; epicardial fat cell	primary cell	
+Heart and blood vessels	Heart	CL:0010022	cardiac neuron			primary cell	
+Heart and blood vessels	Heart	CL:0011019	mesothelial cell of epicardium	epicardial cell		differentiated in vitro	
+Heart and blood vessels	Arteries	UBERON:0000947	aorta		artery; blood vessel	tissue	
+Heart and blood vessels	Arteries	UBERON:0001496	ascending aorta		GTEx Artery - Aorta	tissue	
+Heart and blood vessels	Arteries	UBERON:0001515	thoracic aorta			tissue	
+Heart and blood vessels	Arteries	UBERON:0001621	coronary artery		artery; blood vessel	tissue	
+Heart and blood vessels	Arteries	UBERON:0007610	tibial artery		artery; blood vessel	tissue	
+Heart and blood vessels	Arteries	CL:1000413	endothelial cell of artery	arterial endothelial cell		primary cell	
+Heart and blood vessels	Arteries	CL:0002544	aortic endothelial cell	HAEC		primary cell	
+Heart and blood vessels	Arteries	CL:0002545	thoracic aorta endothelial cell			primary cell	
+Heart and blood vessels	Arteries	CL:0002539	aortic smooth muscle cell	HASMC	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Arteries	CL:0002547	fibroblast of the aortic adventitia	aortic fibroblast		primary cell	
+Heart and blood vessels	Arteries	CL:2000018	endothelial cell of coronary artery	coronary artery endothelial cell; HCAEC		primary cell	
+Heart and blood vessels	Arteries	CL:0002592	smooth muscle cell of the coronary artery	coronary artery smooth muscle cell; HCASMC	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Arteries	CL:0002589	smooth muscle cell of the brachiocephalic vasculature	brachiocephalic artery smooth muscle cell	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Arteries	CL:0002596	smooth muscle cell of the carotid artery	carotid artery smooth muscle cell	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Arteries	CL:0002595	smooth muscle cell of the subclavian artery	subclavian artery smooth muscle cell	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Arteries	CL:0002593	smooth muscle cell of the internal thoracic artery	internal thoracic artery smooth muscle cell	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Arteries	CL:1001568	pulmonary artery endothelial cell	HPAEC		primary cell	
+Heart and blood vessels	Arteries	CL:0002591	smooth muscle cell of the pulmonary artery	pulmonary artery smooth muscle cell; HPASMC	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Arteries	CL:0002557	fibroblast of pulmonary artery	pulmonary artery fibroblast		primary cell	
+Heart and blood vessels	Arteries	CL:0010002	epithelial cell of umbilical artery	umbilical artery endothelial cell; HUAEC		primary cell	
+Heart and blood vessels	Arteries	CL:0002594	smooth muscle cell of the umbilical artery	umbilical artery smooth muscle cell; HUASMC	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Veins	UBERON:0001638	vein	vein with lymphoid tissue		tissue	
+Heart and blood vessels	Veins	UBERON:0001072	posterior vena cava	inferior vena cava; IVC		tissue	
+Heart and blood vessels	Veins	CL:0002543	vein endothelial cell		saphenous vein endothelial cell; HSaVEC	primary cell	
+Heart and blood vessels	Veins	CL:0002618	endothelial cell of umbilical vein	HUVEC		primary cell	
+Heart and blood vessels	Veins	CL:0002588	smooth muscle cell of the umbilical vein	umbilical vein smooth muscle cell	vascular smooth muscle cell; VSMC	primary cell	
+Heart and blood vessels	Capillaries and lymphatic vessels	CL:0002144	capillary endothelial cell	microvascular endothelial cell		primary cell	
+Heart and blood vessels	Capillaries and lymphatic vessels	CL:0002138	endothelial cell of lymphatic vessel	lymphatic endothelial cell		primary cell	
+Heart and blood vessels	Capillaries and lymphatic vessels	CL:0002554	fibroblast of lymphatic vessel	lymphatic fibroblast		primary cell	
+Heart and blood vessels	Capillaries and lymphatic vessels	CL:0000115	endothelial cell	endothelial cell made from iPS cells		differentiated in vitro	
+Muscle	Skeletal muscle	UBERON:0001134	skeletal muscle tissue	skeletal muscle; muscle		tissue	UBERON:0011907
+Muscle	Skeletal muscle	UBERON:0001774	muscle of trunk	trunk muscle		tissue	
+Muscle	Skeletal muscle	UBERON:0002324	muscle of back	back muscle		tissue	
+Muscle	Skeletal muscle	UBERON:0001103	diaphragm	fetal diaphragm		tissue	
+Muscle	Skeletal muscle	UBERON:0008450	psoas muscle			tissue	
+Muscle	Skeletal muscle	UBERON:0001499	muscle of arm	arm muscle		tissue	
+Muscle	Skeletal muscle	UBERON:0003662	forelimb muscle	upper limb muscle		tissue	
+Muscle	Skeletal muscle	UBERON:0001383	muscle of leg	leg muscle		tissue	
+Muscle	Skeletal muscle	UBERON:0003663	hindlimb muscle	lower limb muscle		tissue	
+Muscle	Skeletal muscle	UBERON:0011907	gastrocnemius medialis	calf muscle; gastrocnemius	GTEx Muscle - Skeletal; skeletal muscle	tissue	
+Muscle	Skeletal muscle	UBERON:0001389	soleus muscle			tissue	
+Muscle	Skeletal muscle	UBERON:0006323	superior rectus extraocular muscle	superior rectus	eye muscle	tissue	
+Muscle	Skeletal muscle	UBERON:0006322	inferior rectus extraocular muscle	inferior rectus	eye muscle	tissue	
+Muscle	Skeletal muscle	UBERON:0001602	medial rectus extraocular muscle	medial rectus	eye muscle	tissue	
+Muscle	Skeletal muscle	UBERON:0001603	lateral rectus extra-ocular muscle	lateral rectus	eye muscle	tissue	
+Muscle	Skeletal muscle	CL:0000594	skeletal muscle satellite cell	satellite cell; muscle stem cell		primary cell	
+Muscle	Skeletal muscle	CL:0000515	skeletal muscle myoblast	myoblast; HSMM		primary cell	
+Muscle	Skeletal muscle	CL:0000188	cell of skeletal muscle	skeletal muscle cell		primary cell	
+Muscle	Skeletal muscle	CL:0002372	myotube	HSMMtube		primary cell	
+Muscle	Skeletal muscle	CL:0008002	skeletal muscle fiber			primary cell	
+Muscle	Skeletal muscle	CL:0002211	type I muscle cell	type I muscle fiber	slow twitch fiber; slow twitch muscle cell; slow twitch muscle fiber; slow-twitch muscle fiber; type 1 muscle cell; type 1 muscle fiber	primary cell	
+Muscle	Skeletal muscle	CL:0002212	type II muscle cell	type II muscle fiber	type 2 muscle cell; type 2 muscle fiber	primary cell	
+Muscle	Skeletal muscle	CL:0000189	slow muscle cell			primary cell	
+Muscle	Skeletal muscle	CL:0000190	fast muscle cell		glycolytic muscle fiber	primary cell	
+Muscle	Skeletal muscle	CL:0008011	skeletal muscle satellite stem cell			primary cell	
+Muscle	Skeletal muscle	CL:0000680	muscle precursor cell			primary cell	
+Muscle	Skeletal muscle	CL:0009099	fibro/adipogenic progenitor cell	FAP	fibro/adipogenic progenitor	primary cell	
+Muscle	Skeletal muscle	CL:0011027	skeletal muscle fibroblast		skeleton muscle fibroblast	primary cell	
+Muscle	Skeletal muscle	CL:1001609	muscle fibroblast			primary cell	
+Muscle	Skeletal muscle	CL:0000187	myocyte	myotube made from LHCN-M2	muscle cell	differentiated in vitro	
+Muscle	Skeletal muscle	EFO:0005714	LHCN-M2		myoblast cell line	cell line	
+Muscle	Skeletal muscle	EFO:0005722	SJCRH30	RH30	rhabdomyosarcoma cell line	cell line	
+Muscle	Skeletal muscle	CLO:0037073	KYM-1		embryonal rhabdomyosarcoma cell line	cell line	
+Muscle	Skeletal muscle	CLO:0050151	RMS-YM		embryonal rhabdomyosarcoma cell line	cell line	
+Muscle	Smooth muscle	CL:0000192	smooth muscle cell	smooth muscle cell made from H9 cells		differentiated in vitro	
+Bone and cartilage	Bone	UBERON:0002371	bone marrow			tissue	
+Bone and cartilage	Bone	CL:0000062	osteoblast			primary cell	
+Bone and cartilage	Bone	UBERON:0000981	femur			tissue	
+Bone and cartilage	Bone	CL:0000137	osteocyte			differentiated in vitro	
+Bone and cartilage	Bone	EFO:0002234	MG63	MG-63	osteosarcoma cell line	cell line	
+Bone and cartilage	Bone	EFO:0002330	SJSA1		osteosarcoma cell line	cell line	
+Bone and cartilage	Bone	EFO:0002106	A673		Ewing sarcoma cell line	cell line	
+Bone and cartilage	Bone	EFO:0002860	SK-N-MC		Ewing sarcoma cell line; neuroepithelioma cell line	cell line	
+Bone and cartilage	Bone	CLO:0050098	143BTK-	143B/TK^(-)neo^(R)	osteosarcoma cell line	cell line	
+Bone and cartilage	Bone	CLO:0004066	Hs 706.T		malignancy in giant cell tumor of bone cell line	cell line	
+Bone and cartilage	Bone	CLO:0004166	Hs 863.T		Ewing's sarcoma cell line	cell line	
+Bone and cartilage	Bone	CLO:0050022	HS-Os-1		osteosarcoma cell line	cell line	
+Bone and cartilage	Bone	CLO:0050139	HTST		sacrococcygeal teratoma cell line	cell line	
+Bone and cartilage	Bone	CLO:0050141	KU-SN		peripheral primitive neuroectodermal tumor of bone cell line	cell line	
+Bone and cartilage	Bone	CLO:0009064	SK-PN-DW		primitive neuroectodermal tumor cell line	cell line	
+Bone and cartilage	Bone	CLO:0037092	TASK1		Askin tumor cell line	cell line	
+Bone and cartilage	Cartilage and joints	UBERON:0006659	cruciate ligament of knee	knee ligament		tissue	
+Bone and cartilage	Cartilage and joints	UBERON:0003701	calcaneal tendon	Achilles tendon	tendon	tissue	
+Bone and cartilage	Cartilage and joints	CL:0000138	chondrocyte		cartilage	primary cell	
+Bone and cartilage	Cartilage and joints	CL:2000007	articular chondrocyte of knee joint	knee chondrocyte	cartilage	primary cell	
+Bone and cartilage	Cartilage and joints	CL:0000214	synovial cell	synoviocyte	synovium	primary cell	
+Bone and cartilage	Cartilage and joints	CL:0000388	tendon cell	tenocyte		primary cell	
+Bone and cartilage	Cartilage and joints	CLO:0003701	H-EMC-SS		extraskeletal myxoid chondrosarcoma cell line	cell line	
+Bone and cartilage	Cartilage and joints	EFO:0002360	SW1353	SW 1353	primary central chondrosarcoma cell line	cell line	
+Bone and cartilage	Spine	CL:0002564	nucleus pulposus cell of intervertebral disc	nucleus pulposus cell		primary cell	
+Bone and cartilage	Spine	CL:0002602	annulus pulposus cell	annulus fibrosus cell		primary cell	
+Bone and cartilage	Spine	CL:0002572	vertebral mesenchymal stem cell		MSC	primary cell	
+Fat and connective tissue	Fat	UBERON:0001013	adipose tissue	fat; adipose		tissue	
+Fat and connective tissue	Fat	UBERON:0002190	subcutaneous adipose tissue	subcutaneous fat		tissue	
+Fat and connective tissue	Fat	UBERON:0010414	omental fat pad	omentum; visceral fat		tissue	
+Fat and connective tissue	Fat	UBERON:0015143	mesenteric fat pad	mesenteric fat		tissue	
+Fat and connective tissue	Fat	CL:0000136	fat cell	adipocyte		primary cell	
+Fat and connective tissue	Fat	CL:0002521	subcutaneous fat cell	subcutaneous adipocyte		primary cell	
+Fat and connective tissue	Fat	CL:0002615	adipocyte of omentum tissue	omental adipocyte		primary cell	
+Fat and connective tissue	Fat	CL:0002616	perirenal adipocyte cell	perirenal adipocyte		primary cell	
+Fat and connective tissue	Fat	CL:0002583	subcutaneous preadipocyte		preadipocyte	primary cell	
+Fat and connective tissue	Fat	CL:0002582	visceral preadipocyte		preadipocyte	primary cell	
+Fat and connective tissue	Fat	CL:0002579	omentum preadipocyte	omental preadipocyte		primary cell	
+Fat and connective tissue	Fat	CL:0002581	perirenal preadipocyte			primary cell	
+Fat and connective tissue	Fat	CL:0002570	mesenchymal stem cell of adipose	adipose-derived stem cell; ADSC	MSC	primary cell	
+Fat and connective tissue	Fat	CVCL:U895	Hu5/E18		mesenchymal stem cell line	cell line	
+Fat and connective tissue	Fat	CVCL:2980	KMLS-1		liposarcoma cell line	cell line	
+Fat and connective tissue	Fat	EFO:0002373	SW872	SW 872	liposarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CL:0000077	mesothelial cell			primary cell	
+Fat and connective tissue	Connective tissue and linings	CL:0000134	mesenchymal cell	mesenchymal stem cell from H1 cells or ovarian cancer; mesenchymal stem cell	MSC	primary cell	
+Fat and connective tissue	Connective tissue and linings	EFO:0002059	HT1080	HT-1080	fibrosarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	EFO:0002182	GCT		undifferentiated pleomorphic sarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CLO:0003848	Hs 132.T		spindle cell sarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CLO:0003979	Hs 5.T		leiomyosarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CLO:0004233	Hs 925.T		paget disease cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CLO:0050148	HS-ES-1		epithelioid sarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CLO:0050147	HS-ES-2R		epithelioid sarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CLO:0050072	HS-SY-2	HS-SY-II	monophasic synovial sarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CLO:0050084	MFH-ino		undifferentiated pleomorphic sarcoma cell line	cell line	
+Fat and connective tissue	Connective tissue and linings	CLO:0050023	NMFH-1		myxofibrosarcoma cell line	cell line	
+Skin	Skin	UBERON:0002097	skin of body	fetal skin	skin	tissue	UBERON:0004264; UBERON:0036149
+Skin	Skin	UBERON:0000014	zone of skin	skin		tissue	
+Skin	Skin	UBERON:0004264	lower leg skin	sun-exposed skin; leg skin		tissue	
+Skin	Skin	UBERON:0036149	suprapubic skin	skin not exposed to the sun; abdominal skin		tissue	
+Skin	Skin	UBERON:0013777	skin of palm of manus	palm skin		tissue	
+Skin	Skin	UBERON:0001003	skin epidermis	epidermis		tissue	
+Skin	Skin	UBERON:1000010	mole	nevus		tissue	
+Skin	Skin	CL:0000312	keratinocyte	NHEK		primary cell	
+Skin	Skin	CL:1001606	foreskin keratinocyte			primary cell	
+Skin	Skin	CL:1000458	melanocyte of skin	melanocyte; NHEM		primary cell	
+Skin	Skin	CL:0002567	light melanocyte			primary cell	
+Skin	Skin	CL:0002566	dark melanocyte			primary cell	
+Skin	Skin	CL:2000045	foreskin melanocyte			primary cell	
+Skin	Skin	CL:0002620	skin fibroblast		fibroblast	primary cell	
+Skin	Skin	CL:0002551	fibroblast of dermis	dermal fibroblast; NHDF	fibroblast	primary cell	
+Skin	Skin	CL:1001608	foreskin fibroblast			primary cell	
+Skin	Skin	CL:0011022	fibroblast of skin of back	fetal back skin fibroblast		primary cell	
+Skin	Skin	CL:0011021	fibroblast of upper back skin			primary cell	
+Skin	Skin	CL:2000013	fibroblast of skin of abdomen	fetal abdominal skin fibroblast		primary cell	
+Skin	Skin	NTR:0000524	fibroblast of skin of scalp	fetal scalp fibroblast		primary cell	
+Skin	Skin	NTR:0000525	fibroblast of skin of right biceps			primary cell	
+Skin	Skin	NTR:0000521	fibroblast of skin of left biceps			primary cell	
+Skin	Skin	NTR:0000523	fibroblast of skin of right quadriceps			primary cell	
+Skin	Skin	NTR:0000522	fibroblast of skin of left quadriceps			primary cell	
+Skin	Skin	CL:2000010	dermis blood vessel endothelial cell	dermal endothelial cell		primary cell	
+Skin	Skin	CL:2000011	dermis lymphatic vessel endothelial cell	dermal lymphatic endothelial cell		primary cell	
+Skin	Skin	CL:2000041	dermis microvascular lymphatic vessel endothelial cell	dermal microvascular endothelial cell; HDMEC		primary cell	
+Skin	Skin	EFO:0002009	fibroblast derived cell line	cultured skin fibroblasts		tissue	
+Skin	Skin	CL:0002187	basal cell of epidermis		epidermal basal cell; epidermal basal keratinocyte	primary cell	
+Skin	Skin	EFO:0002779	BJ		foreskin fibroblast cell line	cell line	
+Skin	Skin	EFO:0009318	HFFc6	HFF	foreskin fibroblast cell line	cell line	
+Skin	Skin	EFO:0005723	GM23248	PGP1 fibroblast	skin fibroblast cell line	cell line	
+Skin	Skin	EFO:0002103	A375		melanoma cell line	cell line	
+Skin	Skin	EFO:0005712	RPMI7951		melanoma cell line	cell line	
+Skin	Skin	EFO:0005720	SK-MEL-5		melanoma cell line	cell line	
+Skin	Skin	EFO:0006268	A-431	A431	skin squamous cell carcinoma cell line	cell line	
+Skin	Skin	EFO:0006372	COLO 679		melanoma cell line	cell line	
+Skin	Skin	EFO:0002140	COLO829		melanoma cell line	cell line	
+Skin	Skin	CLO:0050680	DJM-1		skin squamous cell carcinoma cell line	cell line	
+Skin	Skin	EFO:0007748	EH		fibroblast cell line	cell line	
+Skin	Skin	EFO:0007749	EL		fibroblast cell line	cell line	
+Skin	Skin	EFO:0007750	ELR		fibroblast cell line	cell line	
+Skin	Skin	EFO:0006394	G-361		melanoma cell line	cell line	
+Skin	Skin	EFO:0005710	HFF-Myc		fibroblast cell line	cell line	
+Skin	Skin	CVCL:2943	HKA-1		skin keratoacanthoma cell line	cell line	
+Skin	Skin	CVCL:2600	MKL-1		Merkel cell carcinoma cell line	cell line	
+Skin	Skin	CLO:0009299	TE 354.T		skin basal cell carcinoma cell line	cell line	
+Skin	Skin	CLO:0034837	AG04449		fibroblast cell line	cell line	
+Skin	Skin	CLO:0033911	AG08395		fibroblast cell line	cell line	
+Skin	Skin	CLO:0033902	AG08396		fibroblast cell line	cell line	
+Skin	Skin	CLO:0021752	AG09309		fibroblast cell line	cell line	
+Skin	Skin	CLO:0021511	AG10803		fibroblast cell line	cell line	
+Skin	Skin	CLO:0011092	AG20443		fibroblast cell line	cell line	
+Skin	Skin	CLO:0016536	GM03348		fibroblast cell line	cell line	
+Skin	Skin	CLO:0018813	GM04503		fibroblast cell line	cell line	
+Skin	Skin	CLO:0018812	GM04504		fibroblast cell line	cell line	
+Skin	Hair, nails, and skin glands	UBERON:0008198	nail plate	nail		tissue	
+Skin	Hair, nails, and skin glands	CL:0000346	hair follicle dermal papilla cell	dermal papilla cell	hair follicle	primary cell	
+Skin	Hair, nails, and skin glands	CL:1000428	stem cell of epidermis	hair dermal papilla cell		primary cell	
+Skin	Hair, nails, and skin glands	CL:0002561	outer root sheath cell	hair root sheath cell		primary cell	
+Skin	Hair, nails, and skin glands	CL:2000092	hair follicular keratinocyte		hair follicle	primary cell	
+Skin	Hair, nails, and skin glands	CL:0002140	acinar cell of sebaceous gland	sebocyte		primary cell	
+Blood and immune system	Blood and immune organs	UBERON:0013756	venous blood	whole blood		tissue	
+Blood and immune system	Blood and immune organs	UBERON:0000178	blood	whole blood and PBMC mixed		primary cell	
+Blood and immune system	Blood and immune organs	CL:2000001	peripheral blood mononuclear cell	PBMC		primary cell	
+Blood and immune system	Blood and immune organs	CL:0000842	mononuclear cell	blood mononuclear cell	PBMC	primary cell	
+Blood and immune system	Blood and immune organs	UBERON:0002370	thymus			tissue	
+Blood and immune system	Blood and immune organs	UBERON:0002106	spleen			tissue	
+Blood and immune system	Blood and immune organs	UBERON:0000029	lymph node			tissue	
+Blood and immune system	Blood and immune organs	UBERON:0002372	tonsil			tissue	
+Blood and immune system	Blood and immune organs	CL:0002364	cortical thymic epithelial cell	cTEC		primary cell	
+Blood and immune system	Blood and immune organs	CL:0009070	corticomedullary thymic epithelial cell			primary cell	
+Blood and immune system	Blood and immune organs	CL:0002365	medullary thymic epithelial cell	mTEC		primary cell	
+Blood and immune system	Blood and immune organs	CL:0009071	medullary thymic epithelial cell type 1			primary cell	
+Blood and immune system	Blood and immune organs	CL:0009072	medullary thymic epithelial cell type 2			primary cell	
+Blood and immune system	Blood and immune organs	CL:0009073	medullary thymic epithelial cell type 3		corneocyte-like mTECs; post-Aire cell	primary cell	
+Blood and immune system	Blood and immune organs	CL:0009075	myo-medullary thymic epithelial cell			primary cell	
+Blood and immune system	Blood and immune organs	CL:0009076	neuro-medullary thymic epithelial cell			primary cell	
+Blood and immune system	Blood and immune organs	CL:0009078	thymic fibroblast type 1		thymic capsular fibroblast	primary cell	
+Blood and immune system	Blood and immune organs	CL:0009079	thymic fibroblast type 2		thymic interlobular fibroblast	primary cell	
+Blood and immune system	Blood and immune organs	CL:4030001	stromal cell of thymus		thymic stromal cell	primary cell	
+Blood and immune system	Blood and immune organs	CL:2000051	splenic fibroblast			primary cell	
+Blood and immune system	Blood and immune organs	CL:2000053	splenic endothelial cell			primary cell	
+Blood and immune system	Blood and immune organs	CL:0000432	reticular cell		reticulum cell	primary cell	
+Blood and immune system	Blood and immune organs	CL:0000442	follicular dendritic cell	FDC		primary cell	
+Blood and immune system	Blood and immune organs	CL:0000738	leukocyte	white blood cell	leucocyte; WBC	primary cell	
+Blood and immune system	Blood and immune organs	CL:0000542	lymphocyte			primary cell	
+Blood and immune system	Blood and immune organs	CL:0000763	myeloid cell			primary cell	
+Blood and immune system	Blood and immune organs	CVCL:3220	Ty-82		NUT carcinoma cell line	cell line	
+Blood and immune system	Stem and progenitor cells	CL:0002092	bone marrow cell	CD133+ bone marrow stem cell	hematopoietic stem cell; HSC	primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0000037	hematopoietic stem cell	HSC; CD34+ stem cell	CD34+ cell	primary cell	
+Blood and immune system	Stem and progenitor cells	UBERON:0012168	umbilical cord blood	CD133+ cord blood stem cell; cord blood	hematopoietic stem cell; HSC	primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0000837	hematopoietic multipotent progenitor cell	hematopoietic stem and progenitor cell; HSPC	hematopoietic stem cell; HSC; blood stem cell	differentiated in vitro	
+Blood and immune system	Stem and progenitor cells	CL:0001059	common myeloid progenitor, CD34-positive	CD34+ progenitor cell	CD34+ cell	primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0000049	common myeloid progenitor	CMP		primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0000557	granulocyte monocyte progenitor cell	GMP		primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0002540	mesenchymal stem cell of the bone marrow	bone marrow stromal cell; BM-MSC	MSC	primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0000050	megakaryocyte-erythroid progenitor cell	MEP	CFU-EM; CFU-MegE; colony forming unit erythroid megakaryocyte; Meg/E progenitor; megakaryocyte/erythrocyte progenitor; megakaryocyte/erythroid progenitor cell	primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0000839	myeloid lineage restricted progenitor cell			primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0000838	lymphoid lineage restricted progenitor cell			primary cell	
+Blood and immune system	Stem and progenitor cells	CL:0000936	early lymphoid progenitor		lymphoid-primed multipotent progenitor	primary cell	
+Blood and immune system	Stem and progenitor cells	CVCL:E8BV	COBL-a		cord blood derived cell line	cell line	
+Blood and immune system	Stem and progenitor cells	EFO:0005283	HS-27A		cell line	cell line	
+Blood and immune system	Stem and progenitor cells	EFO:0005282	HS-5		cell line	cell line	
+Blood and immune system	Stem and progenitor cells	CLO:0051543	HYT-1		acute myeloid leukemia cell line	cell line	
+Blood and immune system	Stem and progenitor cells	CLO:0007070	Kasumi-3		acute myeloid leukemia with minimal differentiation cell line	cell line	
+Blood and immune system	Stem and progenitor cells	EFO:0002218	KG-1		acute myeloid leukemia without maturation cell line	cell line	
+Blood and immune system	Stem and progenitor cells	CLO:0051546	StromaNKtert		bone marrow stromal cell line	cell line	
+Blood and immune system	T cells	CL:0000084	T-cell	T cell; T lymphocyte		primary cell	CL:0000624; CL:0000625
+Blood and immune system	T cells	NTR:0000537	activated T-cell	activated T cell		primary cell	
+Blood and immune system	T cells	CL:0000624	CD4-positive, alpha-beta T cell	CD4 T cell; CD4+ T cell; helper T cell		primary cell	
+Blood and immune system	T cells	CL:0000896	activated CD4-positive, alpha-beta T cell	activated CD4 T cell		primary cell	
+Blood and immune system	T cells	CL:0000895	naive thymus-derived CD4-positive, alpha-beta T cell	naive CD4 T cell	naive T cell	primary cell	
+Blood and immune system	T cells	NTR:0000497	activated naive CD4-positive, alpha-beta T cell	activated naive CD4 T cell		primary cell	
+Blood and immune system	T cells	CL:0000897	CD4-positive, alpha-beta memory T cell	memory CD4 T cell	memory T cell	primary cell	
+Blood and immune system	T cells	NTR:0000499	activated CD4-positive, alpha-beta memory T cell	activated memory CD4 T cell		primary cell	
+Blood and immune system	T cells	CL:0000899	T-helper 17 cell	Th17		primary cell	
+Blood and immune system	T cells	CL:0000792	CD4-positive, CD25-positive, alpha-beta regulatory T cell	regulatory T cell; Treg		primary cell	
+Blood and immune system	T cells	CL:0002677	naive regulatory T cell	memory and naive Treg		primary cell	
+Blood and immune system	T cells	CL:0002678	memory regulatory T cell	memory Treg		primary cell	
+Blood and immune system	T cells	CL:0000625	CD8-positive, alpha-beta T cell	CD8 T cell; CD8+ T cell; cytotoxic T cell		primary cell	
+Blood and immune system	T cells	CL:0000906	activated CD8-positive, alpha-beta T cell	activated CD8 T cell		primary cell	
+Blood and immune system	T cells	CL:0000900	naive thymus-derived CD8-positive, alpha-beta T cell	naive CD8 T cell	naive T cell	primary cell	
+Blood and immune system	T cells	NTR:0000502	activated naive CD8-positive, alpha-beta T cell	activated naive CD8 T cell		primary cell	
+Blood and immune system	T cells	CL:0000909	CD8-positive, alpha-beta memory T cell	memory CD8 T cell	memory T cell	primary cell	
+Blood and immune system	T cells	NTR:0000504	activated CD8-positive, alpha-beta memory T cell	activated memory CD8 T cell		primary cell	
+Blood and immune system	T cells	CL:0000798	gamma-delta T cell			primary cell	
+Blood and immune system	T cells	CL:0002425	early T lineage precursor	ETP	preT.ETP.Th	primary cell	
+Blood and immune system	T cells	CL:0002489	double negative thymocyte	DN thymocyte	thymocyte; CD4-CD8- T cell; double negative T cell	primary cell	
+Blood and immune system	T cells	CL:0000809	double-positive, alpha-beta thymocyte	DP thymocyte	thymocyte; DP cell	primary cell	
+Blood and immune system	T cells	CL:0000790	immature alpha-beta T cell		immature alpha-beta T lymphocyte; immature alpha-beta T-cell; immature alpha-beta T-lymphocyte	primary cell	
+Blood and immune system	T cells	CL:0000789	alpha-beta T cell		alpha-beta T lymphocyte; alpha-beta T-cell; alpha-beta T-lymphocyte	primary cell	
+Blood and immune system	T cells	CL:0000898	naive T cell		naive T lymphocyte; naive T-cell; naive T-lymphocyte	primary cell	
+Blood and immune system	T cells	CL:0000492	CD4-positive helper T cell		CD4-positive helper T lymphocyte; CD4-positive helper T-cell; CD4-positive helper T-lymphocyte; CD4-positive T-helper cell	primary cell	
+Blood and immune system	T cells	CL:0000904	central memory CD4-positive, alpha-beta T cell			primary cell	
+Blood and immune system	T cells	CL:0000905	effector memory CD4-positive, alpha-beta T cell			primary cell	
+Blood and immune system	T cells	CL:0001044	effector CD4-positive, alpha-beta T cell		effector CD4-positive, alpha-beta T-cell	primary cell	
+Blood and immune system	T cells	CL:0000934	CD4-positive, alpha-beta cytotoxic T cell		CD4-positive, alpha-beta cytotoxic T-cell	primary cell	
+Blood and immune system	T cells	CL:4033038	lung resident memory CD4-positive, alpha-beta T cell		lung resident memory CD4 T cell	primary cell	
+Blood and immune system	T cells	CL:0002038	T follicular helper cell	Tfh	T(FH)	primary cell	
+Blood and immune system	T cells	CL:0000815	regulatory T cell		regulatory T lymphocyte; regulatory T-cell; regulatory T-lymphocyte	primary cell	
+Blood and immune system	T cells	CL:0000794	CD8-positive, alpha-beta cytotoxic T cell		CD8-positive, alpha-beta cytotoxic T-cell	primary cell	
+Blood and immune system	T cells	CL:0000907	central memory CD8-positive, alpha-beta T cell			primary cell	
+Blood and immune system	T cells	CL:0000913	effector memory CD8-positive, alpha-beta T cell			primary cell	
+Blood and immune system	T cells	CL:0001062	effector memory CD8-positive, alpha-beta T cell, terminally differentiated	TEMRA CD8 T cell; TEMRA	CD8+ TEMRA; CD8-positive TEMRA	primary cell	
+Blood and immune system	T cells	CL:0001203	CD8-positive, alpha-beta memory T cell, CD45RO-positive			primary cell	
+Blood and immune system	T cells	CL:4033039	lung resident memory CD8-positive, alpha-beta T cell			primary cell	
+Blood and immune system	T cells	CL:0000795	CD8-positive, alpha-beta regulatory T cell		CD8+ regulatory T cell; CD8+ T(reg); CD8+ Treg; CD8-positive T(reg); CD8-positive Treg; CD8-positive, alpha-beta regulatory T-cell; CD8-positive, alpha-beta Treg	primary cell	
+Blood and immune system	T cells	CL:0000940	mucosal-associated invariant T cell	MAIT cell	mucosal invariant T cell; mucosal invariant T lymphocyte; mucosal invariant T-cell; mucosal invariant T-lymphocyte; mucosal-associated invariant T lymphocyte; mucosal-associated invariant T-cell; mucosal-associated invariant T-lymphocyte	primary cell	
+Blood and immune system	T cells	CL:0000814	mature NK T cell	NKT cell	mature natural killer T cell; mature natural killer T lymphocyte; mature natural killer T-cell; mature natural killer T-lymphocyte; mature NK T lymphocyte; mature NK T-cell; mature NK T-lymphocyte; mature NKT cell	primary cell	
+Blood and immune system	T cells	CL:4033069	cycling T cell		proliferating T cell	primary cell	
+Blood and immune system	T cells	EFO:0002796	Jurkat		T cell leukemia cell line; T-ALL	cell line	
+Blood and immune system	T cells	CLO:0007045	Jurkat, Clone E6-1	Jurkat E6-1	T cell leukemia cell line; T-ALL	cell line	
+Blood and immune system	T cells	CLO:0050985	ATN-1		T acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	T cells	EFO:0007074	DND-41		T acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	T cells	CLO:0050144	HD-Mar-2	HD-Mar2	T lymphoblastic lymphoma cell line	cell line	
+Blood and immune system	T cells	EFO:0022458	HPB-ALL		T acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	T cells	EFO:0022624	HuT 102		mycosis fungoides cell line	cell line	
+Blood and immune system	T cells	CVCL:2093	Ki-JK		anaplastic large cell lymphoma cell line	cell line	
+Blood and immune system	T cells	EFO:0006283	KOPT-K1		T acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	T cells	EFO:0007112	Loucy		T acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	T cells	CLO:0009068	SKW-3		T acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	Natural killer cells	CL:0000623	natural killer cell	NK cell		primary cell	
+Blood and immune system	Natural killer cells	CL:0000823	immature natural killer cell	immature NK cell		primary cell	
+Blood and immune system	Natural killer cells	CL:0000938	CD16-negative, CD56-bright natural killer cell	CD56bright NK cell	CD16-CD56bright NK cell; CD16-negative, CD56-bright NK cell; CD56-bright cytokine secreting NK cell	primary cell	
+Blood and immune system	Natural killer cells	CL:0000939	CD16-positive, CD56-dim natural killer cell	CD56dim NK cell	CD16+CD56+ NK cell; CD16-positive, CD56-dim NK cell; CD16-positive, CD56-low natural killer cell; CD16-positive, CD56-low NK cell; CD16-positive, CD56-positive NK cell; cytotoxic CD56-dim natural killer cell; cytotoxic CD56-dim NK cell	primary cell	
+Blood and immune system	Natural killer cells	CL:4033071	cycling natural killer cell		proliferating natural killer cell	primary cell	
+Blood and immune system	Natural killer cells	CL:0001065	innate lymphoid cell	ILC		primary cell	
+Blood and immune system	Natural killer cells	CL:0001069	group 2 innate lymphoid cell	ILC2	natural helper cell; nuocyte	primary cell	
+Blood and immune system	Natural killer cells	CL:0001071	group 3 innate lymphoid cell	ILC3		primary cell	
+Blood and immune system	Natural killer cells	CL:0001079	NKp44-positive group 3 innate lymphoid cell			primary cell	
+Blood and immune system	Natural killer cells	CL:0001080	NKp44-negative group 3 innate lymphoid cell			primary cell	
+Blood and immune system	Natural killer cells	CL:0001074	CD34-positive, CD56-positive, CD117-positive common innate lymphoid precursor			primary cell	
+Blood and immune system	Natural killer cells	EFO:0022649	KHYG-1		natural killer cell lymphoblastic leukemia/lymphoma cell line	cell line	
+Blood and immune system	B cells	CL:0000236	B cell	B lymphocyte	CD19	primary cell	
+Blood and immune system	B cells	CL:0000788	naive B cell			primary cell	
+Blood and immune system	B cells	CL:0001053	IgD-negative memory B cell	memory B cell		primary cell	
+Blood and immune system	B cells	EFO:0000572	lymphoblast	EBV-transformed lymphocytes	lymphoblastoid cell line; LCL	tissue	
+Blood and immune system	B cells	CL:0002045	fraction A pre-pro B cell			primary cell	
+Blood and immune system	B cells	CL:0000826	pro-B cell		pro-B lymphocyte; pro-B-cell; pro-B-lymphocyte; progenitor B cell; progenitor B lymphocyte; progenitor B-cell; progenitor B-lymphocyte	primary cell	
+Blood and immune system	B cells	CL:0002048	late pro-B cell			primary cell	
+Blood and immune system	B cells	CL:0000817	precursor B cell	pre-B cell		primary cell	
+Blood and immune system	B cells	CL:0000957	large pre-B-II cell		large pre-BII cell	primary cell	
+Blood and immune system	B cells	CL:0000954	small pre-B-II cell		small pre-BII cell	primary cell	
+Blood and immune system	B cells	CL:0000816	immature B cell		immature B lymphocyte; immature B-cell; immature B-lymphocyte; newly formed B cell	primary cell	
+Blood and immune system	B cells	CL:0000818	transitional stage B cell		transitional B cell; transitional stage B lymphocyte; transitional stage B-cell; transitional stage B-lymphocyte	primary cell	
+Blood and immune system	B cells	CL:0000819	B-1 B cell		B-1 B lymphocyte; B-1 B-cell; B-1 B-lymphocyte; B-1 cell; B1 B cell; B1 B lymphocyte; B1 B-cell; B1 B-lymphocyte; B1 cell	primary cell	
+Blood and immune system	B cells	CL:0000822	B-2 B cell		B-2 B lymphocyte; B-2 B-cell; B-2 B-lymphocyte; B2 B cell; B2 B lymphocyte; B2 B-cell; B2 B-lymphocyte; B2 cell	primary cell	
+Blood and immune system	B cells	CL:0000844	germinal center B cell		GC B cell; GC B lymphocyte; GC B-cell; GC B-lymphocyte; germinal center B lymphocyte; germinal center B-cell; germinal center B-lymphocyte	primary cell	
+Blood and immune system	B cells	CL:0000787	memory B cell		memory B lymphocyte; memory B-cell; memory B-lymphocyte	primary cell	
+Blood and immune system	B cells	CL:0000980	plasmablast			primary cell	
+Blood and immune system	B cells	CL:0000786	plasma cell		plasma B cell; plasma B-cell; plasmacyte; plasmocyte	primary cell	
+Blood and immune system	B cells	CL:0000986	IgM plasma cell			primary cell	
+Blood and immune system	B cells	CL:0000985	IgG plasma cell			primary cell	
+Blood and immune system	B cells	CL:0000987	IgA plasma cell			primary cell	
+Blood and immune system	B cells	EFO:0002784	GM12878		lymphoblastoid cell line; LCL	cell line	
+Blood and immune system	B cells	EFO:0002785	GM12891		lymphoblastoid cell line; LCL	cell line	
+Blood and immune system	B cells	EFO:0002786	GM12892		lymphoblastoid cell line; LCL	cell line	
+Blood and immune system	B cells	EFO:0030018	BLaER1		B cell leukemia cell line; B-ALL	cell line	
+Blood and immune system	B cells	EFO:0002324	Raji		Burkitt's lymphoma cell line	cell line	
+Blood and immune system	B cells	EFO:0005719	Karpas-422		B cell lymphoma cell line; DLBCL	cell line	
+Blood and immune system	B cells	EFO:0006711	OCI-LY7		B cell lymphoma cell line; DLBCL	cell line	
+Blood and immune system	B cells	EFO:0002111	ARH-77		plasma cell leukemia cell line	cell line	
+Blood and immune system	B cells	CLO:0037300	BALL-1		B acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	B cells	CLO:0050077	CTB-1		diffuse large B-cell lymphoma cell line	cell line	
+Blood and immune system	B cells	EFO:0002169	Daudi	DAUDI	Burkitt lymphoma cell line	cell line	
+Blood and immune system	B cells	EFO:0002167	DOHH2		diffuse large B-cell lymphoma cell line	cell line	
+Blood and immune system	B cells	FANTOM:ds1	DS-1		lymphangiectasia cell line	cell line	
+Blood and immune system	B cells	EFO:0005694	KMS-11		plasma cell myeloma cell line	cell line	
+Blood and immune system	B cells	CLO:0037183	MLMA		hairy cell leukemia cell line	cell line	
+Blood and immune system	B cells	EFO:0005724	MM.1S		plasma cell myeloma cell line	cell line	
+Blood and immune system	B cells	CLO:0007815	Mo		hairy cell leukemia cell line	cell line	
+Blood and immune system	B cells	EFO:0002245	NALM-6		B acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	B cells	EFO:0002246	NAMALWA		Burkitt lymphoma cell line	cell line	
+Blood and immune system	B cells	EFO:0001221	NCI-H929		plasma cell myeloma cell line	cell line	
+Blood and immune system	B cells	EFO:0005907	OCI-LY1		diffuse large B-cell lymphoma cell line	cell line	
+Blood and immune system	B cells	EFO:0006710	OCI-LY3		diffuse large B-cell lymphoma cell line	cell line	
+Blood and immune system	B cells	CLO:0051011	P30/OHK		B acute lymphoblastic leukemia cell line	cell line	
+Blood and immune system	B cells	CLO:0051009	PCM6		plasma cell myeloma cell line	cell line	
+Blood and immune system	B cells	CLO:0008867	RPMI-1788	RPMI1788	b cell line	cell line	
+Blood and immune system	B cells	EFO:0002322	RPMI8226		plasma cell myeloma cell line	cell line	
+Blood and immune system	B cells	EFO:0002357	SUDHL6		diffuse large B-cell lymphoma cell line	cell line	
+Blood and immune system	B cells	CLO:0050869	VL51	SLVL	splenic marginal zone lymphoma cell line	cell line	
+Blood and immune system	B cells	CLO:0009601	WIL2 NS	WIL2-NS	hereditary spherocytic anemia cell line	cell line	
+Blood and immune system	B cells	CLO:0051020	XP17SE LCL	XPL 17	xeroderma pigmentosum, complementation group A cell line	cell line	
+Blood and immune system	B cells	EFO:0002783	GM06990		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005333	GM08714		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005334	GM10248		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005335	GM10266		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005336	GM10847		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005353	GM12801		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005337	GM12864		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005338	GM12865		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0001159	GM12872		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0001160	GM12873		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0001161	GM12874		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0001162	GM12875		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005345	GM13976		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005346	GM13977		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005347	GM15510		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0024937	GM18498		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0024933	GM18499		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0024912	GM18502		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005332	GM18505		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0002787	GM18507		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0024919	GM18508		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0024877	GM18511		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0024890	GM18517		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0024886	GM18519		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0024898	GM18520		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005348	GM18526		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026258	GM18858		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026256	GM18861		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026250	GM18867		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026253	GM18868		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026249	GM18870		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026245	GM18873		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026238	GM18907		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026235	GM18909		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005349	GM18951		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010835	GM19023		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010836	GM19025		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0025816	GM19035		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010837	GM19043		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005350	GM19099		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005351	GM19193		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0002788	GM19238		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0002789	GM19239		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0002790	GM19240		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0027443	GM19324		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0027445	GM19328		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0027432	GM19351		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0027429	GM19372		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026790	GM19395		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026782	GM19397		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026824	GM19438		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026846	GM19452		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026863	GM19455		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026874	GM19463		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026877	GM19467		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0026875	GM19468		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0005352	GM20000		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0015908	GM21360		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0015900	GM21367		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0015895	GM21381		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0015884	GM21390		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0015947	GM21423		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0014163	GM21447		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010838	GM21515		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0014083	GM21526		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0014080	GM21528		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0014078	GM21529		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0014097	GM21576		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0013950	GM21619		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0014043	GM21717		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0014886	GM21723		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010839	GM21737		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010840	GM21786		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	CLO:0014941	GM21825		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010841	HG02571		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010842	HG02588		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010843	HG02610		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010844	HG02623		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010845	HG02642		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010846	HG02678		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010847	HG02759		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010848	HG02763		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010849	HG02798		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010850	HG02840		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010851	HG02852		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010852	HG02870		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010853	HG02884		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010854	HG02885		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010855	HG02938		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010856	HG02943		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010857	HG02970		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010858	HG02973		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010859	HG02981		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010860	HG03025		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010861	HG03039		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010862	HG03045		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010863	HG03060		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010864	HG03064		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010865	HG03066		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010866	HG03095		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010867	HG03097		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010868	HG03103		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010869	HG03108		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010870	HG03135		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010871	HG03139		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010872	HG03159		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010873	HG03175		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010874	HG03196		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010875	HG03280		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010876	HG03342		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010877	HG03354		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010878	HG03378		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010879	HG03432		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010880	HG03439		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010881	HG03442		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010882	HG03457		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010883	HG03460		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010884	HG03469		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010885	HG03520		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010886	HG03521		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010887	HG03558		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010888	HG03565		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010889	HG03571		lymphoblastoid cell line	cell line	
+Blood and immune system	B cells	EFO:0010890	HG03575		lymphoblastoid cell line	cell line	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000576	monocyte			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0001054	CD14-positive monocyte	CD14+ monocyte		primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0002057	CD14-positive, CD16-negative classical monocyte	classical monocyte		primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0002397	CD14-positive, CD16-positive monocyte	CD16+ monocyte; non-classical monocyte; intermediate monocyte		primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0002396	CD14-low, CD16-positive monocyte		non-classical monocyte	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000235	macrophage			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000840	immature conventional dendritic cell	monocyte-derived dendritic cell; moDC	dendritic cell	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000784	plasmacytoid dendritic cell	pDC		primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0001016	immature CD1a-positive Langerhans cell			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000453	Langerhans cell			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000559	promonocyte			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000860	classical monocyte		inflammatory monocyte	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0001055	CD14-positive, CD16-low monocyte		intermediate monocyte, human	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000875	non-classical monocyte		patrolling monocyte; resident monocyte	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000863	M1 macrophage	inflammatory macrophage	classically activated macrophage	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000881	perivascular macrophage			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000866	thymic macrophage			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:4033076	cycling macrophage		proliferating macrophage	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000451	dendritic cell			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000990	conventional dendritic cell	cDC	DC1; dendritic reticular cell; type 1 DC	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0002059	CD8-alpha-positive thymic conventional dendritic cell	cDC1	DC.8+.Th	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0002460	CD8-alpha-negative thymic conventional dendritic cell	cDC2	DC.8-.Th	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0002394	CD141-positive myeloid dendritic cell	CD141+ dendritic cell		primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0002399	CD1c-positive myeloid dendritic cell	CD1c+ dendritic cell		primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0000782	myeloid dendritic cell		CD11c+CD123- DC; mDC	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:0017009	Axl+ dendritic cell		AS DC, human	primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CL:4047054	migratory dendritic cell			primary cell	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	EFO:0001253	THP-1		monocytic leukemia cell line; AML	cell line	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CLO:0050983	FKH-1		acute myeloid leukemia cell line	cell line	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	EFO:0006583	HNT-34		acute myeloid leukemia cell line	cell line	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	EFO:0002242	MV4-11	MV-4-11	acute monocytic leukemia cell line	cell line	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	EFO:0022462	NOMO-1		acute monocytic leukemia cell line	cell line	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CLO:0009855	P31/FUJ		acute myeloid leukemia cell line	cell line	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	EFO:0006753	SKM-1		acute myeloid leukemia cell line	cell line	
+Blood and immune system	Monocytes, macrophages, and dendritic cells	CLO:0050122	U-937 DE-4		acute monocytic leukemia cell line	cell line	
+Blood and immune system	Granulocytes and mast cells	CL:0002193	myelocyte		granulocyte	primary cell	
+Blood and immune system	Granulocytes and mast cells	CL:0000775	neutrophil		granulocyte	primary cell	
+Blood and immune system	Granulocytes and mast cells	CL:0000771	eosinophil		granulocyte	primary cell	
+Blood and immune system	Granulocytes and mast cells	CL:0000767	basophil		granulocyte	primary cell	
+Blood and immune system	Granulocytes and mast cells	CL:0000097	mast cell			primary cell	
+Blood and immune system	Granulocytes and mast cells	CL:0000094	granulocyte		granular leucocyte; granular leukocyte; polymorphonuclear leukocyte	primary cell	
+Blood and immune system	Granulocytes and mast cells	CL:0000776	immature neutrophil		immatuer neutrophilic leukocyte; immature neutrocyte; immature neutrophil leucocyte; immature neutrophil leukocyte; immature neutrophilic leucocyte	primary cell	
+Blood and immune system	Granulocytes and mast cells	CL:0000096	mature neutrophil		mature neutrocyte; mature neutrophil leucocyte; mature neutrophil leukocyte; mature neutrophilic leucocyte; mature neutrophilic leukocyte; PMN; polymorphonuclear neutrophil; polynuclear neutrophilic leucocyte; polynuclear neutrophilic leukocyte	primary cell	
+Blood and immune system	Granulocytes and mast cells	EFO:0002793	HL-60	HL60	acute myeloid leukemia cell line; AML; promyelocytic leukemia cell line	cell line	
+Blood and immune system	Granulocytes and mast cells	EFO:0022659	EoL-1		chronic eosinophilic leukemia cell line	cell line	
+Blood and immune system	Granulocytes and mast cells	CLO:0050997	EoL-3		chronic eosinophilic leukemia cell line	cell line	
+Blood and immune system	Granulocytes and mast cells	EFO:0006607	Kasumi-1		acute myeloid leukemia with maturation cell line	cell line	
+Blood and immune system	Granulocytes and mast cells	CLO:0007072	Kasumi-6		acute myeloid leukemia with maturation cell line	cell line	
+Blood and immune system	Granulocytes and mast cells	EFO:0002798	NB4		acute promyelocytic leukemia with PML-RARA cell line	cell line	
+Blood and immune system	Granulocytes and mast cells	CLO:0009850	NKM-1		acute myeloid leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	CL:0000558	reticulocyte	erythroid cell	erythroblast	primary cell	
+Blood and immune system	Red blood cells and platelets	CL:0000547	proerythroblast		rubriblast	primary cell	
+Blood and immune system	Red blood cells and platelets	CL:0000765	erythroblast		normoblast	primary cell	
+Blood and immune system	Red blood cells and platelets	CL:0000552	orthochromatic erythroblast		acidophilic erythroblast; eosinophilic erythroblast; late erythoblast; orthochromatic normoblast; pyknotic eto enrythroblast	primary cell	
+Blood and immune system	Red blood cells and platelets	CL:0000232	erythrocyte	red blood cell; RBC		primary cell	
+Blood and immune system	Red blood cells and platelets	CL:0000556	megakaryocyte		megacaryocyte; megalocaryocyte; megalokaryocyte	primary cell	
+Blood and immune system	Red blood cells and platelets	CL:4033018	lung megakaryocyte		lung resident megakaryocyte; lung-resident megakaryocyte	primary cell	
+Blood and immune system	Red blood cells and platelets	CL:0000233	platelet	platelets	anucleate thrombocyte; blood platelet; enucleate thrombocyte	primary cell	
+Blood and immune system	Red blood cells and platelets	EFO:0002067	K562	K-562	chronic myeloid leukemia cell line; CML; erythroleukemia	cell line	
+Blood and immune system	Red blood cells and platelets	EFO:0003037	CMK		down syndrome cell line	cell line	
+Blood and immune system	Red blood cells and platelets	CLO:0051023	EEB		acute erythroid leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	CLO:0051545	F-36E		acute erythroid leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	CLO:0051549	F-36P		acute erythroid leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	EFO:0007598	HAP-1		chronic myelogenous leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	EFO:0005903	KBM-7		chronic myelogenous leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	EFO:0022565	KCL-22		chronic myelogenous leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	EFO:0002222	Ku812	KU812	chronic myelogenous leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	CLO:0051548	M-MOK		acute megakaryoblastic leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	EFO:0002232	MEG-01		chronic myelogenous leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	CVCL:1832	MEG-A2		chronic myelogenous leukemia cell line	cell line	
+Blood and immune system	Red blood cells and platelets	CVCL:2116	MKPL-1		acute megakaryoblastic leukemia cell line	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0003042	H1	H1-hESC; WA01	embryonic stem cell line; ES cell; hESC; embryonic stem cell; ESC; pluripotent stem cell	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0005904	H7	H7-hESC; WA07	embryonic stem cell line; ES cell; hESC; embryonic stem cell; ESC; pluripotent stem cell	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0003045	H9	H9-hESC; WA09	embryonic stem cell line; ES cell; hESC; embryonic stem cell; ESC; pluripotent stem cell	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0007089	HUES64		embryonic stem cell line; ES cell; hESC; embryonic stem cell; ESC; pluripotent stem cell	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0005901	ELF-1		embryonic stem cell line	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0007076	ES-I3		embryonic stem cell line	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0007083	HUES48		embryonic stem cell line	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0007086	HUES6		embryonic stem cell line	cell line	
+Embryonic and iPS cells	Embryonic stem cells	EFO:0007116	UCSF4		embryonic stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0009747	WTC11		iPS cell line; iPSC; iPSC line; pluripotent stem cell; induced pluripotent stem cell	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007950	GM23338	PGP1 iPSC	iPS cell line; iPSC; iPSC line; pluripotent stem cell; induced pluripotent stem cell	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007096	iPS DF 19.11		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007097	iPS DF 4.7		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007098	iPS DF 6.9		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007099	iPS-11a		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007102	iPS-15b		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007105	iPS-18a		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007107	iPS-18c		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007108	iPS-20b		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007952	iPS-NIHi11		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007953	iPS-NIHi7		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007599	L1-S8		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Induced pluripotent stem cells	EFO:0007600	L1-S8R		induced pluripotent stem cell line	cell line	
+Embryonic and iPS cells	Germ layers	CL:0000221	ectodermal cell	ectoderm		differentiated in vitro	
+Embryonic and iPS cells	Germ layers	NTR:0000856	mesendoderm			differentiated in vitro	
+Embryonic and iPS cells	Germ layers	CL:0000223	endodermal cell	endoderm	definitive endoderm	differentiated in vitro	
+Embryonic and iPS cells	Germ layers	CL:0000222	mesodermal cell	mesoderm		differentiated in vitro	
+Embryonic and iPS cells	Germ layers	UBERON:0002101	limb	embryonic limb		tissue	
+Embryonic and iPS cells	Germ layers	UBERON:8300001	right forelimb		embryonic upper limb	tissue	
+Embryonic and iPS cells	Germ layers	UBERON:8300002	left forelimb		embryonic upper limb	tissue	
+Embryonic and iPS cells	Germ layers	UBERON:8300003	right hindlimb		embryonic lower limb	tissue	
+Embryonic and iPS cells	Germ layers	UBERON:8300004	left hindlimb		embryonic lower limb	tissue	
+Embryonic and iPS cells	Germ layers	UBERON:0012314	embryonic facial prominence			tissue	
+Mixed or mislabeled samples	Mixed or mislabeled samples	UBERON:0001637	artery			tissue	
+Mixed or mislabeled samples	Mixed or mislabeled samples	UBERON:0001359	cerebrospinal fluid	CSF	CSF	tissue	
+Mixed or mislabeled samples	Mixed or mislabeled samples	UBERON:0001135	smooth muscle tissue			tissue	
+Mixed or mislabeled samples	Mixed or mislabeled samples	UBERON:0007023	adult organism			primary cell	
+Mixed or mislabeled samples	Mixed or mislabeled samples	CL:0002453	oligodendrocyte precursor cell	OPC		primary cell	

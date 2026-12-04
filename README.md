@@ -1,9 +1,30 @@
 # E2GScore
 
+[![PyPI](https://img.shields.io/pypi/v/e2gscore)](https://pypi.org/project/e2gscore/)
+[![Tests](https://github.com/cthe4801/e2gscore/actions/workflows/package.yml/badge.svg)](https://github.com/cthe4801/e2gscore/actions/workflows/package.yml)
+[![bioRxiv](https://img.shields.io/badge/bioRxiv-2026.11.24.769033-b31b1b)](https://doi.org/10.64898/2026.11.24.769033)
+
 Score enhancer–gene pairs with a sequence-to-function model, evaluate the scores against CRISPRi screens, and map
 enhancer–gene links genome-wide (E2GMap).
 
 **Browse the genome-wide enhancer–gene map at [e2gscore.com](https://e2gscore.com).**
+
+## Quick start
+
+```bash
+pip install e2gscore
+```
+
+```python
+import e2gscore as e2g
+e2g.predict_links("ALB", "liver")         # find the enhancers of ALB in liver
+e2g.score("ALB", "liver", "peaks.bed")    # or score yours
+```
+
+The first call sets up the model by itself. Cell types go by name, and no genome or annotation file is needed. See the [guide](docs/quickstart.md), the
+[tutorial](docs/tutorial.ipynb), every function in the [reference](docs/reference.md), and the [changelog](CHANGELOG.md). The rest of this page is for re-running the papers.
+
+## The papers
 
 This repository holds the code, the configurations, the CRISPRi benchmark tables and the per-pair scores of two papers:
 
@@ -183,6 +204,7 @@ elements and readouts.
 | `experts/` | the expert models refit with hold-one-chromosome-out cross-validation |
 | `scripts/` | evaluation and checks, derivations of tables from runs, AlphaGenome 2, builders of the inputs ([index](scripts/README.md)) |
 | `tests/` | checks without weights (`tests/test_*.py`, all run by `python3 tests/run_all.py`) and on a model's real weights (`tests/weights/`): [tests/README.md](tests/README.md) |
+| `e2gscore/`, `pyproject.toml` | the Python package ([quick start](docs/quickstart.md), [how it is built](docs/package.md)) |
 | `docs/` | [parameters](docs/parameters.md), [running the models](docs/scoring.md), [re-running an experiment](docs/rerun.md), [extending](docs/extending.md), [baselines](docs/baselines.md), [data](docs/data.md) |
 | `requirements-*.txt` | one environment per model; `requirements-base.txt` for everything without a model |
 | `AGENTS.md` | the same instructions in a compact form for coding agents |

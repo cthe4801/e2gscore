@@ -1,0 +1,1226 @@
+track	assay	strand	cell_type	stage	used	scale	sample	source	note
+0	procap	+	EFO:0002106		1	1	A673, PRO-cap	encode	
+1	procap	+	EFO:0001099		1	1	Caco-2, PRO-cap	encode	
+2	procap	+	EFO:0002067		1	1	K562, PRO-cap	encode	
+3	procap	+	EFO:0002819		1	1	Calu3, PRO-cap	encode	
+4	procap	+	CL:0002618		1	1	endothelial cell of umbilical vein, PRO-cap	encode	
+5	procap	+	EFO:0001200		1	1	MCF 10A, PRO-cap	encode	
+6	procap	-	EFO:0002106		1	1	A673, PRO-cap	encode	
+7	procap	-	EFO:0001099		1	1	Caco-2, PRO-cap	encode	
+8	procap	-	EFO:0002067		1	1	K562, PRO-cap	encode	
+9	procap	-	EFO:0002819		1	1	Calu3, PRO-cap	encode	
+10	procap	-	CL:0002618		1	1	endothelial cell of umbilical vein, PRO-cap	encode	
+11	procap	-	EFO:0001200		1	1	MCF 10A, PRO-cap	encode	
+0	cage	+	CL:0000077		1	1	mesothelial cell, LQhCAGE	fantom	
+1	cage	+	CL:0000136		1	1	fat cell, LQhCAGE	fantom	
+2	cage	+	CL:0000767		1	1	basophil, LQhCAGE	fantom	
+3	cage	+	CL:0000771		1	1	eosinophil, LQhCAGE	fantom	
+4	cage	+	CL:0000775		1	1	neutrophil, LQhCAGE	fantom	
+5	cage	+	CL:0000784		1	1	plasmacytoid dendritic cell, LQhCAGE	fantom	
+6	cage	+	CL:0000840		1	1	immature conventional dendritic cell, LQhCAGE	fantom	
+7	cage	+	CL:0000895		1	1	naive thymus-derived CD4-positive, alpha-beta T cell, LQhCAGE	fantom	
+8	cage	+	CL:0002092		1	1	bone marrow cell, LQhCAGE	fantom	
+9	cage	+	CL:0002166		1	1	epithelial cell of Malassez, LQhCAGE	fantom	
+10	cage	+	CL:0002167		1	1	olfactory epithelial cell, LQhCAGE	fantom	
+11	cage	+	CL:0002193		1	1	myelocyte, LQhCAGE	fantom	
+12	cage	+	CL:0002397		1	1	CD14-positive, CD16-positive monocyte, LQhCAGE	fantom	
+13	cage	+	CL:0002677		1	1	naive regulatory T cell, LQhCAGE	fantom	
+14	cage	+	UBERON:0012168		1	1	umbilical cord blood, LQhCAGE	fantom	
+15	cage	+	CL:0000047		1	1	neuronal stem cell, hCAGE	fantom	
+16	cage	+	CL:0000062		1	1	osteoblast, hCAGE	fantom	
+17	cage	+	CL:0000077		1	1	mesothelial cell, hCAGE	fantom	
+18	cage	+	CL:0000097		1	1	mast cell, hCAGE	fantom	
+19	cage	+	CL:0000134		1	1	mesenchymal cell, hCAGE	fantom	
+20	cage	+	CL:0000138		1	1	chondrocyte, hCAGE	fantom	
+21	cage	+	CL:0000182		1	1	hepatocyte, hCAGE	fantom	
+22	cage	+	CL:0000188		1	1	cell of skeletal muscle, hCAGE	fantom	
+23	cage	+	CL:0000214		1	1	synovial cell, hCAGE	fantom	
+24	cage	+	CL:0000216		1	1	Sertoli cell, hCAGE	fantom	
+25	cage	+	CL:0000235		1	1	macrophage, hCAGE	fantom	
+26	cage	+	CL:0000307		1	1	tracheal epithelial cell, hCAGE	fantom	
+27	cage	+	CL:0000312		1	1	keratinocyte, hCAGE	fantom	
+28	cage	+	CL:0000322		1	1	pneumocyte, hCAGE	fantom	
+29	cage	+	CL:0000388		1	1	tendon cell, hCAGE	fantom	
+30	cage	+	CL:0000453		1	1	Langerhans cell, hCAGE	fantom	
+31	cage	+	CL:0000515		1	1	skeletal muscle myoblast, hCAGE	fantom	
+32	cage	+	CL:0000540		1	1	neuron, hCAGE	fantom	
+33	cage	+	CL:0000558		1	1	reticulocyte, hCAGE	fantom	
+34	cage	+	CL:0000569		1	1	cardiac mesenchymal cell, hCAGE	fantom	
+35	cage	+	CL:0000575		1	1	corneal epithelial cell, hCAGE	fantom	
+36	cage	+	CL:0000576		1	1	monocyte, hCAGE	fantom	
+37	cage	+	CL:0000594		1	1	skeletal muscle satellite cell, hCAGE	fantom	
+38	cage	+	CL:0000623		1	1	natural killer cell, hCAGE	fantom	
+39	cage	+	CL:0000650		1	1	mesangial cell, hCAGE	fantom	
+40	cage	+	CL:0000708		1	1	leptomeningeal cell, hCAGE	fantom	
+41	cage	+	CL:0000731		1	1	urothelial cell, hCAGE	fantom	
+42	cage	+	CL:0000746		0	1	cardiac muscle cell, hCAGE	fantom	expresses almost no heart muscle genes
+43	cage	+	CL:0000767		1	1	basophil, hCAGE	fantom	
+44	cage	+	CL:0000775		1	1	neutrophil, hCAGE	fantom	
+45	cage	+	CL:0000784		1	1	plasmacytoid dendritic cell, hCAGE	fantom	
+46	cage	+	CL:0000798		1	1	gamma-delta T cell, hCAGE	fantom	
+47	cage	+	CL:0000840		1	1	immature conventional dendritic cell, hCAGE	fantom	
+48	cage	+	CL:0001016		1	1	immature CD1a-positive Langerhans cell, hCAGE	fantom	
+49	cage	+	CL:0002057		1	1	CD14-positive, CD16-negative classical monocyte, hCAGE	fantom	
+50	cage	+	CL:0002138		1	1	endothelial cell of lymphatic vessel, hCAGE	fantom	
+51	cage	+	CL:0002140		1	1	acinar cell of sebaceous gland, hCAGE	fantom	
+52	cage	+	CL:0002144		1	1	capillary endothelial cell, hCAGE	fantom	
+53	cage	+	CL:0002166		1	1	epithelial cell of Malassez, hCAGE	fantom	
+54	cage	+	CL:0002167		1	1	olfactory epithelial cell, hCAGE	fantom	
+55	cage	+	CL:0002188		1	1	glomerular endothelial cell, hCAGE	fantom	
+56	cage	+	CL:0002224		1	1	lens epithelial cell, hCAGE	fantom	
+57	cage	+	CL:0002231		1	1	epithelial cell of prostate, hCAGE	fantom	
+58	cage	+	CL:0002252		1	1	epithelial cell of esophagus, hCAGE	fantom	
+59	cage	+	CL:0002304		1	1	non-pigmented ciliary epithelial cell, hCAGE	fantom	
+60	cage	+	CL:0002306		1	1	epithelial cell of proximal tubule, hCAGE	fantom	
+61	cage	+	CL:0002327		1	1	mammary gland epithelial cell, hCAGE	fantom	
+62	cage	+	CL:0002328		1	1	bronchial epithelial cell, hCAGE	fantom	
+63	cage	+	CL:0002363		1	1	keratocyte, hCAGE	fantom	
+64	cage	+	CL:0002367		1	1	trabecular meshwork cell, hCAGE	fantom	
+65	cage	+	CL:0002368		1	1	respiratory epithelial cell, hCAGE	fantom	
+66	cage	+	CL:0002372		1	1	myotube, hCAGE	fantom	
+67	cage	+	CL:0002397		1	1	CD14-positive, CD16-positive monocyte, hCAGE	fantom	
+68	cage	+	CL:0002453		0	1	oligodendrocyte precursor cell, hCAGE	fantom	measured lung epithelium
+69	cage	+	CL:0002504		1	1	enteric smooth muscle cell, hCAGE	fantom	
+70	cage	+	CL:0002521		1	1	subcutaneous fat cell, hCAGE	fantom	
+71	cage	+	CL:0002536		1	1	amniotic epithelial cell, hCAGE	fantom	
+72	cage	+	CL:0002537		1	1	amnion mesenchymal stem cell, hCAGE	fantom	
+73	cage	+	CL:0002539		1	1	aortic smooth muscle cell, hCAGE	fantom	
+74	cage	+	CL:0002540		1	1	mesenchymal stem cell of the bone marrow, hCAGE	fantom	
+75	cage	+	CL:0002543		1	1	vein endothelial cell, hCAGE	fantom	
+76	cage	+	CL:0002544		1	1	aortic endothelial cell, hCAGE	fantom	
+77	cage	+	CL:0002545		1	1	thoracic aorta endothelial cell, hCAGE	fantom	
+78	cage	+	CL:0002547		1	1	fibroblast of the aortic adventitia, hCAGE	fantom	
+79	cage	+	CL:0002548		1	1	cardiac fibroblast, hCAGE	fantom	
+80	cage	+	CL:0002549		1	1	fibroblast of choroid plexus, hCAGE	fantom	
+81	cage	+	CL:0002550		1	1	fibroblast of the conjuctiva, hCAGE	fantom	
+82	cage	+	CL:0002551		1	1	fibroblast of dermis, hCAGE	fantom	
+83	cage	+	CL:0002552		1	1	fibroblast of gingiva, hCAGE	fantom	
+84	cage	+	CL:0002553		1	1	lung fibroblast, hCAGE	fantom	
+85	cage	+	CL:0002554		1	1	fibroblast of lymphatic vessel, hCAGE	fantom	
+86	cage	+	CL:0002555		1	1	fibroblast of mammary gland, hCAGE	fantom	
+87	cage	+	CL:0002556		1	1	fibroblast of periodontium, hCAGE	fantom	
+88	cage	+	CL:0002557		1	1	fibroblast of pulmonary artery, hCAGE	fantom	
+89	cage	+	CL:0002558		1	1	fibroblast of villous mesenchyme, hCAGE	fantom	
+90	cage	+	CL:0002561		1	1	outer root sheath cell, hCAGE	fantom	
+91	cage	+	CL:0002563		1	1	intestinal epithelial cell, hCAGE	fantom	
+92	cage	+	CL:0002564		1	1	nucleus pulposus cell of intervertebral disc, hCAGE	fantom	
+93	cage	+	CL:0002565		1	1	iris pigment epithelial cell, hCAGE	fantom	
+94	cage	+	CL:0002566		1	1	dark melanocyte, hCAGE	fantom	
+95	cage	+	CL:0002567		1	1	light melanocyte, hCAGE	fantom	
+96	cage	+	CL:0002568		1	1	mesenchymal stem cell of Wharton's jelly, hCAGE	fantom	
+97	cage	+	CL:0002569		1	1	mesenchymal stem cell of umbilical cord, hCAGE	fantom	
+98	cage	+	CL:0002570		1	1	mesenchymal stem cell of adipose, hCAGE	fantom	
+99	cage	+	CL:0002571		1	1	hepatic mesenchymal stem cell, hCAGE	fantom	
+100	cage	+	CL:0002572		1	1	vertebral mesenchymal stem cell, hCAGE	fantom	
+101	cage	+	CL:0002573		1	1	Schwann cell, hCAGE	fantom	
+102	cage	+	CL:0002574		1	1	stromal cell of pancreas, hCAGE	fantom	
+103	cage	+	CL:0002575		1	1	central nervous system pericyte, hCAGE	fantom	
+104	cage	+	CL:0002576		1	1	perineural cell, hCAGE	fantom	
+105	cage	+	CL:0002577		1	1	placental epithelial cell, hCAGE	fantom	
+106	cage	+	CL:0002579		1	1	omentum preadipocyte, hCAGE	fantom	
+107	cage	+	CL:0002580		1	1	preadipocyte of the breast, hCAGE	fantom	
+108	cage	+	CL:0002581		1	1	perirenal preadipocyte, hCAGE	fantom	
+109	cage	+	CL:0002582		1	1	visceral preadipocyte, hCAGE	fantom	
+110	cage	+	CL:0002583		1	1	subcutaneous preadipocyte, hCAGE	fantom	
+111	cage	+	CL:0002584		1	1	renal cortical epithelial cell, hCAGE	fantom	
+112	cage	+	CL:0002586		1	1	retinal pigment epithelial cell, hCAGE	fantom	
+113	cage	+	CL:0002588		1	1	smooth muscle cell of the umbilical vein, hCAGE	fantom	
+114	cage	+	CL:0002589		1	1	smooth muscle cell of the brachiocephalic vasculature, hCAGE	fantom	
+115	cage	+	CL:0002590		1	1	smooth muscle cell of the brain vasculature, hCAGE	fantom	
+116	cage	+	CL:0002591		1	1	smooth muscle cell of the pulmonary artery, hCAGE	fantom	
+117	cage	+	CL:0002592		1	1	smooth muscle cell of the coronary artery, hCAGE	fantom	
+118	cage	+	CL:0002593		1	1	smooth muscle cell of the internal thoracic artery, hCAGE	fantom	
+119	cage	+	CL:0002594		1	1	smooth muscle cell of the umbilical artery, hCAGE	fantom	
+120	cage	+	CL:0002595		1	1	smooth muscle cell of the subclavian artery, hCAGE	fantom	
+121	cage	+	CL:0002596		1	1	smooth muscle cell of the carotid artery, hCAGE	fantom	
+122	cage	+	CL:0002597		1	1	smooth muscle cell of bladder, hCAGE	fantom	
+123	cage	+	CL:0002598		1	1	bronchial smooth muscle cell, hCAGE	fantom	
+124	cage	+	CL:0002599		1	1	smooth muscle cell of the esophagus, hCAGE	fantom	
+125	cage	+	CL:0002600		1	1	smooth muscle cell of trachea, hCAGE	fantom	
+126	cage	+	CL:0002601		1	1	uterine smooth muscle cell, hCAGE	fantom	
+127	cage	+	CL:0002602		1	1	annulus pulposus cell, hCAGE	fantom	
+128	cage	+	CL:0002603		1	1	astrocyte of the cerebellum, hCAGE	fantom	
+129	cage	+	CL:0002605		1	1	astrocyte of the cerebral cortex, hCAGE	fantom	
+130	cage	+	CL:0002615		1	1	adipocyte of omentum tissue, hCAGE	fantom	
+131	cage	+	CL:0002616		1	1	perirenal adipocyte cell, hCAGE	fantom	
+132	cage	+	CL:0002617		1	1	adipocyte of breast, hCAGE	fantom	
+133	cage	+	CL:0002618		1	1	endothelial cell of umbilical vein, hCAGE	fantom	
+134	cage	+	CL:0002620		1	1	skin fibroblast, hCAGE	fantom	
+135	cage	+	CL:0002621		1	1	gingival epithelial cell, hCAGE	fantom	
+136	cage	+	CL:0002622		1	1	prostate stromal cell, hCAGE	fantom	
+137	cage	+	CL:0002623		1	1	acinar cell of salivary gland, hCAGE	fantom	
+138	cage	+	CL:0002677		1	1	naive regulatory T cell, hCAGE	fantom	
+139	cage	+	CL:1000280		1	1	smooth muscle cell of colon, hCAGE	fantom	
+140	cage	+	CL:1000413		1	1	endothelial cell of artery, hCAGE	fantom	
+141	cage	+	CL:1000428		1	1	stem cell of epidermis, hCAGE	fantom	
+142	cage	+	CL:1000487		1	1	smooth muscle cell of prostate, hCAGE	fantom	
+143	cage	+	CL:1000494		1	1	nephron tubule epithelial cell, hCAGE	fantom	
+144	cage	+	EFO:0001086		1	1	A549, hCAGE	fantom	
+145	cage	+	EFO:0001099		1	1	Caco-2, hCAGE	fantom	
+146	cage	+	EFO:0001182		0	1	HEK293, hCAGE	fantom	measured a virus-infected culture
+147	cage	+	EFO:0001187		1	1	HepG2, hCAGE	fantom	
+148	cage	+	EFO:0001253		1	1	THP-1, hCAGE	fantom	
+149	cage	+	EFO:0002059		1	1	HT1080, hCAGE	fantom	
+150	cage	+	EFO:0002067		1	1	K562, hCAGE	fantom	
+151	cage	+	EFO:0002074		1	1	PC-3, hCAGE	fantom	
+152	cage	+	EFO:0002101		1	1	A172, hCAGE	fantom	
+153	cage	+	EFO:0002179		1	1	G401, hCAGE	fantom	
+154	cage	+	EFO:0002285		1	1	NCI-H226, hCAGE	fantom	
+155	cage	+	EFO:0002324		1	1	Raji, hCAGE	fantom	
+156	cage	+	EFO:0002784		1	1	GM12878, hCAGE	fantom	
+157	cage	+	EFO:0002791		1	1	HeLa-S3, hCAGE	fantom	
+158	cage	+	EFO:0002793		1	1	HL-60, hCAGE	fantom	
+159	cage	+	EFO:0002796		1	1	Jurkat, hCAGE	fantom	
+160	cage	+	EFO:0002860		1	1	SK-N-MC, hCAGE	fantom	
+161	cage	+	EFO:0003044		1	1	NCI-H460, hCAGE	fantom	
+162	cage	+	EFO:0005441		1	1	DU 145, hCAGE	fantom	
+163	cage	+	UBERON:0000002		1	1	uterine cervix, hCAGE	fantom	
+164	cage	+	UBERON:0000007		1	1	pituitary gland, hCAGE	fantom	
+165	cage	+	UBERON:0000014		1	1	zone of skin, hCAGE	fantom	
+166	cage	+	UBERON:0000019		1	1	camera-type eye, hCAGE	fantom	
+167	cage	+	UBERON:0000029		1	1	lymph node, hCAGE	fantom	
+168	cage	+	UBERON:0000057		1	1	urethra, hCAGE	fantom	
+169	cage	+	UBERON:0000178		1	1	blood, hCAGE	fantom	
+170	cage	+	UBERON:0000305		1	1	amnion, hCAGE	fantom	
+171	cage	+	UBERON:0000310		1	1	breast, hCAGE	fantom	
+172	cage	+	UBERON:0000341		1	1	throat, hCAGE	fantom	
+173	cage	+	UBERON:0000473		1	1	testis, hCAGE	fantom	
+174	cage	+	UBERON:0000920		1	1	egg chorion, hCAGE	fantom	
+175	cage	+	UBERON:0000941		1	1	cranial nerve II, hCAGE	fantom	
+176	cage	+	UBERON:0000945		1	1	stomach, hCAGE	fantom	
+177	cage	+	UBERON:0000947		1	1	aorta, hCAGE	fantom	
+178	cage	+	UBERON:0000948		1	1	heart, hCAGE	fantom	
+179	cage	+	UBERON:0000955		1	1	brain, hCAGE	fantom	
+180	cage	+	UBERON:0000966		1	1	retina, hCAGE	fantom	
+181	cage	+	UBERON:0000988		1	1	pons, hCAGE	fantom	
+182	cage	+	UBERON:0000989		1	1	penis, hCAGE	fantom	
+183	cage	+	UBERON:0000992		1	1	female gonad, hCAGE	fantom	
+184	cage	+	UBERON:0000995		1	1	uterus, hCAGE	fantom	
+185	cage	+	UBERON:0000996		1	1	vagina, hCAGE	fantom	
+186	cage	+	UBERON:0000998		1	1	seminal vesicle, hCAGE	fantom	
+187	cage	+	UBERON:0001000		1	1	vas deferens, hCAGE	fantom	
+188	cage	+	UBERON:0001013		1	1	adipose tissue, hCAGE	fantom	
+189	cage	+	UBERON:0001043		1	1	esophagus, hCAGE	fantom	
+190	cage	+	UBERON:0001044		1	1	saliva-secreting gland, hCAGE	fantom	
+191	cage	+	UBERON:0001052		1	1	rectum, hCAGE	fantom	
+192	cage	+	UBERON:0001103		1	1	diaphragm, hCAGE	fantom	
+193	cage	+	UBERON:0001134		1	1	skeletal muscle tissue, hCAGE	fantom	
+194	cage	+	UBERON:0001135		0	1	smooth muscle tissue, hCAGE	fantom	measured smooth muscle and small intestine
+195	cage	+	UBERON:0001154		1	1	vermiform appendix, hCAGE	fantom	
+196	cage	+	UBERON:0001155		1	1	colon, hCAGE	fantom	
+197	cage	+	UBERON:0001255		1	1	urinary bladder, hCAGE	fantom	
+198	cage	+	UBERON:0001264		1	1	pancreas, hCAGE	fantom	
+199	cage	+	UBERON:0001301		1	1	epididymis, hCAGE	fantom	
+200	cage	+	UBERON:0001359		0	1	cerebrospinal fluid, hCAGE	fantom	measured muscle and brain tissue
+201	cage	+	UBERON:0001389		1	1	soleus muscle, hCAGE	fantom	
+202	cage	+	UBERON:0001602		1	1	medial rectus extraocular muscle, hCAGE	fantom	
+203	cage	+	UBERON:0001603		1	1	lateral rectus extra-ocular muscle, hCAGE	fantom	
+204	cage	+	UBERON:0001637		0	1	artery, hCAGE	fantom	measured mostly skeletal muscle
+205	cage	+	UBERON:0001638		1	1	vein, hCAGE	fantom	
+206	cage	+	UBERON:0001723		1	1	tongue, hCAGE	fantom	
+207	cage	+	UBERON:0001736		1	1	submandibular gland, hCAGE	fantom	
+208	cage	+	UBERON:0001797		1	1	vitreous humor, hCAGE	fantom	
+209	cage	+	UBERON:0001831		1	1	parotid gland, hCAGE	fantom	
+210	cage	+	UBERON:0001870		1	1	frontal cortex, hCAGE	fantom	
+211	cage	+	UBERON:0001871		1	1	temporal lobe, hCAGE	fantom	
+212	cage	+	UBERON:0001872		1	1	parietal lobe, hCAGE	fantom	
+213	cage	+	UBERON:0001873		1	1	caudate nucleus, hCAGE	fantom	
+214	cage	+	UBERON:0001874		1	1	putamen, hCAGE	fantom	
+215	cage	+	UBERON:0001875		1	1	globus pallidus, hCAGE	fantom	
+216	cage	+	UBERON:0001876		1	1	amygdala, hCAGE	fantom	
+217	cage	+	UBERON:0001882		1	1	nucleus accumbens, hCAGE	fantom	
+218	cage	+	UBERON:0001894		1	1	diencephalon, hCAGE	fantom	
+219	cage	+	UBERON:0001896		1	1	medulla oblongata, hCAGE	fantom	
+220	cage	+	UBERON:0001897		1	1	dorsal plus ventral thalamus, hCAGE	fantom	
+221	cage	+	UBERON:0001905		1	1	pineal body, hCAGE	fantom	
+222	cage	+	UBERON:0001954		1	1	Ammon's horn, hCAGE	fantom	
+223	cage	+	UBERON:0001987		1	1	placenta, hCAGE	fantom	
+224	cage	+	UBERON:0002021		1	1	occipital lobe, hCAGE	fantom	
+225	cage	+	UBERON:0002022		1	1	insula, hCAGE	fantom	
+226	cage	+	UBERON:0002037		1	1	cerebellum, hCAGE	fantom	
+227	cage	+	UBERON:0002038		1	1	substantia nigra, hCAGE	fantom	
+228	cage	+	UBERON:0002046		1	1	thyroid gland, hCAGE	fantom	
+229	cage	+	UBERON:0002048		1	1	lung, hCAGE	fantom	
+230	cage	+	UBERON:0002079		1	1	left cardiac atrium, hCAGE	fantom	
+231	cage	+	UBERON:0002084		1	1	heart left ventricle, hCAGE	fantom	
+232	cage	+	UBERON:0002106		1	1	spleen, hCAGE	fantom	
+233	cage	+	UBERON:0002107		1	1	liver, hCAGE	fantom	
+234	cage	+	UBERON:0002108		1	1	small intestine, hCAGE	fantom	
+235	cage	+	UBERON:0002110		1	1	gallbladder, hCAGE	fantom	
+236	cage	+	UBERON:0002113		1	1	kidney, hCAGE	fantom	
+237	cage	+	UBERON:0002114		1	1	duodenum, hCAGE	fantom	
+238	cage	+	UBERON:0002118		0	1	right ovary, hCAGE	fantom	measured cells cultured from an ovarian cancer
+239	cage	+	UBERON:0002119		0	1	left ovary, hCAGE	fantom	measured cells cultured from an ovarian cancer
+240	cage	+	UBERON:0002134		1	1	tricuspid valve, hCAGE	fantom	
+241	cage	+	UBERON:0002135		1	1	mitral valve, hCAGE	fantom	
+242	cage	+	UBERON:0002146		1	1	pulmonary valve, hCAGE	fantom	
+243	cage	+	UBERON:0002148		1	1	locus ceruleus, hCAGE	fantom	
+244	cage	+	UBERON:0002171		1	1	lower lobe of right lung, hCAGE	fantom	
+245	cage	+	UBERON:0002240		1	1	spinal cord, hCAGE	fantom	
+246	cage	+	UBERON:0002331		1	1	umbilical cord, hCAGE	fantom	
+247	cage	+	UBERON:0002336		1	1	corpus callosum, hCAGE	fantom	
+248	cage	+	UBERON:0002360		1	1	meninx, hCAGE	fantom	
+249	cage	+	UBERON:0002363		1	1	dura mater, hCAGE	fantom	
+250	cage	+	UBERON:0002367		1	1	prostate gland, hCAGE	fantom	
+251	cage	+	UBERON:0002369		1	1	adrenal gland, hCAGE	fantom	
+252	cage	+	UBERON:0002370		1	1	thymus, hCAGE	fantom	
+253	cage	+	UBERON:0002371		0	1	bone marrow, hCAGE	fantom	measured bone tissue
+254	cage	+	UBERON:0002372		1	1	tonsil, hCAGE	fantom	
+255	cage	+	UBERON:0002448		1	1	fungiform papilla, hCAGE	fantom	
+256	cage	+	UBERON:0002581		1	1	postcentral gyrus, hCAGE	fantom	
+257	cage	+	UBERON:0002702		1	1	middle frontal gyrus, hCAGE	fantom	
+258	cage	+	UBERON:0002771		1	1	middle temporal gyrus, hCAGE	fantom	
+259	cage	+	UBERON:0002902		1	1	occipital pole, hCAGE	fantom	
+260	cage	+	UBERON:0003112		1	1	olfactory region, hCAGE	fantom	
+261	cage	+	UBERON:0003126		1	1	trachea, hCAGE	fantom	
+262	cage	+	UBERON:0003701		1	1	calcaneal tendon, hCAGE	fantom	
+263	cage	+	UBERON:0003729		1	1	mouth mucosa, hCAGE	fantom	
+264	cage	+	UBERON:0004225		1	1	respiratory system smooth muscle, hCAGE	fantom	
+265	cage	+	UBERON:0005795		1	1	embryonic uterus, hCAGE	fantom	
+266	cage	+	UBERON:0006322		1	1	inferior rectus extraocular muscle, hCAGE	fantom	
+267	cage	+	UBERON:0006323		1	1	superior rectus extraocular muscle, hCAGE	fantom	
+268	cage	+	UBERON:0006659		1	1	cruciate ligament of knee, hCAGE	fantom	
+269	cage	+	UBERON:0007023		0	1	adult organism, hCAGE	fantom	measured bronchial muscle and brain
+270	cage	+	UBERON:0007190		1	1	paracentral gyrus, hCAGE	fantom	
+271	cage	+	UBERON:0008198		1	1	nail plate, hCAGE	fantom	
+272	cage	+	UBERON:0013777		1	1	skin of palm of manus, hCAGE	fantom	
+273	cage	-	CL:0000077		1	1	mesothelial cell, LQhCAGE	fantom	
+274	cage	-	CL:0000136		1	1	fat cell, LQhCAGE	fantom	
+275	cage	-	CL:0000767		1	1	basophil, LQhCAGE	fantom	
+276	cage	-	CL:0000771		1	1	eosinophil, LQhCAGE	fantom	
+277	cage	-	CL:0000775		1	1	neutrophil, LQhCAGE	fantom	
+278	cage	-	CL:0000784		1	1	plasmacytoid dendritic cell, LQhCAGE	fantom	
+279	cage	-	CL:0000840		1	1	immature conventional dendritic cell, LQhCAGE	fantom	
+280	cage	-	CL:0000895		1	1	naive thymus-derived CD4-positive, alpha-beta T cell, LQhCAGE	fantom	
+281	cage	-	CL:0002092		1	1	bone marrow cell, LQhCAGE	fantom	
+282	cage	-	CL:0002166		1	1	epithelial cell of Malassez, LQhCAGE	fantom	
+283	cage	-	CL:0002167		1	1	olfactory epithelial cell, LQhCAGE	fantom	
+284	cage	-	CL:0002193		1	1	myelocyte, LQhCAGE	fantom	
+285	cage	-	CL:0002397		1	1	CD14-positive, CD16-positive monocyte, LQhCAGE	fantom	
+286	cage	-	CL:0002677		1	1	naive regulatory T cell, LQhCAGE	fantom	
+287	cage	-	UBERON:0012168		1	1	umbilical cord blood, LQhCAGE	fantom	
+288	cage	-	CL:0000047		1	1	neuronal stem cell, hCAGE	fantom	
+289	cage	-	CL:0000062		1	1	osteoblast, hCAGE	fantom	
+290	cage	-	CL:0000077		1	1	mesothelial cell, hCAGE	fantom	
+291	cage	-	CL:0000097		1	1	mast cell, hCAGE	fantom	
+292	cage	-	CL:0000134		1	1	mesenchymal cell, hCAGE	fantom	
+293	cage	-	CL:0000138		1	1	chondrocyte, hCAGE	fantom	
+294	cage	-	CL:0000182		1	1	hepatocyte, hCAGE	fantom	
+295	cage	-	CL:0000188		1	1	cell of skeletal muscle, hCAGE	fantom	
+296	cage	-	CL:0000214		1	1	synovial cell, hCAGE	fantom	
+297	cage	-	CL:0000216		1	1	Sertoli cell, hCAGE	fantom	
+298	cage	-	CL:0000235		1	1	macrophage, hCAGE	fantom	
+299	cage	-	CL:0000307		1	1	tracheal epithelial cell, hCAGE	fantom	
+300	cage	-	CL:0000312		1	1	keratinocyte, hCAGE	fantom	
+301	cage	-	CL:0000322		1	1	pneumocyte, hCAGE	fantom	
+302	cage	-	CL:0000388		1	1	tendon cell, hCAGE	fantom	
+303	cage	-	CL:0000453		1	1	Langerhans cell, hCAGE	fantom	
+304	cage	-	CL:0000515		1	1	skeletal muscle myoblast, hCAGE	fantom	
+305	cage	-	CL:0000540		1	1	neuron, hCAGE	fantom	
+306	cage	-	CL:0000558		1	1	reticulocyte, hCAGE	fantom	
+307	cage	-	CL:0000569		1	1	cardiac mesenchymal cell, hCAGE	fantom	
+308	cage	-	CL:0000575		1	1	corneal epithelial cell, hCAGE	fantom	
+309	cage	-	CL:0000576		1	1	monocyte, hCAGE	fantom	
+310	cage	-	CL:0000594		1	1	skeletal muscle satellite cell, hCAGE	fantom	
+311	cage	-	CL:0000623		1	1	natural killer cell, hCAGE	fantom	
+312	cage	-	CL:0000650		1	1	mesangial cell, hCAGE	fantom	
+313	cage	-	CL:0000708		1	1	leptomeningeal cell, hCAGE	fantom	
+314	cage	-	CL:0000731		1	1	urothelial cell, hCAGE	fantom	
+315	cage	-	CL:0000746		0	1	cardiac muscle cell, hCAGE	fantom	expresses almost no heart muscle genes
+316	cage	-	CL:0000767		1	1	basophil, hCAGE	fantom	
+317	cage	-	CL:0000775		1	1	neutrophil, hCAGE	fantom	
+318	cage	-	CL:0000784		1	1	plasmacytoid dendritic cell, hCAGE	fantom	
+319	cage	-	CL:0000798		1	1	gamma-delta T cell, hCAGE	fantom	
+320	cage	-	CL:0000840		1	1	immature conventional dendritic cell, hCAGE	fantom	
+321	cage	-	CL:0001016		1	1	immature CD1a-positive Langerhans cell, hCAGE	fantom	
+322	cage	-	CL:0002057		1	1	CD14-positive, CD16-negative classical monocyte, hCAGE	fantom	
+323	cage	-	CL:0002138		1	1	endothelial cell of lymphatic vessel, hCAGE	fantom	
+324	cage	-	CL:0002140		1	1	acinar cell of sebaceous gland, hCAGE	fantom	
+325	cage	-	CL:0002144		1	1	capillary endothelial cell, hCAGE	fantom	
+326	cage	-	CL:0002166		1	1	epithelial cell of Malassez, hCAGE	fantom	
+327	cage	-	CL:0002167		1	1	olfactory epithelial cell, hCAGE	fantom	
+328	cage	-	CL:0002188		1	1	glomerular endothelial cell, hCAGE	fantom	
+329	cage	-	CL:0002224		1	1	lens epithelial cell, hCAGE	fantom	
+330	cage	-	CL:0002231		1	1	epithelial cell of prostate, hCAGE	fantom	
+331	cage	-	CL:0002252		1	1	epithelial cell of esophagus, hCAGE	fantom	
+332	cage	-	CL:0002304		1	1	non-pigmented ciliary epithelial cell, hCAGE	fantom	
+333	cage	-	CL:0002306		1	1	epithelial cell of proximal tubule, hCAGE	fantom	
+334	cage	-	CL:0002327		1	1	mammary gland epithelial cell, hCAGE	fantom	
+335	cage	-	CL:0002328		1	1	bronchial epithelial cell, hCAGE	fantom	
+336	cage	-	CL:0002363		1	1	keratocyte, hCAGE	fantom	
+337	cage	-	CL:0002367		1	1	trabecular meshwork cell, hCAGE	fantom	
+338	cage	-	CL:0002368		1	1	respiratory epithelial cell, hCAGE	fantom	
+339	cage	-	CL:0002372		1	1	myotube, hCAGE	fantom	
+340	cage	-	CL:0002397		1	1	CD14-positive, CD16-positive monocyte, hCAGE	fantom	
+341	cage	-	CL:0002453		0	1	oligodendrocyte precursor cell, hCAGE	fantom	measured lung epithelium
+342	cage	-	CL:0002504		1	1	enteric smooth muscle cell, hCAGE	fantom	
+343	cage	-	CL:0002521		1	1	subcutaneous fat cell, hCAGE	fantom	
+344	cage	-	CL:0002536		1	1	amniotic epithelial cell, hCAGE	fantom	
+345	cage	-	CL:0002537		1	1	amnion mesenchymal stem cell, hCAGE	fantom	
+346	cage	-	CL:0002539		1	1	aortic smooth muscle cell, hCAGE	fantom	
+347	cage	-	CL:0002540		1	1	mesenchymal stem cell of the bone marrow, hCAGE	fantom	
+348	cage	-	CL:0002543		1	1	vein endothelial cell, hCAGE	fantom	
+349	cage	-	CL:0002544		1	1	aortic endothelial cell, hCAGE	fantom	
+350	cage	-	CL:0002545		1	1	thoracic aorta endothelial cell, hCAGE	fantom	
+351	cage	-	CL:0002547		1	1	fibroblast of the aortic adventitia, hCAGE	fantom	
+352	cage	-	CL:0002548		1	1	cardiac fibroblast, hCAGE	fantom	
+353	cage	-	CL:0002549		1	1	fibroblast of choroid plexus, hCAGE	fantom	
+354	cage	-	CL:0002550		1	1	fibroblast of the conjuctiva, hCAGE	fantom	
+355	cage	-	CL:0002551		1	1	fibroblast of dermis, hCAGE	fantom	
+356	cage	-	CL:0002552		1	1	fibroblast of gingiva, hCAGE	fantom	
+357	cage	-	CL:0002553		1	1	lung fibroblast, hCAGE	fantom	
+358	cage	-	CL:0002554		1	1	fibroblast of lymphatic vessel, hCAGE	fantom	
+359	cage	-	CL:0002555		1	1	fibroblast of mammary gland, hCAGE	fantom	
+360	cage	-	CL:0002556		1	1	fibroblast of periodontium, hCAGE	fantom	
+361	cage	-	CL:0002557		1	1	fibroblast of pulmonary artery, hCAGE	fantom	
+362	cage	-	CL:0002558		1	1	fibroblast of villous mesenchyme, hCAGE	fantom	
+363	cage	-	CL:0002561		1	1	outer root sheath cell, hCAGE	fantom	
+364	cage	-	CL:0002563		1	1	intestinal epithelial cell, hCAGE	fantom	
+365	cage	-	CL:0002564		1	1	nucleus pulposus cell of intervertebral disc, hCAGE	fantom	
+366	cage	-	CL:0002565		1	1	iris pigment epithelial cell, hCAGE	fantom	
+367	cage	-	CL:0002566		1	1	dark melanocyte, hCAGE	fantom	
+368	cage	-	CL:0002567		1	1	light melanocyte, hCAGE	fantom	
+369	cage	-	CL:0002568		1	1	mesenchymal stem cell of Wharton's jelly, hCAGE	fantom	
+370	cage	-	CL:0002569		1	1	mesenchymal stem cell of umbilical cord, hCAGE	fantom	
+371	cage	-	CL:0002570		1	1	mesenchymal stem cell of adipose, hCAGE	fantom	
+372	cage	-	CL:0002571		1	1	hepatic mesenchymal stem cell, hCAGE	fantom	
+373	cage	-	CL:0002572		1	1	vertebral mesenchymal stem cell, hCAGE	fantom	
+374	cage	-	CL:0002573		1	1	Schwann cell, hCAGE	fantom	
+375	cage	-	CL:0002574		1	1	stromal cell of pancreas, hCAGE	fantom	
+376	cage	-	CL:0002575		1	1	central nervous system pericyte, hCAGE	fantom	
+377	cage	-	CL:0002576		1	1	perineural cell, hCAGE	fantom	
+378	cage	-	CL:0002577		1	1	placental epithelial cell, hCAGE	fantom	
+379	cage	-	CL:0002579		1	1	omentum preadipocyte, hCAGE	fantom	
+380	cage	-	CL:0002580		1	1	preadipocyte of the breast, hCAGE	fantom	
+381	cage	-	CL:0002581		1	1	perirenal preadipocyte, hCAGE	fantom	
+382	cage	-	CL:0002582		1	1	visceral preadipocyte, hCAGE	fantom	
+383	cage	-	CL:0002583		1	1	subcutaneous preadipocyte, hCAGE	fantom	
+384	cage	-	CL:0002584		1	1	renal cortical epithelial cell, hCAGE	fantom	
+385	cage	-	CL:0002586		1	1	retinal pigment epithelial cell, hCAGE	fantom	
+386	cage	-	CL:0002588		1	1	smooth muscle cell of the umbilical vein, hCAGE	fantom	
+387	cage	-	CL:0002589		1	1	smooth muscle cell of the brachiocephalic vasculature, hCAGE	fantom	
+388	cage	-	CL:0002590		1	1	smooth muscle cell of the brain vasculature, hCAGE	fantom	
+389	cage	-	CL:0002591		1	1	smooth muscle cell of the pulmonary artery, hCAGE	fantom	
+390	cage	-	CL:0002592		1	1	smooth muscle cell of the coronary artery, hCAGE	fantom	
+391	cage	-	CL:0002593		1	1	smooth muscle cell of the internal thoracic artery, hCAGE	fantom	
+392	cage	-	CL:0002594		1	1	smooth muscle cell of the umbilical artery, hCAGE	fantom	
+393	cage	-	CL:0002595		1	1	smooth muscle cell of the subclavian artery, hCAGE	fantom	
+394	cage	-	CL:0002596		1	1	smooth muscle cell of the carotid artery, hCAGE	fantom	
+395	cage	-	CL:0002597		1	1	smooth muscle cell of bladder, hCAGE	fantom	
+396	cage	-	CL:0002598		1	1	bronchial smooth muscle cell, hCAGE	fantom	
+397	cage	-	CL:0002599		1	1	smooth muscle cell of the esophagus, hCAGE	fantom	
+398	cage	-	CL:0002600		1	1	smooth muscle cell of trachea, hCAGE	fantom	
+399	cage	-	CL:0002601		1	1	uterine smooth muscle cell, hCAGE	fantom	
+400	cage	-	CL:0002602		1	1	annulus pulposus cell, hCAGE	fantom	
+401	cage	-	CL:0002603		1	1	astrocyte of the cerebellum, hCAGE	fantom	
+402	cage	-	CL:0002605		1	1	astrocyte of the cerebral cortex, hCAGE	fantom	
+403	cage	-	CL:0002615		1	1	adipocyte of omentum tissue, hCAGE	fantom	
+404	cage	-	CL:0002616		1	1	perirenal adipocyte cell, hCAGE	fantom	
+405	cage	-	CL:0002617		1	1	adipocyte of breast, hCAGE	fantom	
+406	cage	-	CL:0002618		1	1	endothelial cell of umbilical vein, hCAGE	fantom	
+407	cage	-	CL:0002620		1	1	skin fibroblast, hCAGE	fantom	
+408	cage	-	CL:0002621		1	1	gingival epithelial cell, hCAGE	fantom	
+409	cage	-	CL:0002622		1	1	prostate stromal cell, hCAGE	fantom	
+410	cage	-	CL:0002623		1	1	acinar cell of salivary gland, hCAGE	fantom	
+411	cage	-	CL:0002677		1	1	naive regulatory T cell, hCAGE	fantom	
+412	cage	-	CL:1000280		1	1	smooth muscle cell of colon, hCAGE	fantom	
+413	cage	-	CL:1000413		1	1	endothelial cell of artery, hCAGE	fantom	
+414	cage	-	CL:1000428		1	1	stem cell of epidermis, hCAGE	fantom	
+415	cage	-	CL:1000487		1	1	smooth muscle cell of prostate, hCAGE	fantom	
+416	cage	-	CL:1000494		1	1	nephron tubule epithelial cell, hCAGE	fantom	
+417	cage	-	EFO:0001086		1	1	A549, hCAGE	fantom	
+418	cage	-	EFO:0001099		1	1	Caco-2, hCAGE	fantom	
+419	cage	-	EFO:0001182		0	1	HEK293, hCAGE	fantom	measured a virus-infected culture
+420	cage	-	EFO:0001187		1	1	HepG2, hCAGE	fantom	
+421	cage	-	EFO:0001253		1	1	THP-1, hCAGE	fantom	
+422	cage	-	EFO:0002059		1	1	HT1080, hCAGE	fantom	
+423	cage	-	EFO:0002067		1	1	K562, hCAGE	fantom	
+424	cage	-	EFO:0002074		1	1	PC-3, hCAGE	fantom	
+425	cage	-	EFO:0002101		1	1	A172, hCAGE	fantom	
+426	cage	-	EFO:0002179		1	1	G401, hCAGE	fantom	
+427	cage	-	EFO:0002285		1	1	NCI-H226, hCAGE	fantom	
+428	cage	-	EFO:0002324		1	1	Raji, hCAGE	fantom	
+429	cage	-	EFO:0002784		1	1	GM12878, hCAGE	fantom	
+430	cage	-	EFO:0002791		1	1	HeLa-S3, hCAGE	fantom	
+431	cage	-	EFO:0002793		1	1	HL-60, hCAGE	fantom	
+432	cage	-	EFO:0002796		1	1	Jurkat, hCAGE	fantom	
+433	cage	-	EFO:0002860		1	1	SK-N-MC, hCAGE	fantom	
+434	cage	-	EFO:0003044		1	1	NCI-H460, hCAGE	fantom	
+435	cage	-	EFO:0005441		1	1	DU 145, hCAGE	fantom	
+436	cage	-	UBERON:0000002		1	1	uterine cervix, hCAGE	fantom	
+437	cage	-	UBERON:0000007		1	1	pituitary gland, hCAGE	fantom	
+438	cage	-	UBERON:0000014		1	1	zone of skin, hCAGE	fantom	
+439	cage	-	UBERON:0000019		1	1	camera-type eye, hCAGE	fantom	
+440	cage	-	UBERON:0000029		1	1	lymph node, hCAGE	fantom	
+441	cage	-	UBERON:0000057		1	1	urethra, hCAGE	fantom	
+442	cage	-	UBERON:0000178		1	1	blood, hCAGE	fantom	
+443	cage	-	UBERON:0000305		1	1	amnion, hCAGE	fantom	
+444	cage	-	UBERON:0000310		1	1	breast, hCAGE	fantom	
+445	cage	-	UBERON:0000341		1	1	throat, hCAGE	fantom	
+446	cage	-	UBERON:0000473		1	1	testis, hCAGE	fantom	
+447	cage	-	UBERON:0000920		1	1	egg chorion, hCAGE	fantom	
+448	cage	-	UBERON:0000941		1	1	cranial nerve II, hCAGE	fantom	
+449	cage	-	UBERON:0000945		1	1	stomach, hCAGE	fantom	
+450	cage	-	UBERON:0000947		1	1	aorta, hCAGE	fantom	
+451	cage	-	UBERON:0000948		1	1	heart, hCAGE	fantom	
+452	cage	-	UBERON:0000955		1	1	brain, hCAGE	fantom	
+453	cage	-	UBERON:0000966		1	1	retina, hCAGE	fantom	
+454	cage	-	UBERON:0000988		1	1	pons, hCAGE	fantom	
+455	cage	-	UBERON:0000989		1	1	penis, hCAGE	fantom	
+456	cage	-	UBERON:0000992		1	1	female gonad, hCAGE	fantom	
+457	cage	-	UBERON:0000995		1	1	uterus, hCAGE	fantom	
+458	cage	-	UBERON:0000996		1	1	vagina, hCAGE	fantom	
+459	cage	-	UBERON:0000998		1	1	seminal vesicle, hCAGE	fantom	
+460	cage	-	UBERON:0001000		1	1	vas deferens, hCAGE	fantom	
+461	cage	-	UBERON:0001013		1	1	adipose tissue, hCAGE	fantom	
+462	cage	-	UBERON:0001043		1	1	esophagus, hCAGE	fantom	
+463	cage	-	UBERON:0001044		1	1	saliva-secreting gland, hCAGE	fantom	
+464	cage	-	UBERON:0001052		1	1	rectum, hCAGE	fantom	
+465	cage	-	UBERON:0001103		1	1	diaphragm, hCAGE	fantom	
+466	cage	-	UBERON:0001134		1	1	skeletal muscle tissue, hCAGE	fantom	
+467	cage	-	UBERON:0001135		0	1	smooth muscle tissue, hCAGE	fantom	measured smooth muscle and small intestine
+468	cage	-	UBERON:0001154		1	1	vermiform appendix, hCAGE	fantom	
+469	cage	-	UBERON:0001155		1	1	colon, hCAGE	fantom	
+470	cage	-	UBERON:0001255		1	1	urinary bladder, hCAGE	fantom	
+471	cage	-	UBERON:0001264		1	1	pancreas, hCAGE	fantom	
+472	cage	-	UBERON:0001301		1	1	epididymis, hCAGE	fantom	
+473	cage	-	UBERON:0001359		0	1	cerebrospinal fluid, hCAGE	fantom	measured muscle and brain tissue
+474	cage	-	UBERON:0001389		1	1	soleus muscle, hCAGE	fantom	
+475	cage	-	UBERON:0001602		1	1	medial rectus extraocular muscle, hCAGE	fantom	
+476	cage	-	UBERON:0001603		1	1	lateral rectus extra-ocular muscle, hCAGE	fantom	
+477	cage	-	UBERON:0001637		0	1	artery, hCAGE	fantom	measured mostly skeletal muscle
+478	cage	-	UBERON:0001638		1	1	vein, hCAGE	fantom	
+479	cage	-	UBERON:0001723		1	1	tongue, hCAGE	fantom	
+480	cage	-	UBERON:0001736		1	1	submandibular gland, hCAGE	fantom	
+481	cage	-	UBERON:0001797		1	1	vitreous humor, hCAGE	fantom	
+482	cage	-	UBERON:0001831		1	1	parotid gland, hCAGE	fantom	
+483	cage	-	UBERON:0001870		1	1	frontal cortex, hCAGE	fantom	
+484	cage	-	UBERON:0001871		1	1	temporal lobe, hCAGE	fantom	
+485	cage	-	UBERON:0001872		1	1	parietal lobe, hCAGE	fantom	
+486	cage	-	UBERON:0001873		1	1	caudate nucleus, hCAGE	fantom	
+487	cage	-	UBERON:0001874		1	1	putamen, hCAGE	fantom	
+488	cage	-	UBERON:0001875		1	1	globus pallidus, hCAGE	fantom	
+489	cage	-	UBERON:0001876		1	1	amygdala, hCAGE	fantom	
+490	cage	-	UBERON:0001882		1	1	nucleus accumbens, hCAGE	fantom	
+491	cage	-	UBERON:0001894		1	1	diencephalon, hCAGE	fantom	
+492	cage	-	UBERON:0001896		1	1	medulla oblongata, hCAGE	fantom	
+493	cage	-	UBERON:0001897		1	1	dorsal plus ventral thalamus, hCAGE	fantom	
+494	cage	-	UBERON:0001905		1	1	pineal body, hCAGE	fantom	
+495	cage	-	UBERON:0001954		1	1	Ammon's horn, hCAGE	fantom	
+496	cage	-	UBERON:0001987		1	1	placenta, hCAGE	fantom	
+497	cage	-	UBERON:0002021		1	1	occipital lobe, hCAGE	fantom	
+498	cage	-	UBERON:0002022		1	1	insula, hCAGE	fantom	
+499	cage	-	UBERON:0002037		1	1	cerebellum, hCAGE	fantom	
+500	cage	-	UBERON:0002038		1	1	substantia nigra, hCAGE	fantom	
+501	cage	-	UBERON:0002046		1	1	thyroid gland, hCAGE	fantom	
+502	cage	-	UBERON:0002048		1	1	lung, hCAGE	fantom	
+503	cage	-	UBERON:0002079		1	1	left cardiac atrium, hCAGE	fantom	
+504	cage	-	UBERON:0002084		1	1	heart left ventricle, hCAGE	fantom	
+505	cage	-	UBERON:0002106		1	1	spleen, hCAGE	fantom	
+506	cage	-	UBERON:0002107		1	1	liver, hCAGE	fantom	
+507	cage	-	UBERON:0002108		1	1	small intestine, hCAGE	fantom	
+508	cage	-	UBERON:0002110		1	1	gallbladder, hCAGE	fantom	
+509	cage	-	UBERON:0002113		1	1	kidney, hCAGE	fantom	
+510	cage	-	UBERON:0002114		1	1	duodenum, hCAGE	fantom	
+511	cage	-	UBERON:0002118		0	1	right ovary, hCAGE	fantom	measured cells cultured from an ovarian cancer
+512	cage	-	UBERON:0002119		0	1	left ovary, hCAGE	fantom	measured cells cultured from an ovarian cancer
+513	cage	-	UBERON:0002134		1	1	tricuspid valve, hCAGE	fantom	
+514	cage	-	UBERON:0002135		1	1	mitral valve, hCAGE	fantom	
+515	cage	-	UBERON:0002146		1	1	pulmonary valve, hCAGE	fantom	
+516	cage	-	UBERON:0002148		1	1	locus ceruleus, hCAGE	fantom	
+517	cage	-	UBERON:0002171		1	1	lower lobe of right lung, hCAGE	fantom	
+518	cage	-	UBERON:0002240		1	1	spinal cord, hCAGE	fantom	
+519	cage	-	UBERON:0002331		1	1	umbilical cord, hCAGE	fantom	
+520	cage	-	UBERON:0002336		1	1	corpus callosum, hCAGE	fantom	
+521	cage	-	UBERON:0002360		1	1	meninx, hCAGE	fantom	
+522	cage	-	UBERON:0002363		1	1	dura mater, hCAGE	fantom	
+523	cage	-	UBERON:0002367		1	1	prostate gland, hCAGE	fantom	
+524	cage	-	UBERON:0002369		1	1	adrenal gland, hCAGE	fantom	
+525	cage	-	UBERON:0002370		1	1	thymus, hCAGE	fantom	
+526	cage	-	UBERON:0002371		0	1	bone marrow, hCAGE	fantom	measured bone tissue
+527	cage	-	UBERON:0002372		1	1	tonsil, hCAGE	fantom	
+528	cage	-	UBERON:0002448		1	1	fungiform papilla, hCAGE	fantom	
+529	cage	-	UBERON:0002581		1	1	postcentral gyrus, hCAGE	fantom	
+530	cage	-	UBERON:0002702		1	1	middle frontal gyrus, hCAGE	fantom	
+531	cage	-	UBERON:0002771		1	1	middle temporal gyrus, hCAGE	fantom	
+532	cage	-	UBERON:0002902		1	1	occipital pole, hCAGE	fantom	
+533	cage	-	UBERON:0003112		1	1	olfactory region, hCAGE	fantom	
+534	cage	-	UBERON:0003126		1	1	trachea, hCAGE	fantom	
+535	cage	-	UBERON:0003701		1	1	calcaneal tendon, hCAGE	fantom	
+536	cage	-	UBERON:0003729		1	1	mouth mucosa, hCAGE	fantom	
+537	cage	-	UBERON:0004225		1	1	respiratory system smooth muscle, hCAGE	fantom	
+538	cage	-	UBERON:0005795		1	1	embryonic uterus, hCAGE	fantom	
+539	cage	-	UBERON:0006322		1	1	inferior rectus extraocular muscle, hCAGE	fantom	
+540	cage	-	UBERON:0006323		1	1	superior rectus extraocular muscle, hCAGE	fantom	
+541	cage	-	UBERON:0006659		1	1	cruciate ligament of knee, hCAGE	fantom	
+542	cage	-	UBERON:0007023		0	1	adult organism, hCAGE	fantom	measured bronchial muscle and brain
+543	cage	-	UBERON:0007190		1	1	paracentral gyrus, hCAGE	fantom	
+544	cage	-	UBERON:0008198		1	1	nail plate, hCAGE	fantom	
+545	cage	-	UBERON:0013777		1	1	skin of palm of manus, hCAGE	fantom	
+0	rnaseq	+	CL:0000047		1	1	neuronal stem cell, polyA plus RNA-seq	encode	
+1	rnaseq	+	CL:0000062	postnatal	1	1	osteoblast, total RNA-seq	encode	
+2	rnaseq	+	CL:0000084	postnatal	1	1	T-cell, polyA plus RNA-seq	encode	
+3	rnaseq	+	CL:0000084	postnatal	1	1	T-cell, total RNA-seq	encode	
+4	rnaseq	+	CL:0000115		1	1	endothelial cell, total RNA-seq	encode	
+5	rnaseq	+	CL:0000127		1	1	astrocyte, total RNA-seq	encode	
+6	rnaseq	+	CL:0000134		1	1	mesenchymal stem cell, polyA plus RNA-seq	encode	
+7	rnaseq	+	CL:0000137		1	1	osteocyte, total RNA-seq	encode	
+8	rnaseq	+	CL:0000138		1	1	chondrocyte, total RNA-seq	encode	
+9	rnaseq	+	CL:0000169		1	1	type B pancreatic cell, total RNA-seq	encode	
+10	rnaseq	+	CL:0000182		1	1	hepatocyte, total RNA-seq	encode	
+11	rnaseq	+	CL:0000187		1	1	myocyte, total RNA-seq	encode	
+12	rnaseq	+	CL:0000192		1	1	smooth muscle cell, total RNA-seq	encode	
+13	rnaseq	+	CL:0000221		1	1	ectodermal cell, polyA plus RNA-seq	encode	
+14	rnaseq	+	CL:0000222		1	1	mesodermal cell, polyA plus RNA-seq	encode	
+15	rnaseq	+	CL:0000223		1	1	endodermal cell, polyA plus RNA-seq	encode	
+16	rnaseq	+	CL:0000223		1	1	endodermal cell, total RNA-seq	encode	
+17	rnaseq	+	CL:0000236	postnatal	1	1	B cell, polyA plus RNA-seq	encode	
+18	rnaseq	+	CL:0000236	postnatal	1	1	B cell, total RNA-seq	encode	
+19	rnaseq	+	CL:0000307	postnatal	1	1	tracheal epithelial cell, total RNA-seq	encode	
+20	rnaseq	+	CL:0000312		1	1	keratinocyte, polyA plus RNA-seq	encode	
+21	rnaseq	+	CL:0000346	postnatal	1	1	hair follicle dermal papilla cell, total RNA-seq	encode	
+22	rnaseq	+	CL:0000351		1	1	trophoblast cell, polyA plus RNA-seq	encode	
+23	rnaseq	+	CL:0000515		1	1	skeletal muscle myoblast, polyA plus RNA-seq	encode	
+24	rnaseq	+	CL:0000515		1	1	skeletal muscle myoblast, total RNA-seq	encode	
+25	rnaseq	+	CL:0000594	postnatal	1	1	skeletal muscle satellite cell, total RNA-seq	encode	
+26	rnaseq	+	CL:0000623	postnatal	1	1	natural killer cell, polyA plus RNA-seq	encode	
+27	rnaseq	+	CL:0000623	postnatal	1	1	natural killer cell, total RNA-seq	encode	
+28	rnaseq	+	CL:0000624	postnatal	1	1	CD4-positive, alpha-beta T cell, total RNA-seq	encode	
+29	rnaseq	+	CL:0000625	postnatal	1	1	CD8-positive, alpha-beta T cell, total RNA-seq	encode	
+30	rnaseq	+	CL:0000650		1	1	mesangial cell, total RNA-seq	encode	
+31	rnaseq	+	CL:0000679		1	1	glutamatergic neuron, total RNA-seq	encode	
+32	rnaseq	+	CL:0000746		1	1	cardiac muscle cell, total RNA-seq	encode	
+33	rnaseq	+	CL:0000792	postnatal	1	1	CD4-positive, CD25-positive, alpha-beta regulatory T cell, total RNA-seq	encode	
+34	rnaseq	+	CL:0000837		1	1	hematopoietic multipotent progenitor cell, total RNA-seq	encode	
+35	rnaseq	+	CL:0000842	postnatal	1	1	mononuclear cell, total RNA-seq	encode	
+36	rnaseq	+	CL:0000895	postnatal	1	1	naive thymus-derived CD4-positive, alpha-beta T cell, total RNA-seq	encode	
+37	rnaseq	+	CL:0000897	postnatal	1	1	CD4-positive, alpha-beta memory T cell, total RNA-seq	encode	
+38	rnaseq	+	CL:0000899	postnatal	1	1	T-helper 17 cell, total RNA-seq	encode	
+39	rnaseq	+	CL:0000900	postnatal	1	1	naive thymus-derived CD8-positive, alpha-beta T cell, total RNA-seq	encode	
+40	rnaseq	+	CL:0000909	postnatal	1	1	CD8-positive, alpha-beta memory T cell, total RNA-seq	encode	
+41	rnaseq	+	CL:0001054	postnatal	1	1	CD14-positive monocyte, polyA plus RNA-seq	encode	
+42	rnaseq	+	CL:0002098	postnatal	0	1	regular cardiac myocyte, total RNA-seq	encode	expresses no heart muscle genes
+43	rnaseq	+	CL:0002188	fetal	1	1	glomerular endothelial cell, total RNA-seq	encode	
+44	rnaseq	+	CL:0002306		1	1	epithelial cell of proximal tubule, total RNA-seq	encode	
+45	rnaseq	+	CL:0002319		1	1	neural cell, polyA plus RNA-seq	encode	
+46	rnaseq	+	CL:0002324	postnatal	1	1	myoepithelial cell of mammary gland, polyA plus RNA-seq	encode	
+47	rnaseq	+	CL:0002326	postnatal	1	1	luminal epithelial cell of mammary gland, polyA plus RNA-seq	encode	
+48	rnaseq	+	CL:0002327	postnatal	1	1	mammary epithelial cell, polyA plus RNA-seq	encode	
+49	rnaseq	+	CL:0002327	postnatal	1	1	mammary epithelial cell, total RNA-seq	encode	
+50	rnaseq	+	CL:0002328	postnatal	1	1	bronchial epithelial cell, total RNA-seq	encode	
+51	rnaseq	+	CL:0002351		1	1	progenitor cell of endocrine pancreas, total RNA-seq	encode	
+52	rnaseq	+	CL:0002366	postnatal	1	1	myometrial cell, total RNA-seq	encode	
+53	rnaseq	+	CL:0002368		1	1	airway epithelial cell, total RNA-seq	encode	
+54	rnaseq	+	CL:0002372		1	1	myotube, total RNA-seq	encode	
+55	rnaseq	+	CL:0002451	postnatal	1	1	mammary stem cell, polyA plus RNA-seq	encode	
+56	rnaseq	+	CL:0002518		1	1	kidney epithelial cell, total RNA-seq	encode	
+57	rnaseq	+	CL:0002539	postnatal	1	1	aortic smooth muscle cell, total RNA-seq	encode	
+58	rnaseq	+	CL:0002540	postnatal	1	1	mesenchymal stem cell of the bone marrow, total RNA-seq	encode	
+59	rnaseq	+	CL:0002543	postnatal	1	1	vein endothelial cell, total RNA-seq	encode	
+60	rnaseq	+	CL:0002545	postnatal	1	1	thoracic aorta endothelial cell, total RNA-seq	encode	
+61	rnaseq	+	CL:0002547	postnatal	1	1	fibroblast of the aortic adventitia, total RNA-seq	encode	
+62	rnaseq	+	CL:0002551	postnatal	1	1	fibroblast of dermis, total RNA-seq	encode	
+63	rnaseq	+	CL:0002553	postnatal	1	1	fibroblast of lung, polyA plus RNA-seq	encode	
+64	rnaseq	+	CL:0002553	postnatal	1	1	fibroblast of lung, total RNA-seq	encode	
+65	rnaseq	+	CL:0002558	postnatal	1	1	fibroblast of villous mesenchyme, total RNA-seq	encode	
+66	rnaseq	+	CL:0002568	postnatal	1	1	mesenchymal stem cell of Wharton's jelly, total RNA-seq	encode	
+67	rnaseq	+	CL:0002570	postnatal	1	1	mesenchymal stem cell of adipose, total RNA-seq	encode	
+68	rnaseq	+	CL:0002577	postnatal	1	1	placental epithelial cell, total RNA-seq	encode	
+69	rnaseq	+	CL:0002583	postnatal	1	1	subcutaneous preadipocyte, total RNA-seq	encode	
+70	rnaseq	+	CL:0002584	postnatal	1	1	renal cortical epithelial cell, total RNA-seq	encode	
+71	rnaseq	+	CL:0002591	postnatal	1	1	smooth muscle cell of the pulmonary artery, total RNA-seq	encode	
+72	rnaseq	+	CL:0002592	postnatal	1	1	smooth muscle cell of the coronary artery, total RNA-seq	encode	
+73	rnaseq	+	CL:0002594	postnatal	1	1	smooth muscle cell of the umbilical artery, total RNA-seq	encode	
+74	rnaseq	+	CL:0002597	postnatal	1	1	smooth muscle cell of bladder, total RNA-seq	encode	
+75	rnaseq	+	CL:0002598	postnatal	1	1	bronchial smooth muscle cell, total RNA-seq	encode	
+76	rnaseq	+	CL:0002600	postnatal	1	1	smooth muscle cell of trachea, total RNA-seq	encode	
+77	rnaseq	+	CL:0002601	postnatal	1	1	uterine smooth muscle cell, total RNA-seq	encode	
+78	rnaseq	+	CL:0002618	postnatal	1	1	endothelial cell of umbilical vein, polyA plus RNA-seq	encode	
+79	rnaseq	+	CL:0002618	postnatal	1	1	endothelial cell of umbilical vein, total RNA-seq	encode	
+80	rnaseq	+	CL:0010002	postnatal	1	1	epithelial cell of umbilical artery, total RNA-seq	encode	
+81	rnaseq	+	CL:0010003		1	1	epithelial cell of alveolus of lung, total RNA-seq	encode	
+82	rnaseq	+	CL:0011012		1	1	neural crest cell, total RNA-seq	encode	
+83	rnaseq	+	CL:0011019		1	1	mesothelial cell of epicardium, total RNA-seq	encode	
+84	rnaseq	+	CL:0011020		1	1	neural progenitor cell, total RNA-seq	encode	
+85	rnaseq	+	CL:1000458	postnatal	1	1	melanocyte of skin, total RNA-seq	encode	
+86	rnaseq	+	CL:1001568	postnatal	1	1	pulmonary artery endothelial cell, total RNA-seq	encode	
+87	rnaseq	+	CL:1001606	postnatal	1	1	foreskin keratinocyte, polyA plus RNA-seq	encode	
+88	rnaseq	+	CL:1001606	postnatal	1	1	foreskin keratinocyte, total RNA-seq	encode	
+89	rnaseq	+	CL:1001608	postnatal	1	1	foreskin fibroblast, polyA plus RNA-seq	encode	
+90	rnaseq	+	CL:2000001	postnatal	1	1	peripheral blood mononuclear cell, polyA plus RNA-seq	encode	
+91	rnaseq	+	CL:2000007	postnatal	1	1	articular chondrocyte of knee joint, total RNA-seq	encode	
+92	rnaseq	+	CL:2000010	postnatal	1	1	dermis blood vessel endothelial cell, total RNA-seq	encode	
+93	rnaseq	+	CL:2000011	postnatal	1	1	dermis lymphatic vessel endothelial cell, total RNA-seq	encode	
+94	rnaseq	+	CL:2000016	postnatal	1	1	lung microvascular endothelial cell, total RNA-seq	encode	
+95	rnaseq	+	CL:2000018	postnatal	1	1	endothelial cell of coronary artery, total RNA-seq	encode	
+96	rnaseq	+	CL:2000040	postnatal	1	1	bladder microvascular endothelial cell, total RNA-seq	encode	
+97	rnaseq	+	CL:2000041	postnatal	1	1	dermis microvascular lymphatic vessel endothelial cell, total RNA-seq	encode	
+98	rnaseq	+	CL:2000045	postnatal	1	1	foreskin melanocyte, polyA plus RNA-seq	encode	
+99	rnaseq	+	CL:2000066	postnatal	1	1	cardiac ventricle fibroblast, total RNA-seq	encode	
+100	rnaseq	+	CL:2000067	postnatal	1	1	cardiac atrium fibroblast, total RNA-seq	encode	
+101	rnaseq	+	CL:2000068		1	1	pericardium fibroblast, total RNA-seq	encode	
+102	rnaseq	+	CL:2000071	postnatal	1	1	mammary microvascular endothelial cell, total RNA-seq	encode	
+103	rnaseq	+	CL:2000078	postnatal	1	1	placental pericyte, total RNA-seq	encode	
+104	rnaseq	+	CL:2000092	postnatal	1	1	hair follicular keratinocyte, total RNA-seq	encode	
+105	rnaseq	+	CL:2000093		1	1	bronchus fibroblast of lung, total RNA-seq	encode	
+106	rnaseq	+	CL:2000094	postnatal	1	1	nasal cavity respiratory epithelium epithelial cell of viscerocranial mucosa, total RNA-seq	encode	
+107	rnaseq	+	EFO:0001086		1	1	A549, polyA plus RNA-seq	encode	
+108	rnaseq	+	EFO:0001099		1	1	Caco-2, total RNA-seq	encode	
+109	rnaseq	+	EFO:0001187		1	1	HepG2, polyA plus RNA-seq	encode	
+110	rnaseq	+	EFO:0001187		1	1	HepG2, total RNA-seq	encode	
+111	rnaseq	+	EFO:0001193		1	1	HT-29, total RNA-seq	encode	
+112	rnaseq	+	EFO:0001196		1	1	IMR-90, polyA plus RNA-seq	encode	
+113	rnaseq	+	EFO:0001196		1	1	IMR-90, total RNA-seq	encode	
+114	rnaseq	+	EFO:0001200		1	1	MCF 10A, total RNA-seq	encode	
+115	rnaseq	+	EFO:0001203		1	1	MCF-7, polyA plus RNA-seq	encode	
+116	rnaseq	+	EFO:0001203		1	1	MCF-7, total RNA-seq	encode	
+117	rnaseq	+	EFO:0002059		1	1	HT1080, polyA plus RNA-seq	encode	
+118	rnaseq	+	EFO:0002059		1	1	HT1080, total RNA-seq	encode	
+119	rnaseq	+	EFO:0002067		1	1	K562, polyA plus RNA-seq	encode	
+120	rnaseq	+	EFO:0002067		1	1	K562, total RNA-seq	encode	
+121	rnaseq	+	EFO:0002074		1	1	PC-3, total RNA-seq	encode	
+122	rnaseq	+	EFO:0002101		1	1	A172, total RNA-seq	encode	
+123	rnaseq	+	EFO:0002103		1	1	A375, total RNA-seq	encode	
+124	rnaseq	+	EFO:0002106		1	1	A673, total RNA-seq	encode	
+125	rnaseq	+	EFO:0002150		1	1	Caki2, total RNA-seq	encode	
+126	rnaseq	+	EFO:0002179		1	1	G401, total RNA-seq	encode	
+127	rnaseq	+	EFO:0002184		1	1	H4, total RNA-seq	encode	
+128	rnaseq	+	EFO:0002234		1	1	MG63, total RNA-seq	encode	
+129	rnaseq	+	EFO:0002330		1	1	SJSA1, total RNA-seq	encode	
+130	rnaseq	+	EFO:0002713		1	1	Panc1, total RNA-seq	encode	
+131	rnaseq	+	EFO:0002779		1	1	BJ, polyA plus RNA-seq	encode	
+132	rnaseq	+	EFO:0002784		1	1	GM12878, polyA plus RNA-seq	encode	
+133	rnaseq	+	EFO:0002784		1	1	GM12878, total RNA-seq	encode	
+134	rnaseq	+	EFO:0002791		1	1	HeLa-S3, polyA plus RNA-seq	encode	
+135	rnaseq	+	EFO:0002819		1	1	Calu3, total RNA-seq	encode	
+136	rnaseq	+	EFO:0002824		1	1	HCT116, total RNA-seq	encode	
+137	rnaseq	+	EFO:0002847		1	1	PC-9, total RNA-seq	encode	
+138	rnaseq	+	EFO:0003042		1	1	H1, polyA plus RNA-seq	encode	
+139	rnaseq	+	EFO:0003042		1	1	H1, total RNA-seq	encode	
+140	rnaseq	+	EFO:0003044		1	1	NCI-H460, polyA plus RNA-seq	encode	
+141	rnaseq	+	EFO:0003044		1	1	NCI-H460, total RNA-seq	encode	
+142	rnaseq	+	EFO:0003045		1	1	H9, total RNA-seq	encode	
+143	rnaseq	+	EFO:0003072		1	1	SK-N-SH, polyA plus RNA-seq	encode	
+144	rnaseq	+	EFO:0005697		1	1	M059J, total RNA-seq	encode	
+145	rnaseq	+	EFO:0005698		1	1	Daoy, total RNA-seq	encode	
+146	rnaseq	+	EFO:0005712		1	1	RPMI7951, total RNA-seq	encode	
+147	rnaseq	+	EFO:0005714		1	1	LHCN-M2, total RNA-seq	encode	
+148	rnaseq	+	EFO:0005719		1	1	Karpas-422, total RNA-seq	encode	
+149	rnaseq	+	EFO:0005720		1	1	SK-MEL-5, polyA plus RNA-seq	encode	
+150	rnaseq	+	EFO:0005720		1	1	SK-MEL-5, total RNA-seq	encode	
+151	rnaseq	+	EFO:0005721		1	1	SK-N-DZ, polyA plus RNA-seq	encode	
+152	rnaseq	+	EFO:0005722		1	1	SJCRH30, total RNA-seq	encode	
+153	rnaseq	+	EFO:0005723		1	1	GM23248, total RNA-seq	encode	
+154	rnaseq	+	EFO:0005904		1	1	H7, total RNA-seq	encode	
+155	rnaseq	+	EFO:0006270		1	1	AG04450, polyA plus RNA-seq	encode	
+156	rnaseq	+	EFO:0006711		1	1	OCI-LY7, total RNA-seq	encode	
+157	rnaseq	+	EFO:0007089		1	1	HUES64, polyA plus RNA-seq	encode	
+158	rnaseq	+	EFO:0007950		1	1	GM23338, total RNA-seq	encode	
+159	rnaseq	+	EFO:0009318		1	1	HFFc6, total RNA-seq	encode	
+160	rnaseq	+	EFO:0009747		1	1	WTC11, total RNA-seq	encode	
+161	rnaseq	+	EFO:0030018		1	1	BLaER1, polyA plus RNA-seq	encode	
+162	rnaseq	+	NTR:0000427	fetal	1	1	neurosphere, polyA plus RNA-seq	encode	
+163	rnaseq	+	NTR:0000491	postnatal	1	1	Right ventricle myocardium inferior, total RNA-seq	encode	
+164	rnaseq	+	NTR:0000492	postnatal	1	1	Right ventricle myocardium superior, total RNA-seq	encode	
+165	rnaseq	+	NTR:0000493	postnatal	1	1	left ventricle myocardium inferior, total RNA-seq	encode	
+166	rnaseq	+	NTR:0000494	postnatal	1	1	left ventricle myocardium superior, total RNA-seq	encode	
+167	rnaseq	+	NTR:0000856		1	1	mesendoderm, polyA plus RNA-seq	encode	
+168	rnaseq	+	NTR:0003013	fetal	1	1	placental basal plate, polyA plus RNA-seq	encode	
+169	rnaseq	+	UBERON:0000016	postnatal	1	1	endocrine pancreas, polyA plus RNA-seq	encode	
+170	rnaseq	+	UBERON:0000019	fetal	1	1	camera-type eye, total RNA-seq	encode	
+171	rnaseq	+	UBERON:0000056	postnatal	1	1	ureter, total RNA-seq	encode	
+172	rnaseq	+	UBERON:0000081	fetal	1	1	metanephros, total RNA-seq	encode	
+173	rnaseq	+	UBERON:0000088	fetal	1	1	trophoblast, polyA plus RNA-seq	encode	
+174	rnaseq	+	UBERON:0000305	fetal	1	1	amnion, polyA plus RNA-seq	encode	
+175	rnaseq	+	UBERON:0000317	postnatal	1	1	colonic mucosa, total RNA-seq	encode	
+176	rnaseq	+	UBERON:0000473	postnatal	1	1	testis, polyA plus RNA-seq	encode	
+177	rnaseq	+	UBERON:0000473	postnatal	1	1	testis, total RNA-seq	encode	
+178	rnaseq	+	UBERON:0000945	postnatal	1	1	stomach, polyA plus RNA-seq	encode	
+179	rnaseq	+	UBERON:0000945	postnatal	1	1	stomach, total RNA-seq	encode	
+180	rnaseq	+	UBERON:0000947	postnatal	1	1	aorta, polyA plus RNA-seq	encode	
+181	rnaseq	+	UBERON:0000947	postnatal	1	1	aorta, total RNA-seq	encode	
+182	rnaseq	+	UBERON:0000948	postnatal	1	1	heart, polyA plus RNA-seq	encode	
+183	rnaseq	+	UBERON:0000948	postnatal	1	1	heart, total RNA-seq	encode	
+184	rnaseq	+	UBERON:0000955	postnatal	1	1	brain, polyA plus RNA-seq	encode	
+185	rnaseq	+	UBERON:0000992	postnatal	1	1	ovary, polyA plus RNA-seq	encode	
+186	rnaseq	+	UBERON:0000992	postnatal	1	1	ovary, total RNA-seq	encode	
+187	rnaseq	+	UBERON:0000995	postnatal	1	1	uterus, total RNA-seq	encode	
+188	rnaseq	+	UBERON:0000996	postnatal	1	1	vagina, total RNA-seq	encode	
+189	rnaseq	+	UBERON:0001013	postnatal	1	1	adipose tissue, polyA plus RNA-seq	encode	
+190	rnaseq	+	UBERON:0001043	postnatal	1	1	esophagus, polyA plus RNA-seq	encode	
+191	rnaseq	+	UBERON:0001072	postnatal	1	1	posterior vena cava, total RNA-seq	encode	
+192	rnaseq	+	UBERON:0001114	postnatal	1	1	right lobe of liver, total RNA-seq	encode	
+193	rnaseq	+	UBERON:0001115	postnatal	1	1	left lobe of liver, total RNA-seq	encode	
+194	rnaseq	+	UBERON:0001134	fetal	1	1	skeletal muscle tissue, total RNA-seq	encode	
+195	rnaseq	+	UBERON:0001150	postnatal	1	1	body of pancreas, total RNA-seq	encode	
+196	rnaseq	+	UBERON:0001157	postnatal	1	1	transverse colon, total RNA-seq	encode	
+197	rnaseq	+	UBERON:0001159	postnatal	1	1	sigmoid colon, polyA plus RNA-seq	encode	
+198	rnaseq	+	UBERON:0001159	postnatal	1	1	sigmoid colon, total RNA-seq	encode	
+199	rnaseq	+	UBERON:0001211	postnatal	1	1	Peyer's patch, total RNA-seq	encode	
+200	rnaseq	+	UBERON:0001255	postnatal	1	1	urinary bladder, polyA plus RNA-seq	encode	
+201	rnaseq	+	UBERON:0001255	fetal	1	1	urinary bladder, total RNA-seq	encode	
+202	rnaseq	+	UBERON:0001264	postnatal	1	1	pancreas, polyA plus RNA-seq	encode	
+203	rnaseq	+	UBERON:0001264	postnatal	1	1	pancreas, total RNA-seq	encode	
+204	rnaseq	+	UBERON:0001322	postnatal	1	1	sciatic nerve, total RNA-seq	encode	
+205	rnaseq	+	UBERON:0001323	postnatal	1	1	tibial nerve, total RNA-seq	encode	
+206	rnaseq	+	UBERON:0001383	fetal	1	1	muscle of leg, polyA plus RNA-seq	encode	
+207	rnaseq	+	UBERON:0001496	postnatal	1	1	ascending aorta, total RNA-seq	encode	
+208	rnaseq	+	UBERON:0001515	postnatal	1	1	thoracic aorta, total RNA-seq	encode	
+209	rnaseq	+	UBERON:0001723	fetal	1	1	tongue, total RNA-seq	encode	
+210	rnaseq	+	UBERON:0001870	fetal	1	1	frontal cortex, total RNA-seq	encode	
+211	rnaseq	+	UBERON:0001871	fetal	1	1	temporal lobe, total RNA-seq	encode	
+212	rnaseq	+	UBERON:0001872	fetal	1	1	parietal lobe, total RNA-seq	encode	
+213	rnaseq	+	UBERON:0001894	fetal	1	1	diencephalon, total RNA-seq	encode	
+214	rnaseq	+	UBERON:0001987	fetal	1	1	placenta, polyA plus RNA-seq	encode	
+215	rnaseq	+	UBERON:0001987	fetal	1	1	placenta, total RNA-seq	encode	
+216	rnaseq	+	UBERON:0002021	fetal	1	1	occipital lobe, total RNA-seq	encode	
+217	rnaseq	+	UBERON:0002037	fetal	1	1	cerebellum, polyA plus RNA-seq	encode	
+218	rnaseq	+	UBERON:0002037	fetal	1	1	cerebellum, total RNA-seq	encode	
+219	rnaseq	+	UBERON:0002046	postnatal	1	1	thyroid gland, total RNA-seq	encode	
+220	rnaseq	+	UBERON:0002048	postnatal	1	1	lung, polyA plus RNA-seq	encode	
+221	rnaseq	+	UBERON:0002048	fetal	1	1	lung, total RNA-seq	encode	
+222	rnaseq	+	UBERON:0002078	postnatal	1	1	right cardiac atrium, polyA plus RNA-seq	encode	
+223	rnaseq	+	UBERON:0002078	postnatal	1	1	right cardiac atrium, total RNA-seq	encode	
+224	rnaseq	+	UBERON:0002079	postnatal	1	1	left cardiac atrium, total RNA-seq	encode	
+225	rnaseq	+	UBERON:0002080	postnatal	1	1	heart right ventricle, polyA plus RNA-seq	encode	
+226	rnaseq	+	UBERON:0002080	postnatal	1	1	heart right ventricle, total RNA-seq	encode	
+227	rnaseq	+	UBERON:0002084	postnatal	1	1	heart left ventricle, polyA plus RNA-seq	encode	
+228	rnaseq	+	UBERON:0002084	postnatal	1	1	heart left ventricle, total RNA-seq	encode	
+229	rnaseq	+	UBERON:0002097	fetal	1	1	skin of body, total RNA-seq	encode	
+230	rnaseq	+	UBERON:0002099	postnatal	1	1	cardiac septum, total RNA-seq	encode	
+231	rnaseq	+	UBERON:0002106	postnatal	1	1	spleen, polyA plus RNA-seq	encode	
+232	rnaseq	+	UBERON:0002106	postnatal	1	1	spleen, total RNA-seq	encode	
+233	rnaseq	+	UBERON:0002107	postnatal	1	1	liver, polyA plus RNA-seq	encode	
+234	rnaseq	+	UBERON:0002107	fetal	1	1	liver, total RNA-seq	encode	
+235	rnaseq	+	UBERON:0002108	postnatal	1	1	small intestine, polyA plus RNA-seq	encode	
+236	rnaseq	+	UBERON:0002113	postnatal	1	1	kidney, polyA plus RNA-seq	encode	
+237	rnaseq	+	UBERON:0002113	postnatal	1	1	kidney, total RNA-seq	encode	
+238	rnaseq	+	UBERON:0002168	postnatal	1	1	left lung, total RNA-seq	encode	
+239	rnaseq	+	UBERON:0002170	postnatal	1	1	upper lobe of right lung, total RNA-seq	encode	
+240	rnaseq	+	UBERON:0002171	postnatal	1	1	lower lobe of right lung, total RNA-seq	encode	
+241	rnaseq	+	UBERON:0002190	postnatal	1	1	subcutaneous adipose tissue, total RNA-seq	encode	
+242	rnaseq	+	UBERON:0002240	fetal	1	1	spinal cord, polyA plus RNA-seq	encode	
+243	rnaseq	+	UBERON:0002240	fetal	1	1	spinal cord, total RNA-seq	encode	
+244	rnaseq	+	UBERON:0002331	fetal	1	1	umbilical cord, total RNA-seq	encode	
+245	rnaseq	+	UBERON:0002367	postnatal	1	1	prostate gland, total RNA-seq	encode	
+246	rnaseq	+	UBERON:0002369	postnatal	1	1	adrenal gland, polyA plus RNA-seq	encode	
+247	rnaseq	+	UBERON:0002369	postnatal	1	1	adrenal gland, total RNA-seq	encode	
+248	rnaseq	+	UBERON:0002370	fetal	1	1	thymus, polyA plus RNA-seq	encode	
+249	rnaseq	+	UBERON:0002469	postnatal	1	1	esophagus mucosa, total RNA-seq	encode	
+250	rnaseq	+	UBERON:0003124	fetal	1	1	chorion, polyA plus RNA-seq	encode	
+251	rnaseq	+	UBERON:0004264	postnatal	1	1	lower leg skin, total RNA-seq	encode	
+252	rnaseq	+	UBERON:0004550	postnatal	1	1	gastroesophageal sphincter, total RNA-seq	encode	
+253	rnaseq	+	UBERON:0004648	postnatal	1	1	esophagus muscularis mucosa, total RNA-seq	encode	
+254	rnaseq	+	UBERON:0004992	postnatal	1	1	mucosa of descending colon, total RNA-seq	encode	
+255	rnaseq	+	UBERON:0005033	postnatal	1	1	mucosa of gallbladder, total RNA-seq	encode	
+256	rnaseq	+	UBERON:0006631	postnatal	1	1	right atrium auricular region, total RNA-seq	encode	
+257	rnaseq	+	UBERON:0006920	postnatal	1	1	esophagus squamous epithelium, total RNA-seq	encode	
+258	rnaseq	+	UBERON:0007106	fetal	1	1	chorionic villus, polyA plus RNA-seq	encode	
+259	rnaseq	+	UBERON:0008367	postnatal	1	1	breast epithelium, total RNA-seq	encode	
+260	rnaseq	+	UBERON:0008450	postnatal	1	1	psoas muscle, polyA plus RNA-seq	encode	
+261	rnaseq	+	UBERON:0008450	postnatal	1	1	psoas muscle, total RNA-seq	encode	
+262	rnaseq	+	UBERON:0008952	postnatal	1	1	upper lobe of left lung, total RNA-seq	encode	
+263	rnaseq	+	UBERON:0008953	postnatal	1	1	lower lobe of left lung, total RNA-seq	encode	
+264	rnaseq	+	UBERON:0008971	postnatal	1	1	left colon, total RNA-seq	encode	
+265	rnaseq	+	UBERON:0009834	postnatal	1	1	dorsolateral prefrontal cortex, total RNA-seq	encode	
+266	rnaseq	+	UBERON:0010414	postnatal	1	1	omental fat pad, total RNA-seq	encode	
+267	rnaseq	+	UBERON:0011907	postnatal	1	1	gastrocnemius medialis, total RNA-seq	encode	
+268	rnaseq	+	UBERON:0015143	postnatal	1	1	mesenteric fat pad, total RNA-seq	encode	
+269	rnaseq	+	UBERON:0036149	postnatal	1	1	suprapubic skin, total RNA-seq	encode	
+270	rnaseq	+	UBERON:1000010		1	1	mole, polyA plus RNA-seq	encode	
+271	rnaseq	-	CL:0000047		1	1	neuronal stem cell, polyA plus RNA-seq	encode	
+272	rnaseq	-	CL:0000062	postnatal	1	1	osteoblast, total RNA-seq	encode	
+273	rnaseq	-	CL:0000084	postnatal	1	1	T-cell, polyA plus RNA-seq	encode	
+274	rnaseq	-	CL:0000084	postnatal	1	1	T-cell, total RNA-seq	encode	
+275	rnaseq	-	CL:0000115		1	1	endothelial cell, total RNA-seq	encode	
+276	rnaseq	-	CL:0000127		1	1	astrocyte, total RNA-seq	encode	
+277	rnaseq	-	CL:0000134		1	1	mesenchymal stem cell, polyA plus RNA-seq	encode	
+278	rnaseq	-	CL:0000137		1	1	osteocyte, total RNA-seq	encode	
+279	rnaseq	-	CL:0000138		1	1	chondrocyte, total RNA-seq	encode	
+280	rnaseq	-	CL:0000169		1	1	type B pancreatic cell, total RNA-seq	encode	
+281	rnaseq	-	CL:0000182		1	1	hepatocyte, total RNA-seq	encode	
+282	rnaseq	-	CL:0000187		1	1	myocyte, total RNA-seq	encode	
+283	rnaseq	-	CL:0000192		1	1	smooth muscle cell, total RNA-seq	encode	
+284	rnaseq	-	CL:0000221		1	1	ectodermal cell, polyA plus RNA-seq	encode	
+285	rnaseq	-	CL:0000222		1	1	mesodermal cell, polyA plus RNA-seq	encode	
+286	rnaseq	-	CL:0000223		1	1	endodermal cell, polyA plus RNA-seq	encode	
+287	rnaseq	-	CL:0000223		1	1	endodermal cell, total RNA-seq	encode	
+288	rnaseq	-	CL:0000236	postnatal	1	1	B cell, polyA plus RNA-seq	encode	
+289	rnaseq	-	CL:0000236	postnatal	1	1	B cell, total RNA-seq	encode	
+290	rnaseq	-	CL:0000307	postnatal	1	1	tracheal epithelial cell, total RNA-seq	encode	
+291	rnaseq	-	CL:0000312		1	1	keratinocyte, polyA plus RNA-seq	encode	
+292	rnaseq	-	CL:0000346	postnatal	1	1	hair follicle dermal papilla cell, total RNA-seq	encode	
+293	rnaseq	-	CL:0000351		1	1	trophoblast cell, polyA plus RNA-seq	encode	
+294	rnaseq	-	CL:0000515		1	1	skeletal muscle myoblast, polyA plus RNA-seq	encode	
+295	rnaseq	-	CL:0000515		1	1	skeletal muscle myoblast, total RNA-seq	encode	
+296	rnaseq	-	CL:0000594	postnatal	1	1	skeletal muscle satellite cell, total RNA-seq	encode	
+297	rnaseq	-	CL:0000623	postnatal	1	1	natural killer cell, polyA plus RNA-seq	encode	
+298	rnaseq	-	CL:0000623	postnatal	1	1	natural killer cell, total RNA-seq	encode	
+299	rnaseq	-	CL:0000624	postnatal	1	1	CD4-positive, alpha-beta T cell, total RNA-seq	encode	
+300	rnaseq	-	CL:0000625	postnatal	1	1	CD8-positive, alpha-beta T cell, total RNA-seq	encode	
+301	rnaseq	-	CL:0000650		1	1	mesangial cell, total RNA-seq	encode	
+302	rnaseq	-	CL:0000679		1	1	glutamatergic neuron, total RNA-seq	encode	
+303	rnaseq	-	CL:0000746		1	1	cardiac muscle cell, total RNA-seq	encode	
+304	rnaseq	-	CL:0000792	postnatal	1	1	CD4-positive, CD25-positive, alpha-beta regulatory T cell, total RNA-seq	encode	
+305	rnaseq	-	CL:0000837		1	1	hematopoietic multipotent progenitor cell, total RNA-seq	encode	
+306	rnaseq	-	CL:0000842	postnatal	1	1	mononuclear cell, total RNA-seq	encode	
+307	rnaseq	-	CL:0000895	postnatal	1	1	naive thymus-derived CD4-positive, alpha-beta T cell, total RNA-seq	encode	
+308	rnaseq	-	CL:0000897	postnatal	1	1	CD4-positive, alpha-beta memory T cell, total RNA-seq	encode	
+309	rnaseq	-	CL:0000899	postnatal	1	1	T-helper 17 cell, total RNA-seq	encode	
+310	rnaseq	-	CL:0000900	postnatal	1	1	naive thymus-derived CD8-positive, alpha-beta T cell, total RNA-seq	encode	
+311	rnaseq	-	CL:0000909	postnatal	1	1	CD8-positive, alpha-beta memory T cell, total RNA-seq	encode	
+312	rnaseq	-	CL:0001054	postnatal	1	1	CD14-positive monocyte, polyA plus RNA-seq	encode	
+313	rnaseq	-	CL:0002098	postnatal	0	1	regular cardiac myocyte, total RNA-seq	encode	expresses no heart muscle genes
+314	rnaseq	-	CL:0002188	fetal	1	1	glomerular endothelial cell, total RNA-seq	encode	
+315	rnaseq	-	CL:0002306		1	1	epithelial cell of proximal tubule, total RNA-seq	encode	
+316	rnaseq	-	CL:0002319		1	1	neural cell, polyA plus RNA-seq	encode	
+317	rnaseq	-	CL:0002324	postnatal	1	1	myoepithelial cell of mammary gland, polyA plus RNA-seq	encode	
+318	rnaseq	-	CL:0002326	postnatal	1	1	luminal epithelial cell of mammary gland, polyA plus RNA-seq	encode	
+319	rnaseq	-	CL:0002327	postnatal	1	1	mammary epithelial cell, polyA plus RNA-seq	encode	
+320	rnaseq	-	CL:0002327	postnatal	1	1	mammary epithelial cell, total RNA-seq	encode	
+321	rnaseq	-	CL:0002328	postnatal	1	1	bronchial epithelial cell, total RNA-seq	encode	
+322	rnaseq	-	CL:0002351		1	1	progenitor cell of endocrine pancreas, total RNA-seq	encode	
+323	rnaseq	-	CL:0002366	postnatal	1	1	myometrial cell, total RNA-seq	encode	
+324	rnaseq	-	CL:0002368		1	1	airway epithelial cell, total RNA-seq	encode	
+325	rnaseq	-	CL:0002372		1	1	myotube, total RNA-seq	encode	
+326	rnaseq	-	CL:0002451	postnatal	1	1	mammary stem cell, polyA plus RNA-seq	encode	
+327	rnaseq	-	CL:0002518		1	1	kidney epithelial cell, total RNA-seq	encode	
+328	rnaseq	-	CL:0002539	postnatal	1	1	aortic smooth muscle cell, total RNA-seq	encode	
+329	rnaseq	-	CL:0002540	postnatal	1	1	mesenchymal stem cell of the bone marrow, total RNA-seq	encode	
+330	rnaseq	-	CL:0002543	postnatal	1	1	vein endothelial cell, total RNA-seq	encode	
+331	rnaseq	-	CL:0002545	postnatal	1	1	thoracic aorta endothelial cell, total RNA-seq	encode	
+332	rnaseq	-	CL:0002547	postnatal	1	1	fibroblast of the aortic adventitia, total RNA-seq	encode	
+333	rnaseq	-	CL:0002551	postnatal	1	1	fibroblast of dermis, total RNA-seq	encode	
+334	rnaseq	-	CL:0002553	postnatal	1	1	fibroblast of lung, polyA plus RNA-seq	encode	
+335	rnaseq	-	CL:0002553	postnatal	1	1	fibroblast of lung, total RNA-seq	encode	
+336	rnaseq	-	CL:0002558	postnatal	1	1	fibroblast of villous mesenchyme, total RNA-seq	encode	
+337	rnaseq	-	CL:0002568	postnatal	1	1	mesenchymal stem cell of Wharton's jelly, total RNA-seq	encode	
+338	rnaseq	-	CL:0002570	postnatal	1	1	mesenchymal stem cell of adipose, total RNA-seq	encode	
+339	rnaseq	-	CL:0002577	postnatal	1	1	placental epithelial cell, total RNA-seq	encode	
+340	rnaseq	-	CL:0002583	postnatal	1	1	subcutaneous preadipocyte, total RNA-seq	encode	
+341	rnaseq	-	CL:0002584	postnatal	1	1	renal cortical epithelial cell, total RNA-seq	encode	
+342	rnaseq	-	CL:0002591	postnatal	1	1	smooth muscle cell of the pulmonary artery, total RNA-seq	encode	
+343	rnaseq	-	CL:0002592	postnatal	1	1	smooth muscle cell of the coronary artery, total RNA-seq	encode	
+344	rnaseq	-	CL:0002594	postnatal	1	1	smooth muscle cell of the umbilical artery, total RNA-seq	encode	
+345	rnaseq	-	CL:0002597	postnatal	1	1	smooth muscle cell of bladder, total RNA-seq	encode	
+346	rnaseq	-	CL:0002598	postnatal	1	1	bronchial smooth muscle cell, total RNA-seq	encode	
+347	rnaseq	-	CL:0002600	postnatal	1	1	smooth muscle cell of trachea, total RNA-seq	encode	
+348	rnaseq	-	CL:0002601	postnatal	1	1	uterine smooth muscle cell, total RNA-seq	encode	
+349	rnaseq	-	CL:0002618	postnatal	1	1	endothelial cell of umbilical vein, polyA plus RNA-seq	encode	
+350	rnaseq	-	CL:0002618	postnatal	1	1	endothelial cell of umbilical vein, total RNA-seq	encode	
+351	rnaseq	-	CL:0010002	postnatal	1	1	epithelial cell of umbilical artery, total RNA-seq	encode	
+352	rnaseq	-	CL:0010003		1	1	epithelial cell of alveolus of lung, total RNA-seq	encode	
+353	rnaseq	-	CL:0011012		1	1	neural crest cell, total RNA-seq	encode	
+354	rnaseq	-	CL:0011019		1	1	mesothelial cell of epicardium, total RNA-seq	encode	
+355	rnaseq	-	CL:0011020		1	1	neural progenitor cell, total RNA-seq	encode	
+356	rnaseq	-	CL:1000458	postnatal	1	1	melanocyte of skin, total RNA-seq	encode	
+357	rnaseq	-	CL:1001568	postnatal	1	1	pulmonary artery endothelial cell, total RNA-seq	encode	
+358	rnaseq	-	CL:1001606	postnatal	1	1	foreskin keratinocyte, polyA plus RNA-seq	encode	
+359	rnaseq	-	CL:1001606	postnatal	1	1	foreskin keratinocyte, total RNA-seq	encode	
+360	rnaseq	-	CL:1001608	postnatal	1	1	foreskin fibroblast, polyA plus RNA-seq	encode	
+361	rnaseq	-	CL:2000001	postnatal	1	1	peripheral blood mononuclear cell, polyA plus RNA-seq	encode	
+362	rnaseq	-	CL:2000007	postnatal	1	1	articular chondrocyte of knee joint, total RNA-seq	encode	
+363	rnaseq	-	CL:2000010	postnatal	1	1	dermis blood vessel endothelial cell, total RNA-seq	encode	
+364	rnaseq	-	CL:2000011	postnatal	1	1	dermis lymphatic vessel endothelial cell, total RNA-seq	encode	
+365	rnaseq	-	CL:2000016	postnatal	1	1	lung microvascular endothelial cell, total RNA-seq	encode	
+366	rnaseq	-	CL:2000018	postnatal	1	1	endothelial cell of coronary artery, total RNA-seq	encode	
+367	rnaseq	-	CL:2000040	postnatal	1	1	bladder microvascular endothelial cell, total RNA-seq	encode	
+368	rnaseq	-	CL:2000041	postnatal	1	1	dermis microvascular lymphatic vessel endothelial cell, total RNA-seq	encode	
+369	rnaseq	-	CL:2000045	postnatal	1	1	foreskin melanocyte, polyA plus RNA-seq	encode	
+370	rnaseq	-	CL:2000066	postnatal	1	1	cardiac ventricle fibroblast, total RNA-seq	encode	
+371	rnaseq	-	CL:2000067	postnatal	1	1	cardiac atrium fibroblast, total RNA-seq	encode	
+372	rnaseq	-	CL:2000068		1	1	pericardium fibroblast, total RNA-seq	encode	
+373	rnaseq	-	CL:2000071	postnatal	1	1	mammary microvascular endothelial cell, total RNA-seq	encode	
+374	rnaseq	-	CL:2000078	postnatal	1	1	placental pericyte, total RNA-seq	encode	
+375	rnaseq	-	CL:2000092	postnatal	1	1	hair follicular keratinocyte, total RNA-seq	encode	
+376	rnaseq	-	CL:2000093		1	1	bronchus fibroblast of lung, total RNA-seq	encode	
+377	rnaseq	-	CL:2000094	postnatal	1	1	nasal cavity respiratory epithelium epithelial cell of viscerocranial mucosa, total RNA-seq	encode	
+378	rnaseq	-	EFO:0001086		1	1	A549, polyA plus RNA-seq	encode	
+379	rnaseq	-	EFO:0001099		1	1	Caco-2, total RNA-seq	encode	
+380	rnaseq	-	EFO:0001187		1	1	HepG2, polyA plus RNA-seq	encode	
+381	rnaseq	-	EFO:0001187		1	1	HepG2, total RNA-seq	encode	
+382	rnaseq	-	EFO:0001193		1	1	HT-29, total RNA-seq	encode	
+383	rnaseq	-	EFO:0001196		1	1	IMR-90, polyA plus RNA-seq	encode	
+384	rnaseq	-	EFO:0001196		1	1	IMR-90, total RNA-seq	encode	
+385	rnaseq	-	EFO:0001200		1	1	MCF 10A, total RNA-seq	encode	
+386	rnaseq	-	EFO:0001203		1	1	MCF-7, polyA plus RNA-seq	encode	
+387	rnaseq	-	EFO:0001203		1	1	MCF-7, total RNA-seq	encode	
+388	rnaseq	-	EFO:0002059		1	1	HT1080, polyA plus RNA-seq	encode	
+389	rnaseq	-	EFO:0002059		1	1	HT1080, total RNA-seq	encode	
+390	rnaseq	-	EFO:0002067		1	1	K562, polyA plus RNA-seq	encode	
+391	rnaseq	-	EFO:0002067		1	1	K562, total RNA-seq	encode	
+392	rnaseq	-	EFO:0002074		1	1	PC-3, total RNA-seq	encode	
+393	rnaseq	-	EFO:0002101		1	1	A172, total RNA-seq	encode	
+394	rnaseq	-	EFO:0002103		1	1	A375, total RNA-seq	encode	
+395	rnaseq	-	EFO:0002106		1	1	A673, total RNA-seq	encode	
+396	rnaseq	-	EFO:0002150		1	1	Caki2, total RNA-seq	encode	
+397	rnaseq	-	EFO:0002179		1	1	G401, total RNA-seq	encode	
+398	rnaseq	-	EFO:0002184		1	1	H4, total RNA-seq	encode	
+399	rnaseq	-	EFO:0002234		1	1	MG63, total RNA-seq	encode	
+400	rnaseq	-	EFO:0002330		1	1	SJSA1, total RNA-seq	encode	
+401	rnaseq	-	EFO:0002713		1	1	Panc1, total RNA-seq	encode	
+402	rnaseq	-	EFO:0002779		1	1	BJ, polyA plus RNA-seq	encode	
+403	rnaseq	-	EFO:0002784		1	1	GM12878, polyA plus RNA-seq	encode	
+404	rnaseq	-	EFO:0002784		1	1	GM12878, total RNA-seq	encode	
+405	rnaseq	-	EFO:0002791		1	1	HeLa-S3, polyA plus RNA-seq	encode	
+406	rnaseq	-	EFO:0002819		1	1	Calu3, total RNA-seq	encode	
+407	rnaseq	-	EFO:0002824		1	1	HCT116, total RNA-seq	encode	
+408	rnaseq	-	EFO:0002847		1	1	PC-9, total RNA-seq	encode	
+409	rnaseq	-	EFO:0003042		1	1	H1, polyA plus RNA-seq	encode	
+410	rnaseq	-	EFO:0003042		1	1	H1, total RNA-seq	encode	
+411	rnaseq	-	EFO:0003044		1	1	NCI-H460, polyA plus RNA-seq	encode	
+412	rnaseq	-	EFO:0003044		1	1	NCI-H460, total RNA-seq	encode	
+413	rnaseq	-	EFO:0003045		1	1	H9, total RNA-seq	encode	
+414	rnaseq	-	EFO:0003072		1	1	SK-N-SH, polyA plus RNA-seq	encode	
+415	rnaseq	-	EFO:0005697		1	1	M059J, total RNA-seq	encode	
+416	rnaseq	-	EFO:0005698		1	1	Daoy, total RNA-seq	encode	
+417	rnaseq	-	EFO:0005712		1	1	RPMI7951, total RNA-seq	encode	
+418	rnaseq	-	EFO:0005714		1	1	LHCN-M2, total RNA-seq	encode	
+419	rnaseq	-	EFO:0005719		1	1	Karpas-422, total RNA-seq	encode	
+420	rnaseq	-	EFO:0005720		1	1	SK-MEL-5, polyA plus RNA-seq	encode	
+421	rnaseq	-	EFO:0005720		1	1	SK-MEL-5, total RNA-seq	encode	
+422	rnaseq	-	EFO:0005721		1	1	SK-N-DZ, polyA plus RNA-seq	encode	
+423	rnaseq	-	EFO:0005722		1	1	SJCRH30, total RNA-seq	encode	
+424	rnaseq	-	EFO:0005723		1	1	GM23248, total RNA-seq	encode	
+425	rnaseq	-	EFO:0005904		1	1	H7, total RNA-seq	encode	
+426	rnaseq	-	EFO:0006270		1	1	AG04450, polyA plus RNA-seq	encode	
+427	rnaseq	-	EFO:0006711		1	1	OCI-LY7, total RNA-seq	encode	
+428	rnaseq	-	EFO:0007089		1	1	HUES64, polyA plus RNA-seq	encode	
+429	rnaseq	-	EFO:0007950		1	1	GM23338, total RNA-seq	encode	
+430	rnaseq	-	EFO:0009318		1	1	HFFc6, total RNA-seq	encode	
+431	rnaseq	-	EFO:0009747		1	1	WTC11, total RNA-seq	encode	
+432	rnaseq	-	EFO:0030018		1	1	BLaER1, polyA plus RNA-seq	encode	
+433	rnaseq	-	NTR:0000427	fetal	1	1	neurosphere, polyA plus RNA-seq	encode	
+434	rnaseq	-	NTR:0000491	postnatal	1	1	Right ventricle myocardium inferior, total RNA-seq	encode	
+435	rnaseq	-	NTR:0000492	postnatal	1	1	Right ventricle myocardium superior, total RNA-seq	encode	
+436	rnaseq	-	NTR:0000493	postnatal	1	1	left ventricle myocardium inferior, total RNA-seq	encode	
+437	rnaseq	-	NTR:0000494	postnatal	1	1	left ventricle myocardium superior, total RNA-seq	encode	
+438	rnaseq	-	NTR:0000856		1	1	mesendoderm, polyA plus RNA-seq	encode	
+439	rnaseq	-	NTR:0003013	fetal	1	1	placental basal plate, polyA plus RNA-seq	encode	
+440	rnaseq	-	UBERON:0000016	postnatal	1	1	endocrine pancreas, polyA plus RNA-seq	encode	
+441	rnaseq	-	UBERON:0000019	fetal	1	1	camera-type eye, total RNA-seq	encode	
+442	rnaseq	-	UBERON:0000056	postnatal	1	1	ureter, total RNA-seq	encode	
+443	rnaseq	-	UBERON:0000081	fetal	1	1	metanephros, total RNA-seq	encode	
+444	rnaseq	-	UBERON:0000088	fetal	1	1	trophoblast, polyA plus RNA-seq	encode	
+445	rnaseq	-	UBERON:0000305	fetal	1	1	amnion, polyA plus RNA-seq	encode	
+446	rnaseq	-	UBERON:0000317	postnatal	1	1	colonic mucosa, total RNA-seq	encode	
+447	rnaseq	-	UBERON:0000473	postnatal	1	1	testis, polyA plus RNA-seq	encode	
+448	rnaseq	-	UBERON:0000473	postnatal	1	1	testis, total RNA-seq	encode	
+449	rnaseq	-	UBERON:0000945	postnatal	1	1	stomach, polyA plus RNA-seq	encode	
+450	rnaseq	-	UBERON:0000945	postnatal	1	1	stomach, total RNA-seq	encode	
+451	rnaseq	-	UBERON:0000947	postnatal	1	1	aorta, polyA plus RNA-seq	encode	
+452	rnaseq	-	UBERON:0000947	postnatal	1	1	aorta, total RNA-seq	encode	
+453	rnaseq	-	UBERON:0000948	postnatal	1	1	heart, polyA plus RNA-seq	encode	
+454	rnaseq	-	UBERON:0000948	postnatal	1	1	heart, total RNA-seq	encode	
+455	rnaseq	-	UBERON:0000955	postnatal	1	1	brain, polyA plus RNA-seq	encode	
+456	rnaseq	-	UBERON:0000992	postnatal	1	1	ovary, polyA plus RNA-seq	encode	
+457	rnaseq	-	UBERON:0000992	postnatal	1	1	ovary, total RNA-seq	encode	
+458	rnaseq	-	UBERON:0000995	postnatal	1	1	uterus, total RNA-seq	encode	
+459	rnaseq	-	UBERON:0000996	postnatal	1	1	vagina, total RNA-seq	encode	
+460	rnaseq	-	UBERON:0001013	postnatal	1	1	adipose tissue, polyA plus RNA-seq	encode	
+461	rnaseq	-	UBERON:0001043	postnatal	1	1	esophagus, polyA plus RNA-seq	encode	
+462	rnaseq	-	UBERON:0001072	postnatal	1	1	posterior vena cava, total RNA-seq	encode	
+463	rnaseq	-	UBERON:0001114	postnatal	1	1	right lobe of liver, total RNA-seq	encode	
+464	rnaseq	-	UBERON:0001115	postnatal	1	1	left lobe of liver, total RNA-seq	encode	
+465	rnaseq	-	UBERON:0001134	fetal	1	1	skeletal muscle tissue, total RNA-seq	encode	
+466	rnaseq	-	UBERON:0001150	postnatal	1	1	body of pancreas, total RNA-seq	encode	
+467	rnaseq	-	UBERON:0001157	postnatal	1	1	transverse colon, total RNA-seq	encode	
+468	rnaseq	-	UBERON:0001159	postnatal	1	1	sigmoid colon, polyA plus RNA-seq	encode	
+469	rnaseq	-	UBERON:0001159	postnatal	1	1	sigmoid colon, total RNA-seq	encode	
+470	rnaseq	-	UBERON:0001211	postnatal	1	1	Peyer's patch, total RNA-seq	encode	
+471	rnaseq	-	UBERON:0001255	postnatal	1	1	urinary bladder, polyA plus RNA-seq	encode	
+472	rnaseq	-	UBERON:0001255	fetal	1	1	urinary bladder, total RNA-seq	encode	
+473	rnaseq	-	UBERON:0001264	postnatal	1	1	pancreas, polyA plus RNA-seq	encode	
+474	rnaseq	-	UBERON:0001264	postnatal	1	1	pancreas, total RNA-seq	encode	
+475	rnaseq	-	UBERON:0001322	postnatal	1	1	sciatic nerve, total RNA-seq	encode	
+476	rnaseq	-	UBERON:0001323	postnatal	1	1	tibial nerve, total RNA-seq	encode	
+477	rnaseq	-	UBERON:0001383	fetal	1	1	muscle of leg, polyA plus RNA-seq	encode	
+478	rnaseq	-	UBERON:0001496	postnatal	1	1	ascending aorta, total RNA-seq	encode	
+479	rnaseq	-	UBERON:0001515	postnatal	1	1	thoracic aorta, total RNA-seq	encode	
+480	rnaseq	-	UBERON:0001723	fetal	1	1	tongue, total RNA-seq	encode	
+481	rnaseq	-	UBERON:0001870	fetal	1	1	frontal cortex, total RNA-seq	encode	
+482	rnaseq	-	UBERON:0001871	fetal	1	1	temporal lobe, total RNA-seq	encode	
+483	rnaseq	-	UBERON:0001872	fetal	1	1	parietal lobe, total RNA-seq	encode	
+484	rnaseq	-	UBERON:0001894	fetal	1	1	diencephalon, total RNA-seq	encode	
+485	rnaseq	-	UBERON:0001987	fetal	1	1	placenta, polyA plus RNA-seq	encode	
+486	rnaseq	-	UBERON:0001987	fetal	1	1	placenta, total RNA-seq	encode	
+487	rnaseq	-	UBERON:0002021	fetal	1	1	occipital lobe, total RNA-seq	encode	
+488	rnaseq	-	UBERON:0002037	fetal	1	1	cerebellum, polyA plus RNA-seq	encode	
+489	rnaseq	-	UBERON:0002037	fetal	1	1	cerebellum, total RNA-seq	encode	
+490	rnaseq	-	UBERON:0002046	postnatal	1	1	thyroid gland, total RNA-seq	encode	
+491	rnaseq	-	UBERON:0002048	postnatal	1	1	lung, polyA plus RNA-seq	encode	
+492	rnaseq	-	UBERON:0002048	fetal	1	1	lung, total RNA-seq	encode	
+493	rnaseq	-	UBERON:0002078	postnatal	1	1	right cardiac atrium, polyA plus RNA-seq	encode	
+494	rnaseq	-	UBERON:0002078	postnatal	1	1	right cardiac atrium, total RNA-seq	encode	
+495	rnaseq	-	UBERON:0002079	postnatal	1	1	left cardiac atrium, total RNA-seq	encode	
+496	rnaseq	-	UBERON:0002080	postnatal	1	1	heart right ventricle, polyA plus RNA-seq	encode	
+497	rnaseq	-	UBERON:0002080	postnatal	1	1	heart right ventricle, total RNA-seq	encode	
+498	rnaseq	-	UBERON:0002084	postnatal	1	1	heart left ventricle, polyA plus RNA-seq	encode	
+499	rnaseq	-	UBERON:0002084	postnatal	1	1	heart left ventricle, total RNA-seq	encode	
+500	rnaseq	-	UBERON:0002097	fetal	1	1	skin of body, total RNA-seq	encode	
+501	rnaseq	-	UBERON:0002099	postnatal	1	1	cardiac septum, total RNA-seq	encode	
+502	rnaseq	-	UBERON:0002106	postnatal	1	1	spleen, polyA plus RNA-seq	encode	
+503	rnaseq	-	UBERON:0002106	postnatal	1	1	spleen, total RNA-seq	encode	
+504	rnaseq	-	UBERON:0002107	postnatal	1	1	liver, polyA plus RNA-seq	encode	
+505	rnaseq	-	UBERON:0002107	fetal	1	1	liver, total RNA-seq	encode	
+506	rnaseq	-	UBERON:0002108	postnatal	1	1	small intestine, polyA plus RNA-seq	encode	
+507	rnaseq	-	UBERON:0002113	postnatal	1	1	kidney, polyA plus RNA-seq	encode	
+508	rnaseq	-	UBERON:0002113	postnatal	1	1	kidney, total RNA-seq	encode	
+509	rnaseq	-	UBERON:0002168	postnatal	1	1	left lung, total RNA-seq	encode	
+510	rnaseq	-	UBERON:0002170	postnatal	1	1	upper lobe of right lung, total RNA-seq	encode	
+511	rnaseq	-	UBERON:0002171	postnatal	1	1	lower lobe of right lung, total RNA-seq	encode	
+512	rnaseq	-	UBERON:0002190	postnatal	1	1	subcutaneous adipose tissue, total RNA-seq	encode	
+513	rnaseq	-	UBERON:0002240	fetal	1	1	spinal cord, polyA plus RNA-seq	encode	
+514	rnaseq	-	UBERON:0002240	fetal	1	1	spinal cord, total RNA-seq	encode	
+515	rnaseq	-	UBERON:0002331	fetal	1	1	umbilical cord, total RNA-seq	encode	
+516	rnaseq	-	UBERON:0002367	postnatal	1	1	prostate gland, total RNA-seq	encode	
+517	rnaseq	-	UBERON:0002369	postnatal	1	1	adrenal gland, polyA plus RNA-seq	encode	
+518	rnaseq	-	UBERON:0002369	postnatal	1	1	adrenal gland, total RNA-seq	encode	
+519	rnaseq	-	UBERON:0002370	fetal	1	1	thymus, polyA plus RNA-seq	encode	
+520	rnaseq	-	UBERON:0002469	postnatal	1	1	esophagus mucosa, total RNA-seq	encode	
+521	rnaseq	-	UBERON:0003124	fetal	1	1	chorion, polyA plus RNA-seq	encode	
+522	rnaseq	-	UBERON:0004264	postnatal	1	1	lower leg skin, total RNA-seq	encode	
+523	rnaseq	-	UBERON:0004550	postnatal	1	1	gastroesophageal sphincter, total RNA-seq	encode	
+524	rnaseq	-	UBERON:0004648	postnatal	1	1	esophagus muscularis mucosa, total RNA-seq	encode	
+525	rnaseq	-	UBERON:0004992	postnatal	1	1	mucosa of descending colon, total RNA-seq	encode	
+526	rnaseq	-	UBERON:0005033	postnatal	1	1	mucosa of gallbladder, total RNA-seq	encode	
+527	rnaseq	-	UBERON:0006631	postnatal	1	1	right atrium auricular region, total RNA-seq	encode	
+528	rnaseq	-	UBERON:0006920	postnatal	1	1	esophagus squamous epithelium, total RNA-seq	encode	
+529	rnaseq	-	UBERON:0007106	fetal	1	1	chorionic villus, polyA plus RNA-seq	encode	
+530	rnaseq	-	UBERON:0008367	postnatal	1	1	breast epithelium, total RNA-seq	encode	
+531	rnaseq	-	UBERON:0008450	postnatal	1	1	psoas muscle, polyA plus RNA-seq	encode	
+532	rnaseq	-	UBERON:0008450	postnatal	1	1	psoas muscle, total RNA-seq	encode	
+533	rnaseq	-	UBERON:0008952	postnatal	1	1	upper lobe of left lung, total RNA-seq	encode	
+534	rnaseq	-	UBERON:0008953	postnatal	1	1	lower lobe of left lung, total RNA-seq	encode	
+535	rnaseq	-	UBERON:0008971	postnatal	1	1	left colon, total RNA-seq	encode	
+536	rnaseq	-	UBERON:0009834	postnatal	1	1	dorsolateral prefrontal cortex, total RNA-seq	encode	
+537	rnaseq	-	UBERON:0010414	postnatal	1	1	omental fat pad, total RNA-seq	encode	
+538	rnaseq	-	UBERON:0011907	postnatal	1	1	gastrocnemius medialis, total RNA-seq	encode	
+539	rnaseq	-	UBERON:0015143	postnatal	1	1	mesenteric fat pad, total RNA-seq	encode	
+540	rnaseq	-	UBERON:0036149	postnatal	1	1	suprapubic skin, total RNA-seq	encode	
+541	rnaseq	-	UBERON:1000010		1	1	mole, polyA plus RNA-seq	encode	
+542	rnaseq	.	CL:0000100		1	1	motor neuron, total RNA-seq	encode	
+543	rnaseq	.	CL:0000121	postnatal	1	1	Purkinje cell, polyA plus RNA-seq	encode	
+544	rnaseq	.	CL:0000182		1	1	hepatocyte, polyA plus RNA-seq	encode	
+545	rnaseq	.	CL:0000187		1	1	myocyte, polyA plus RNA-seq	encode	
+546	rnaseq	.	CL:0000192		1	1	smooth muscle cell, polyA plus RNA-seq	encode	
+547	rnaseq	.	CL:0000312		1	1	keratinocyte, polyA plus RNA-seq	encode	
+548	rnaseq	.	CL:0000515		1	1	skeletal muscle myoblast, polyA plus RNA-seq	encode	
+549	rnaseq	.	CL:0000624	postnatal	1	1	CD4-positive, alpha-beta T cell, polyA plus RNA-seq	encode	
+550	rnaseq	.	CL:0000625	postnatal	1	1	CD8-positive, alpha-beta T cell, polyA plus RNA-seq	encode	
+551	rnaseq	.	CL:0000746		1	1	cardiac muscle cell, polyA plus RNA-seq	encode	
+552	rnaseq	.	CL:0000788		1	1	naive B cell, polyA plus RNA-seq	encode	
+553	rnaseq	.	CL:0000792		1	1	CD4-positive, CD25-positive, alpha-beta regulatory T cell, polyA plus RNA-seq	encode	
+554	rnaseq	.	CL:0000823		1	1	immature natural killer cell, polyA plus RNA-seq	encode	
+555	rnaseq	.	CL:0000895		1	1	naive thymus-derived CD4-positive, alpha-beta T cell, polyA plus RNA-seq	encode	
+556	rnaseq	.	CL:0000897		1	1	CD4-positive, alpha-beta memory T cell, polyA plus RNA-seq	encode	
+557	rnaseq	.	CL:0000900		1	1	naive thymus-derived CD8-positive, alpha-beta T cell, polyA plus RNA-seq	encode	
+558	rnaseq	.	CL:0000909		1	1	CD8-positive, alpha-beta memory T cell, polyA plus RNA-seq	encode	
+559	rnaseq	.	CL:0001053		1	1	IgD-negative memory B cell, polyA plus RNA-seq	encode	
+560	rnaseq	.	CL:0001054		1	1	CD14-positive monocyte, polyA plus RNA-seq	encode	
+561	rnaseq	.	CL:0001059	postnatal	1	1	common myeloid progenitor, CD34-positive, polyA plus RNA-seq	encode	
+562	rnaseq	.	CL:0002553		1	1	fibroblast of lung, polyA plus RNA-seq	encode	
+563	rnaseq	.	CL:0002618	postnatal	1	1	endothelial cell of umbilical vein, polyA plus RNA-seq	encode	
+564	rnaseq	.	CL:0011022	fetal	1	1	fibroblast of skin of back, polyA plus RNA-seq	encode	
+565	rnaseq	.	CL:2000013	fetal	1	1	fibroblast of skin of abdomen, polyA plus RNA-seq	encode	
+566	rnaseq	.	CLO:0007045		1	1	Jurkat, Clone E6-1, polyA plus RNA-seq	encode	
+567	rnaseq	.	EFO:0000572	postnatal	1	1	lymphoblast, polyA plus RNA-seq	GTEx Cells_EBV-transformed_lymphocytes	
+568	rnaseq	.	EFO:0001187		1	1	HepG2, polyA plus RNA-seq	encode	
+569	rnaseq	.	EFO:0001203		1	1	MCF-7, polyA plus RNA-seq	encode	
+570	rnaseq	.	EFO:0002009	postnatal	1	1	fibroblast derived cell line, polyA plus RNA-seq	GTEx Cells_Cultured_fibroblasts	
+571	rnaseq	.	EFO:0002067		1	1	K562, polyA plus RNA-seq	encode	
+572	rnaseq	.	EFO:0002713		1	1	Panc1, polyA plus RNA-seq	encode	
+573	rnaseq	.	EFO:0002784		1	1	GM12878, polyA plus RNA-seq	encode	
+574	rnaseq	.	EFO:0002785		1	1	GM12891, polyA plus RNA-seq	encode	
+575	rnaseq	.	EFO:0002786		1	1	GM12892, polyA plus RNA-seq	encode	
+576	rnaseq	.	EFO:0002791		1	1	HeLa-S3, polyA plus RNA-seq	encode	
+577	rnaseq	.	EFO:0002824		1	1	HCT116, polyA plus RNA-seq	encode	
+578	rnaseq	.	EFO:0003042		1	1	H1, polyA plus RNA-seq	encode	
+579	rnaseq	.	EFO:0003072		1	1	SK-N-SH, polyA plus RNA-seq	encode	
+580	rnaseq	.	EFO:0005234		1	1	PFSK-1, polyA plus RNA-seq	encode	
+581	rnaseq	.	EFO:0005237		1	1	U-87 MG, polyA plus RNA-seq	encode	
+582	rnaseq	.	EFO:0005714		1	1	LHCN-M2, polyA plus RNA-seq	encode	
+583	rnaseq	.	EFO:0005723		1	1	GM23248, polyA plus RNA-seq	encode	
+584	rnaseq	.	EFO:0005725		1	1	BE2C, polyA plus RNA-seq	encode	
+585	rnaseq	.	EFO:0007950		1	1	GM23338, polyA plus RNA-seq	encode	
+586	rnaseq	.	EFO:0009747		1	1	WTC11, total RNA-seq	encode	
+587	rnaseq	.	NTR:0000524	fetal	1	1	fibroblast of skin of scalp, polyA plus RNA-seq	encode	
+588	rnaseq	.	UBERON:0000007	postnatal	1	1	pituitary gland, polyA plus RNA-seq	GTEx Pituitary	
+589	rnaseq	.	UBERON:0000059	fetal	1	1	large intestine, polyA plus RNA-seq	encode	
+590	rnaseq	.	UBERON:0000458	postnatal	1	1	endocervix, polyA plus RNA-seq	GTEx Cervix_Endocervix	
+591	rnaseq	.	UBERON:0000473	postnatal	1	1	testis, polyA plus RNA-seq	GTEx Testis	
+592	rnaseq	.	UBERON:0000473	fetal	1	1	testis, polyA plus RNA-seq	encode	
+593	rnaseq	.	UBERON:0000945	postnatal	1	1	stomach, polyA plus RNA-seq	GTEx Stomach	
+594	rnaseq	.	UBERON:0000945	fetal	1	1	stomach, polyA plus RNA-seq	encode	
+595	rnaseq	.	UBERON:0000948	fetal	1	1	heart, polyA plus RNA-seq	encode	
+596	rnaseq	.	UBERON:0000992	postnatal	1	1	ovary, polyA plus RNA-seq	GTEx Ovary	
+597	rnaseq	.	UBERON:0000992	fetal	1	1	ovary, polyA plus RNA-seq	encode	
+598	rnaseq	.	UBERON:0000995	postnatal	1	1	uterus, polyA plus RNA-seq	GTEx Uterus	
+599	rnaseq	.	UBERON:0000996	postnatal	1	1	vagina, polyA plus RNA-seq	GTEx Vagina	
+600	rnaseq	.	UBERON:0001114	postnatal	1	1	right lobe of liver, polyA plus RNA-seq	GTEx Liver	
+601	rnaseq	.	UBERON:0001150	postnatal	1	1	body of pancreas, polyA plus RNA-seq	GTEx Pancreas	
+602	rnaseq	.	UBERON:0001157	postnatal	1	1	transverse colon, polyA plus RNA-seq	GTEx Colon_Transverse	
+603	rnaseq	.	UBERON:0001159	postnatal	1	1	sigmoid colon, polyA plus RNA-seq	GTEx Colon_Sigmoid	
+604	rnaseq	.	UBERON:0001211	postnatal	1	1	Peyer's patch, polyA plus RNA-seq	GTEx Small_Intestine_Terminal_Ileum	
+605	rnaseq	.	UBERON:0001224	fetal	1	1	renal pelvis, polyA plus RNA-seq	encode	
+606	rnaseq	.	UBERON:0001225	postnatal	1	1	cortex of kidney, polyA plus RNA-seq	GTEx Kidney_Cortex	
+607	rnaseq	.	UBERON:0001255	postnatal	1	1	urinary bladder, polyA plus RNA-seq	GTEx Bladder	
+608	rnaseq	.	UBERON:0001293	postnatal	1	1	outer medulla of kidney, polyA plus RNA-seq	GTEx Kidney_Medulla	
+609	rnaseq	.	UBERON:0001323	postnatal	1	1	tibial nerve, polyA plus RNA-seq	GTEx Nerve_Tibial	
+610	rnaseq	.	UBERON:0001383	fetal	1	1	muscle of leg, polyA plus RNA-seq	encode	
+611	rnaseq	.	UBERON:0001496	postnatal	1	1	ascending aorta, polyA plus RNA-seq	GTEx Artery_Aorta	
+612	rnaseq	.	UBERON:0001499	fetal	1	1	muscle of arm, polyA plus RNA-seq	encode	
+613	rnaseq	.	UBERON:0001621	postnatal	1	1	coronary artery, polyA plus RNA-seq	GTEx Artery_Coronary	
+614	rnaseq	.	UBERON:0001774	fetal	1	1	muscle of trunk, polyA plus RNA-seq	encode	
+615	rnaseq	.	UBERON:0001870	postnatal	1	1	frontal cortex, polyA plus RNA-seq	GTEx Brain_Cortex	
+616	rnaseq	.	UBERON:0001873	postnatal	1	1	caudate nucleus, polyA plus RNA-seq	GTEx Brain_Caudate_basal_ganglia	
+617	rnaseq	.	UBERON:0001874	postnatal	1	1	putamen, polyA plus RNA-seq	GTEx Brain_Putamen_basal_ganglia	
+618	rnaseq	.	UBERON:0001876	postnatal	1	1	amygdala, polyA plus RNA-seq	GTEx Brain_Amygdala	
+619	rnaseq	.	UBERON:0001882	postnatal	1	1	nucleus accumbens, polyA plus RNA-seq	GTEx Brain_Nucleus_accumbens_basal_ganglia	
+620	rnaseq	.	UBERON:0001898	postnatal	1	1	hypothalamus, polyA plus RNA-seq	GTEx Brain_Hypothalamus	
+621	rnaseq	.	UBERON:0001954	postnatal	1	1	Ammon's horn, polyA plus RNA-seq	GTEx Brain_Hippocampus	
+622	rnaseq	.	UBERON:0002037	postnatal	1	1	cerebellum, polyA plus RNA-seq	GTEx Brain_Cerebellum	
+623	rnaseq	.	UBERON:0002038	postnatal	1	1	substantia nigra, polyA plus RNA-seq	GTEx Brain_Substantia_nigra	
+624	rnaseq	.	UBERON:0002046	postnatal	1	1	thyroid gland, polyA plus RNA-seq	GTEx Thyroid	
+625	rnaseq	.	UBERON:0002106	postnatal	1	1	spleen, polyA plus RNA-seq	GTEx Spleen	
+626	rnaseq	.	UBERON:0002106	fetal	1	1	spleen, polyA plus RNA-seq	encode	
+627	rnaseq	.	UBERON:0002107	postnatal	1	1	liver, polyA plus RNA-seq	encode	
+628	rnaseq	.	UBERON:0002108	fetal	1	1	small intestine, polyA plus RNA-seq	encode	
+629	rnaseq	.	UBERON:0002113	fetal	1	1	kidney, polyA plus RNA-seq	encode	
+630	rnaseq	.	UBERON:0002167	fetal	1	1	right lung, polyA plus RNA-seq	encode	
+631	rnaseq	.	UBERON:0002168	fetal	1	1	left lung, polyA plus RNA-seq	encode	
+632	rnaseq	.	UBERON:0002190	postnatal	1	1	subcutaneous adipose tissue, polyA plus RNA-seq	GTEx Adipose_Subcutaneous	
+633	rnaseq	.	UBERON:0002240	fetal	1	1	spinal cord, polyA plus RNA-seq	encode	
+634	rnaseq	.	UBERON:0002245	postnatal	1	1	cerebellar hemisphere, polyA plus RNA-seq	GTEx Brain_Cerebellar_Hemisphere	
+635	rnaseq	.	UBERON:0002324	fetal	1	1	muscle of back, polyA plus RNA-seq	encode	
+636	rnaseq	.	UBERON:0002367	postnatal	1	1	prostate gland, polyA plus RNA-seq	GTEx Prostate	
+637	rnaseq	.	UBERON:0002369	postnatal	1	1	adrenal gland, polyA plus RNA-seq	GTEx Adrenal_Gland	
+638	rnaseq	.	UBERON:0002369	fetal	1	1	adrenal gland, polyA plus RNA-seq	encode	
+639	rnaseq	.	UBERON:0002370	fetal	1	1	thymus, polyA plus RNA-seq	encode	
+640	rnaseq	.	UBERON:0003662	fetal	1	1	forelimb muscle, polyA plus RNA-seq	encode	
+641	rnaseq	.	UBERON:0003663	fetal	1	1	hindlimb muscle, polyA plus RNA-seq	encode	
+642	rnaseq	.	UBERON:0003889	postnatal	1	1	fallopian tube, polyA plus RNA-seq	GTEx Fallopian_Tube	
+643	rnaseq	.	UBERON:0004264	postnatal	1	1	lower leg skin, polyA plus RNA-seq	GTEx Skin_Sun_Exposed_Lower_leg	
+644	rnaseq	.	UBERON:0004538	fetal	1	1	left kidney, polyA plus RNA-seq	encode	
+645	rnaseq	.	UBERON:0004550	postnatal	1	1	gastroesophageal sphincter, polyA plus RNA-seq	GTEx Esophagus_Gastroesophageal_Junction	
+646	rnaseq	.	UBERON:0004648	postnatal	1	1	esophagus muscularis mucosa, polyA plus RNA-seq	GTEx Esophagus_Muscularis	
+647	rnaseq	.	UBERON:0005270	fetal	1	1	renal cortex interstitium, polyA plus RNA-seq	encode	
+648	rnaseq	.	UBERON:0006330	postnatal	1	1	anterior lingual gland, polyA plus RNA-seq	GTEx Minor_Salivary_Gland	
+649	rnaseq	.	UBERON:0006469	postnatal	1	1	C1 segment of cervical spinal cord, polyA plus RNA-seq	GTEx Brain_Spinal_cord_cervical_c-1	
+650	rnaseq	.	UBERON:0006566	postnatal	1	1	left ventricle myocardium, polyA plus RNA-seq	GTEx Heart_Left_Ventricle	
+651	rnaseq	.	UBERON:0006631	postnatal	1	1	right atrium auricular region, polyA plus RNA-seq	GTEx Heart_Atrial_Appendage	
+652	rnaseq	.	UBERON:0006920	postnatal	1	1	esophagus squamous epithelium, polyA plus RNA-seq	GTEx Esophagus_Mucosa	
+653	rnaseq	.	UBERON:0007610	postnatal	1	1	tibial artery, polyA plus RNA-seq	GTEx Artery_Tibial	
+654	rnaseq	.	UBERON:0008367	postnatal	1	1	breast epithelium, polyA plus RNA-seq	GTEx Breast_Mammary_Tissue	
+655	rnaseq	.	UBERON:0008952	postnatal	1	1	upper lobe of left lung, polyA plus RNA-seq	GTEx Lung	
+656	rnaseq	.	UBERON:0009834	postnatal	1	1	dorsolateral prefrontal cortex, polyA plus RNA-seq	GTEx Brain_Frontal_Cortex_BA9	
+657	rnaseq	.	UBERON:0009835	postnatal	1	1	anterior cingulate cortex, polyA plus RNA-seq	GTEx Brain_Anterior_cingulate_cortex_BA24	
+658	rnaseq	.	UBERON:0010414	postnatal	1	1	omental fat pad, polyA plus RNA-seq	GTEx Adipose_Visceral_Omentum	
+659	rnaseq	.	UBERON:0011907	postnatal	1	1	gastrocnemius medialis, polyA plus RNA-seq	GTEx Muscle_Skeletal	
+660	rnaseq	.	UBERON:0012249	postnatal	1	1	ectocervix, polyA plus RNA-seq	GTEx Cervix_Ectocervix	
+661	rnaseq	.	UBERON:0013756	postnatal	1	1	venous blood, polyA plus RNA-seq	GTEx Whole_Blood	
+662	rnaseq	.	UBERON:0018115	fetal	1	1	left renal pelvis, polyA plus RNA-seq	encode	
+663	rnaseq	.	UBERON:0018116	fetal	1	1	right renal pelvis, polyA plus RNA-seq	encode	
+664	rnaseq	.	UBERON:0018117	fetal	1	1	left renal cortex interstitium, polyA plus RNA-seq	encode	
+665	rnaseq	.	UBERON:0018118	fetal	1	1	right renal cortex interstitium, polyA plus RNA-seq	encode	
+666	rnaseq	.	UBERON:0036149	postnatal	1	1	suprapubic skin, polyA plus RNA-seq	GTEx Skin_Not_Sun_Exposed_Suprapubic	

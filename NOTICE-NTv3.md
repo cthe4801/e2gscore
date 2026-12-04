@@ -39,3 +39,7 @@ at promoters only.
 - `scores/preprint/k562/gschwind-t1-ntv3-gm-alltss-all-promoters.scores.tsv.gz`
 - `scores/preprint/k562/gschwind-t1-ntv3-rna.manifest.json`
 - `scores/preprint/k562/gschwind-t1-ntv3-rna.scores.tsv.gz`
+
+## The Python package
+
+`e2gscore/catalog.py` holds NTv3's default cutoffs, computed from its scores and the K562 CRISPRi screen.

@@ -1,0 +1,21 @@
+name: Something does not work
+description: Tell us what you ran and what happened
+body:
+  - type: textarea
+    attributes:
+      label: What did you run?
+      description: The line of Python, or the command
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: The whole message, from start to end
+      render: text
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Your computer
+      description: "Windows, Mac or Linux; whether it has an NVIDIA GPU; and what `e2gscore --version` prints"

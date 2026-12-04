@@ -1,0 +1,101 @@
+# The Python package: pip install e2gscore. docs/package.md says how it is organised and how to release it.
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "e2gscore"
+dynamic = ["version"]
+description = "Which enhancers control a gene? Score enhancer-gene links with any DNA sequence model"
+readme = "docs/quickstart.md"
+requires-python = ">=3.9"
+license = "MIT AND Apache-2.0"
+license-files = ["LICENSE", "licenses/*", "e2gscore/NOTICE.md", "LEGALLY_BINDING_TERMS_OF_USE.txt"]
+authors = [{ name = "The E2GScore authors" }]
+keywords = ["genomics", "enhancer", "gene regulation", "AlphaGenome", "Borzoi", "Enformer", "CRISPRi"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = ["numpy>=1.22", "pandas>=1.5", "PyYAML>=5.1", "pyfaidx>=0.8.1", "uv>=0.6.9", "certifi"]
+
+[project.urls]
+Homepage = "https://github.com/cthe4801/e2gscore"
+Documentation = "https://github.com/cthe4801/e2gscore/blob/main/docs/quickstart.md"
+Issues = "https://github.com/cthe4801/e2gscore/issues"
+Changelog = "https://github.com/cthe4801/e2gscore/blob/main/CHANGELOG.md"
+Paper = "https://doi.org/10.64898/2026.11.24.769033"
+
+[project.scripts]
+e2gscore = "e2gscore.cli:main"
+
+[tool.hatch.version]
+path = "e2gscore/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["/e2gscore", "/*.py", "/addons", "/configs/preprint/green-t1-*", "/configs/preprint/green-ism-*", "/data/cerberus_targets_human.txt",
+           "/requirements-*.txt", "/scripts/alphagenome2/requirements.txt", "/scripts/fetch_ntv3.py", "/LICENSE",
+           "/licenses", "/LEGALLY_BINDING_TERMS_OF_USE.txt", "/docs/quickstart.md"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["e2gscore"]
+
+# The scoring engine is one set of files for the repository and the package: the wheel takes it from the repository's root.
+[tool.hatch.build.targets.wheel.force-include]
+"score_eg.py" = "e2gscore/_engine/score_eg.py"
+"backends_shared.py" = "e2gscore/_engine/backends_shared.py"
+"backend_alphagenome.py" = "e2gscore/_engine/backend_alphagenome.py"
+"backend_borzoi.py" = "e2gscore/_engine/backend_borzoi.py"
+"backend_cerberus.py" = "e2gscore/_engine/backend_cerberus.py"
+"backend_enformer.py" = "e2gscore/_engine/backend_enformer.py"
+"backend_flashzoi.py" = "e2gscore/_engine/backend_flashzoi.py"
+"backend_ntv3.py" = "e2gscore/_engine/backend_ntv3.py"
+"addons" = "e2gscore/_engine/addons"
+"data/cerberus_targets_human.txt" = "e2gscore/_engine/data/cerberus_targets_human.txt"
+"configs/preprint/green-t1-enf-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-t1-enf-cage-mane.yaml"
+"configs/preprint/green-t1-enf-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-t1-enf-gm-alltss-all.yaml"
+"configs/preprint/green-t1-brz-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-t1-brz-cage-mane.yaml"
+"configs/preprint/green-t1-brz-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-t1-brz-gm-alltss-all.yaml"
+"configs/preprint/green-t1-brz-rna.yaml" = "e2gscore/_engine/configs/preprint/green-t1-brz-rna.yaml"
+"configs/preprint/green-t1-flz-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-t1-flz-cage-mane.yaml"
+"configs/preprint/green-t1-flz-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-t1-flz-gm-alltss-all.yaml"
+"configs/preprint/green-t1-flz-rna.yaml" = "e2gscore/_engine/configs/preprint/green-t1-flz-rna.yaml"
+"configs/preprint/green-t1-cbr-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-t1-cbr-cage-mane.yaml"
+"configs/preprint/green-t1-cbr-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-t1-cbr-gm-alltss-all.yaml"
+"configs/preprint/green-t1-cbr-rna.yaml" = "e2gscore/_engine/configs/preprint/green-t1-cbr-rna.yaml"
+"configs/preprint/green-t1-ntv3-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-t1-ntv3-cage-mane.yaml"
+"configs/preprint/green-t1-ntv3-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-t1-ntv3-gm-alltss-all.yaml"
+"configs/preprint/green-t1-ntv3-rna.yaml" = "e2gscore/_engine/configs/preprint/green-t1-ntv3-rna.yaml"
+"configs/preprint/green-t1-ag-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-t1-ag-cage-mane.yaml"
+"configs/preprint/green-t1-ag-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-t1-ag-gm-alltss-all.yaml"
+"configs/preprint/green-t1-ag-rna.yaml" = "e2gscore/_engine/configs/preprint/green-t1-ag-rna.yaml"
+"configs/preprint/green-ism-enf-st-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-ism-enf-st-cage-mane.yaml"
+"configs/preprint/green-ism-enf-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-ism-enf-gm-alltss-all.yaml"
+"configs/preprint/green-ism-brz-st-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-ism-brz-st-cage-mane.yaml"
+"configs/preprint/green-ism-brz-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-ism-brz-gm-alltss-all.yaml"
+"configs/preprint/green-ism-brz-gm-rna.yaml" = "e2gscore/_engine/configs/preprint/green-ism-brz-gm-rna.yaml"
+"configs/preprint/green-ism-flz-st-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-ism-flz-st-cage-mane.yaml"
+"configs/preprint/green-ism-flz-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-ism-flz-gm-alltss-all.yaml"
+"configs/preprint/green-ism-flz-gm-rna.yaml" = "e2gscore/_engine/configs/preprint/green-ism-flz-gm-rna.yaml"
+"configs/preprint/green-ism-cbr-st-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-ism-cbr-st-cage-mane.yaml"
+"configs/preprint/green-ism-cbr-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-ism-cbr-gm-alltss-all.yaml"
+"configs/preprint/green-ism-cbr-gm-rna.yaml" = "e2gscore/_engine/configs/preprint/green-ism-cbr-gm-rna.yaml"
+"configs/preprint/green-ism-ntv3-st-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-ism-ntv3-st-cage-mane.yaml"
+"configs/preprint/green-ism-ntv3-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-ism-ntv3-gm-alltss-all.yaml"
+"configs/preprint/green-ism-ntv3-gm-rna.yaml" = "e2gscore/_engine/configs/preprint/green-ism-ntv3-gm-rna.yaml"
+"configs/preprint/green-ism-ag-st-cage-mane.yaml" = "e2gscore/_engine/configs/preprint/green-ism-ag-st-cage-mane.yaml"
+"configs/preprint/green-ism-ag-gm-alltss-all.yaml" = "e2gscore/_engine/configs/preprint/green-ism-ag-gm-alltss-all.yaml"
+"configs/preprint/green-ism-ag-gm-rna.yaml" = "e2gscore/_engine/configs/preprint/green-ism-ag-gm-rna.yaml"
+"requirements-alphagenome.txt" = "e2gscore/_engine/requirements-alphagenome.txt"
+"requirements-borzoi.txt" = "e2gscore/_engine/requirements-borzoi.txt"
+"requirements-cerberus.txt" = "e2gscore/_engine/requirements-cerberus.txt"
+"requirements-enformer.txt" = "e2gscore/_engine/requirements-enformer.txt"
+"requirements-ntv3.txt" = "e2gscore/_engine/requirements-ntv3.txt"
+"scripts/alphagenome2/requirements.txt" = "e2gscore/_engine/scripts/alphagenome2/requirements.txt"
+"scripts/fetch_ntv3.py" = "e2gscore/_engine/scripts/fetch_ntv3.py"
+
+[tool.ruff]
+line-length = 160
+lint.select = ["E9", "F"]                               # code that cannot run, or that is never used

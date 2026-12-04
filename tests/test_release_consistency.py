@@ -53,7 +53,8 @@ FIELDS = ["result", "config", "overrides", "anchors", "figures", "note", "paper"
 MARKERS = ("(derived)", "(baseline)", "(not an E2GScore run)")     # rows with no config of their own
 #: Folders of the release. Code lives in these, so a new subfolder of scripts/ or e2gmap/ is a new component and
 #: joins this list (and its README); data folders may grow freely.
-FOLDERS = {"addons", "configs", "data", "docs", "e2gmap", "experts", "inputs", "licenses", "scores", "scripts", "tests"}
+FOLDERS = {".github", "addons", "configs", "data", "docs", "e2gmap", "e2gscore", "experts", "inputs", "licenses", "scores", "scripts",
+           "tests"}
 SUBFOLDERS = {"scripts": {"alphagenome2", "baselines"}, "e2gmap": {"configs"}}
 NOTICES = {"alphagenome": "NOTICE-AlphaGenome.md", "ntv3": "NOTICE-NTv3.md"}
 FAMILIES = ("score__rep", "nu_*", "score__*")    # how a note names a group of columns (family())

@@ -1,0 +1,44 @@
+name	group	values	meaning
+model	Model	enformer · borzoi · alphagenome	Which model scores the pairs
+replicates	Model	1 · 4	How many checkpoint folds are scored and averaged (Borzoi has 4)
+screen	Pairs and annotation	fulco2019 · flowfish-plus · gasperini2019 · gasperini2019-linder · gschwind · flowfish-plus-authors · gasperini2019-linder-authors	Which CRISPRi screen supplies the enhancer–gene pairs (a table in inputs/)
+gencode	Pairs and annotation	v32 · v41 · v46 · v50 · linder2025	GENCODE release for TSS and exon annotation (linder2025 is the annotation Linder et al. supplied with their tables)
+exon_source	Pairs and annotation	all-transcripts · basic-nort	Which transcripts contribute exons to the merged exon union
+pair_filters	Pairs and annotation	mapping	Which pairs are kept: a mapping with any of max_tss_distance, min_tss_distance, min_elements_per_gene, require_gene_in_annotation
+out_of_window	Pairs and annotation	zero · drop	Pairs beyond the model's input window: score zero, or drop them
+anchor	Input window	single-tss · each-tss · gene-midpoint · enhancer · enhancer-tss-midpoint	Where the input window is centred
+tss_major	Input window	true · false	Re-pick the gene's TSS as the one with the highest predicted signal
+tss_major_assay	Input window	cage · procap	Which predicted assay picks it (required when tss_major is true)
+tss_major_cell_type	Input window	k562 · all	Which cell type's prediction picks it (unset follows cell_type)
+anchor_agg	Input window	mean · max · sum	How the per-TSS scores combine (required when anchor is each-tss)
+assay	Gene readout	cage · rnaseq · procap · multi	Which predicted assay is read out
+cell_type	Gene readout	k562 · all · not-k562 · k562-cnhs11250 · k562-encode · rand2-s0…rand2-s9 · rand1-s0…rand1-s9	Which track set is read out: k562 the benchmark's own cell type, all every sample the model predicts, rand* fixed random non-K562 draws
+region	Gene readout	tss · all-tss · exons	Read a window at one TSS, at every TSS, or the gene's exons
+tss_width	Gene readout	128 · 256 · 384 · 640	Width of the TSS readout window in bp (required unless region is exons)
+readout_anchor	Gene readout	window-centre · gene-tss	Whether the TSS readout sits at the window's centre or at the gene's TSS (the same under anchor: single-tss without tss_major)
+bin_overlap	Gene readout	any · majority · fractional · fixed	How a bp interval snaps onto the model's output bins
+track_agg	Gene readout	sum · mean · max	How tracks are combined within a bin
+strand_mask	Gene readout	auto · on · off	Read only the tracks on the gene's strand (auto: yes where the model's tracks are stranded)
+inverse_transform	Gene readout	true · false	Undo the model's squashed target scale before reading (needed for Borzoi)
+log_scalar	Gene readout	true · false	Take the log of the gene readout, which makes the score a relative change per gene (gene-readout normalisation)
+method	Attribution method	gradient · ism · attention	Input gradients read at each position's reference base (for a one-hot input, gradient × input), in-silico mutagenesis (ISM), or attention (Enformer only in this release)
+mean_subtract	Attribution method	true · false	Gradients: subtract the per-position mean over the four bases before reading the reference base
+bin_abs_order	Attribution method	after · before	Gradients: absolute value before or after the readout-bin sum
+track_abs_order	Attribution method	after · before	ISM: absolute value before or after the mean over tracks
+ism_window	Attribution method	500 · 1000 · 2000 · 2048 · 3000 · 4000	ISM: width of the perturbed span in bp, centred on the enhancer
+ism_mode	Attribution method	random-probs · zero-replace · random-replace · genomic-replace · mononuc-shuffle · dinuc-shuffle · eulerian-dinuc-shuffle	ISM: how the span's sequence is replaced
+ism_shuffles	Attribution method	1 · 2 · 4 · 5 · 8 · 10 · 16 · 32 · 64	ISM: how many perturbation draws are averaged
+ism_statistic	Attribution method	abs_mean_diff · abs_diff · abs_mean_rel_diff · rel_abs_diff	ISM: which difference between wild type and perturbed readout is the score (more statistics from stored draws: scripts/ism_statistic_tables.py)
+ism_inner_mean	Attribution method	any subset of tss, strand, replicate	ISM: which axes (tss, strand, replicate) are averaged with sign before the absolute value
+seed	Attribution method	any integer	Seeds the perturbation draws and augmentation shifts
+abs_map	From attribution map to pair score	true · false	Take the absolute value per nucleotide
+normalise	From attribution map to pair score	global · none · median · trim99 · rms · std · p90 · p95 · p99 · p999 · max	Divide each gene's map by a per-gene statistic of it (gradient-map normalisation); global is its mean absolute value
+enh_agg	From attribution map to pair score	sum · mean · max · gaussian · point	How the map is reduced over the enhancer
+enh_span	From attribution map to pair score	500 · 1000 · 2000 · 3000	Width of the enhancer window in bp (required for sum, mean, max)
+gaussian_sigma	From attribution map to pair score	147 · 164 · 250 · 268 · 293 · 300 · 329 · 375 · 535 · 586 · 657 · 878 · 985 · 1070 · 1605	Sigma of the Gaussian enhancer kernel in bp (required for gaussian)
+gaussian_truncate	From attribution map to pair score	1 · 2 · 3 · 4	Where that kernel is cut off, in sigma (required for gaussian)
+tta	Augmentation and replicates	none · rc · shift · rc+shift · avsec8	Test-time augmentation: reverse complement, shifts, both, or Avsec et al. (2021)'s eight random augmentations
+tta_shift_bp	Augmentation and replicates	1 · 2 · 3 · 43	Shift size in bp (required by any shifting tta)
+tta_abs_order	Augmentation and replicates	before · after	Absolute value before or after the mean over augmentations
+replicate_abs_order	Augmentation and replicates	before · after	Absolute value before or after the mean over replicates
+readout_tss_set	Gene readout	gencode-all · all-transcripts · protein-coding	which annotated TSSs a region: all-tss readout sums over: the engine's own set, every transcript start, or the starts of 5'-complete protein-coding transcripts

@@ -1,0 +1,68 @@
+# The Python package on every kind of computer. Each change to it runs its tests; "Run workflow" also runs the models, with their real weights,
+# against the shipped scores.
+name: package
+on:
+  push:
+    paths: ["e2gscore/**", "pyproject.toml", "tests/test_package.py", ".github/workflows/package.yml"]
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Models to run
+        default: '["enformer", "flashzoi"]'
+      systems:
+        description: Computers to run them on
+        default: '["ubuntu-latest", "windows-latest", "macos-latest", "macos-15-intel"]'
+      options:
+        description: Options for check_package.py
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run ruff check e2gscore
+  tests:
+    name: tests, ${{ matrix.os }}, Python ${{ matrix.python }}
+    if: github.event_name == 'push'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:                        # every system, and every Python between them
+          - {os: ubuntu-latest, python: "3.15"}
+          - {os: ubuntu-24.04-arm, python: "3.11"}
+          - {os: windows-latest, python: "3.14"}
+          - {os: windows-11-arm, python: "3.12"}
+          - {os: macos-latest, python: "3.13"}
+          - {os: macos-15-intel, python: "3.10"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install .
+      - run: python tests/test_package.py
+      - name: The installed package, outside the repository
+        working-directory: ${{ runner.temp }}
+        run: |
+          e2gscore models
+          python -c "import e2gscore; print(e2gscore.__file__, e2gscore.cell_types('liver').shape, e2gscore.tracks('borzoi', 'liver').shape)"
+  models:
+    name: ${{ matrix.model }}, ${{ matrix.os }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.systems) }}
+        model: ${{ fromJSON(inputs.models) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install .
+      - run: python tests/weights/check_package.py ${{ matrix.model }} ${{ inputs.options }}

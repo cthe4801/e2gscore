@@ -40,6 +40,10 @@ in memory and compares, and writing needs `--out`.
 | `build_screen_mane_table.py` | a screen with its TSS moved to the MANE Select TSS |
 | `build_screen_tss_variant_table.py` | a screen with its TSS moved to the GENCODE 5' end or the RefSeq collapsed TSS |
 | `build_screen_tss_sets.py` | the GENCODE v50 TSS sets of `readout_tss_set: protein-coding`, for any screen keyed on `gene_id` |
+| `make_reference_doc.py` | `docs/reference.md`, from the Python package's docstrings |
+| `make_settings_table.py` | what `e2g.help()` says about each setting, from `docs/parameters.md`; `--check` after a change to that page |
+| `build_gene_table.py` | the Python package's genes, their names and exons (`e2gscore/data/`) |
+| `build_ccre_table.py` | the Python package's cCREs, `e2gscore/data/ccres.npz`, from ENCODE's registry; `--check` compares them |
 | `build_genome_tss_sets.py`, `build_v50_canonical_tss.py` | the map's genome-wide TSS sets and one TSS per gene |
 | `builder_lib.py` | `--check` and `--out` of the input builders (standard library) |
 | `tss_piece_cache.py`, `tss_piece_measured.py`, `tss_piece_anchors.py` (rule in `tss_piece_lib.py`) | each gene's major TSS (`data/anchors/`) by predicted CAGE (the model's weights; a GPU for whole screens) or measured FANTOM5 CAGE (no model); the two benchmark screens only |

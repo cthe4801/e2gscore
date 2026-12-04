@@ -174,3 +174,8 @@ RNA-seq or single-cell expression (`scripts/alphagenome2/`). The AlphaGenome-pre
 - `scores/preprint/k562/gschwind-t1-ag-st-rna-mane.scores.tsv.gz`
 - `scores/preprint/k562/unified-t1-A3-alphagenome-single-tss-mane.manifest.json`
 - `scores/preprint/k562/unified-t1-A3-alphagenome-single-tss-mane.scores.tsv.gz`
+
+## The Python package
+
+`e2gscore/catalog.py` holds AlphaGenome 1 and 2's default cutoffs, computed from their scores and the K562 CRISPRi screen, and
+`e2gscore/data/tracks/alphagenome*.tsv` names AlphaGenome's samples. `e2gscore/NOTICE.md` is the package's own notice.

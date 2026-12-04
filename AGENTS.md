@@ -15,6 +15,7 @@ without `--check` rewrite `scores/baselines/` and `docs/parameters.md`.
 
 | task | command | environment | time |
 |---|---|---|---|
+| score a gene's enhancers by name, with no configuration | `pip install e2gscore`, then `e2gscore predict-links ALB -c liver --out links.tsv`, or `import e2gscore as e2g; e2g.predict_links("ALB", "liver")`; the first call sets the model up ([docs/quickstart.md](docs/quickstart.md); the package's layout: [docs/package.md](docs/package.md)) | the package's own | a minute |
 | check the install | `python3 tests/run_all.py` (the self-test and every `tests/test_*.py`, one line each; last line `N passed, M skipped, K failed`, exit 1 on a failure; a test whose package or weights are missing is skipped with the reason; `python3 tests/run_all.py NAME` runs the tests whose names contain NAME) | each one you installed | base: 2 min |
 | run one test alone, with its whole output | `python3 score.py --self-test` (last line `self-test: 493 passed, 0 failed`; any count passes with `0 failed`) or `python3 tests/test_<name>.py` | the test's | seconds to minutes |
 | check a backend, a fast path or the map on real weights | `python3 tests/weights/check_<name>.py` (`cerberus_backend`, `ntv3_backend`, `ism_fast_ntv3`, `fast_paths`, `map_mode`; each docstring gives its command) | the model's | minutes to an hour |

@@ -20,6 +20,7 @@ each file's docstring gives its command.
 | `check_ntv3_backend.py` | NTv3 end to end on a real gene: the pinned weights, the authors' own modules and fixture, the forward pass and the input gradient |
 | `check_ism_fast_ntv3.py` | NTv3's cached ISM against the full loop, draw for draw, on real genes |
 | `check_fast_paths.py` | cached ISM (a split model's too) or `--lean-alphagenome` against the computation it replaces, on one gene of an arm; an ISM arm the cached loop would run as the full one (a multi-assay readout) stops before any model call |
+| `check_package.py` | the Python package with a model's real weights, against the shipped scores of one gene; it runs on any computer |
 | `check_map_mode.py` | E2GMap's per-gene run against the engine's single-readout path, on a real gene |
 
 ## Adding a test
