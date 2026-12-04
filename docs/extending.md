@@ -176,6 +176,18 @@ A model is an adapter, `backend_<model>.py`, and a registration, `addons/<model>
 `tests/test_example_backend.py` is a complete worked example (a small torch model, scored on the CPU in seconds);
 `addons/ntv3_register.py` and `backend_ntv3.py` are a real one.
 
+**What to write.** Only `forward` is required. Everything else is optional, and you can add it later:
+
+| methods in the adapter | what works |
+|---|---|
+| `forward` | in-silico mutagenesis (ISM) |
+| `forward` and `scalar_gradient` | ISM and input gradients |
+| `encode`, `decode` and a one-line `forward` | faster ISM |
+| `encode`, `decode`, a one-line `forward` and `scalar_gradient` | faster ISM and input gradients |
+
+`attention` adds attention scores, for a model that has attention. You never write a backward pass: PyTorch or JAX
+works it out, and `scalar_gradient` is about eight lines. Each method's rules are in the table below.
+
 **Register it.**
 
 ```python
