@@ -1,8 +1,8 @@
 # E2GScore
 
-[![PyPI](https://img.shields.io/pypi/v/e2gscore)](https://pypi.org/project/e2gscore/)
+[![PyPI](https://img.shields.io/pypi/v/e2gscore?label=PyPI&color=blue)](https://pypi.org/project/e2gscore/)
 [![Tests](https://github.com/cthe4801/e2gscore/actions/workflows/package.yml/badge.svg)](https://github.com/cthe4801/e2gscore/actions/workflows/package.yml)
-[![bioRxiv](https://img.shields.io/badge/bioRxiv-2026.11.24.769033-b31b1b)](https://doi.org/10.64898/2026.11.24.769033)
+[![bioRxiv](https://img.shields.io/badge/bioRxiv-2026.11.24.769033-blue)](https://doi.org/10.64898/2026.11.24.769033)
 
 Score enhancer–gene pairs with a sequence-to-function model, evaluate the scores against CRISPRi screens, and map
 enhancer–gene links genome-wide (E2GMap).
