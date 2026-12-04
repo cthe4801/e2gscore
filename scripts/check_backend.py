@@ -20,6 +20,8 @@ checked on the gene's first window:
   frames        the engine's frame probe on this geometry, and the readout of the reverse complement against the
                 forward readout, gated as the run gates it when the config uses reverse-complement augmentation;
   strands       the readout on the gene's own strand and on the other strand (reported);
+  cached ISM    for a backend with encode and decode: its cached ISM equals the full loop's on one enhancer. A split that
+                does not hold is reported with the reason, since the model's ISM then runs the full loop;
   gradient      scalar_gradient is (L, 4) and finite, leaves _last_u and _last_T at the readout (the frame agreement
                 gate reads them), and agrees with central differences of the readout through forward on 2 kb at the
                 readout, 2 kb at an enhancer and the steepest 64 bp: along the signs of the gradient's centred rows,
@@ -198,6 +200,10 @@ def check_adapter(theta, backend, gene, w, enhancers, x, report, eps=1e-4, rtol=
     if t_other is not None:
         report.info("strands", f"T on the gene's strand ({gene.strand}) {t0:.6g}, on the other strand {t_other:.6g}")
 
+    # ---- cached ISM
+    if all(callable(getattr(backend, n, None)) for n in ("encode", "decode")):
+        check_split(theta, backend, gene, w, enhancers, rho, report)
+
     # ---- gradient
     if not (caps["scalar_gradient"] and callable(getattr(backend, "scalar_gradient", None))):
         report.info("gradient", "scalar_gradient is not implemented: the backend serves method=ism")
@@ -275,6 +281,34 @@ def check_adapter(theta, backend, gene, w, enhancers, x, report, eps=1e-4, rtol=
             report(name, abs(lu - u_last) <= 1e-4 * max(1.0, abs(u_last)),
                    f"_last_u {lu:.9g} vs U {u_last:.9g}; replicate 1: U {u0:.9g}")
     return report.failed
+
+
+def check_split(theta, backend, gene, w, enhancers, rho, report):
+    """Two shuffles at one enhancer, through the full loop and through the cached one that encode and decode allow, for
+    the first and the last replicate."""
+    import ism_fast as F
+    name = "cached ISM: encode and decode hold, and the draws equal the full loop's"
+    if not enhancers:
+        report.info("cached ISM", "no enhancer lies in this window")
+        return
+    ism, a = S.fill_defaults(dict(theta, method="ism", ism_shuffles=2)), S.Aug(0, False)
+    for r in sorted({1, int(theta["replicates"])}):
+        with S.augmented_frame(a):
+            full, u = F._ORIG(gene, enhancers[:1], w, r, a, ism, rho, backend)
+            fast, _ = F._ism_map_in_frame_fast(gene, enhancers[:1], w, r, a, ism, rho, backend)
+        why = getattr(backend, "_full_loop_because", None)
+        if why:
+            report(name, False, f"ISM runs the full loop: {why}")
+            return
+        tol = 1e-4 * max(0.1, float(np.max(np.abs(u))))
+        err = max((float(np.max(np.abs(fast[k] - full[k]))) for k in full), default=0.0)
+        size = max((float(np.max(np.abs(full[k]))) for k in full), default=0.0)
+        if size < 2 * tol:                      # an error of that size could not show
+            report.info(f"cached ISM (replicate {r})", f"a shuffle moves the readout by {size:.1e} at most: too little to "
+                                                       "judge by")
+        else:
+            report(name + ("" if r == 1 else f" (replicate {r})"), err <= tol, f"largest difference {err:.1e}, largest "
+                                                                                f"effect {size:.1e}")
 
 
 def compare_reference(theta, backend, pairs, table, report, rtol=1e-3):

@@ -134,7 +134,7 @@ def main() -> int:
     ism = theta["method"] == "ism"
     if ism:
         import ism_fast
-        if type(backend).__name__ not in ism_fast.SESSIONS or theta["assay"] == "multi":
+        if ism_fast.session_class(backend) is None or theta["assay"] == "multi":
             raise SystemExit(f"no cached ISM for {type(backend).__name__} with assay {theta['assay']}: the cached loop "
                              "would run the full one")
     else:

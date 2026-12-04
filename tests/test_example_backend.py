@@ -9,8 +9,8 @@ A model is two pieces, kept in one file here so that the example reads top to bo
 
   1. the backend (backend_<model>.py at the repository root): a score_eg.Backend subclass. `forward` maps a one-hot
      window (seq_len, 4; A C G T, N an all-zero row) to predictions (n_bins, n_tracks) on the output grid and alone
-     serves `method: ism`; `scalar_gradient` returns the input gradient of the gene readout and serves
-     `method: gradient`. Torch is imported inside the class: score.py imports every registration, also where torch
+     serves `method: ism`; written as `encode` then `decode`, as here, it also makes ISM faster (E2GScore caches encode).
+     `scalar_gradient` returns the input gradient of the gene readout and serves `method: gradient`. Torch is imported inside the class: score.py imports every registration, also where torch
      is not installed.
   2. the registration (addons/<model>_register.py): the model's ModelMeta (geometry and tracks) and the builder of
      its backend, through addons/registry.py. score.py loads it (score.py --addon <module>, or an import line in
@@ -51,33 +51,45 @@ class ExampleBackend(S.Backend):
         torch.backends.cudnn.allow_tf32 = False             # fp32 throughout: no TF32 on a GPU
         torch.backends.cuda.matmul.allow_tf32 = False
         self.meta, self.device, self.torch = meta, device, torch
-        self.net = torch.nn.Sequential(torch.nn.Conv1d(4, 8, 15, padding=7), torch.nn.Softplus(),
-                                       torch.nn.AvgPool1d(meta.bin_size),
-                                       torch.nn.Conv1d(8, 1, 25, padding=12), torch.nn.Softplus())
+        self.local = torch.nn.Sequential(torch.nn.Conv1d(4, 8, 15, padding=7), torch.nn.Softplus(),
+                                         torch.nn.AvgPool1d(meta.bin_size))             # reads nearby DNA only
+        self.rest = torch.nn.Sequential(torch.nn.Conv1d(8, 1, 25, padding=12), torch.nn.Softplus())
+        self.net = torch.nn.Sequential(self.local, self.rest)
         g = torch.Generator().manual_seed(0)                # a real backend loads its checkpoint here
         with torch.no_grad():
             for p in self.net.parameters():
                 p.copy_(0.3 * torch.randn(p.shape, generator=g))
         self.net.eval().requires_grad_(False).to(device)    # eval: no dropout; frozen weights save no activations
 
-    def _run(self, t):
-        """(1, 4, seq_len) -> (n_bins, n_tracks): the central n_bins of the two strands' tracks."""
-        plus = self.net(t)[0, 0]
-        minus = self.net(t.flip((1, 2)))[0, 0].flip(0)     # reverse complement: positions and A C G T both reversed
+    def _encode(self, t):
+        """(1, 4, n bp) -> the two strands' local encodings, each (1, 8, n / 128), in the input's own order."""
+        return [self.local(t), self.local(t.flip((1, 2))).flip(2)]     # the reverse complement, turned back round
+
+    def _decode(self, z):
+        """The encodings -> (n_bins, n_tracks): the central n_bins of the two strands' tracks."""
+        plus, minus = self.rest(z[0])[0, 0], self.rest(z[1].flip(2))[0, 0].flip(0)
         c = self.meta.crop_bins
         return self.torch.stack([plus, minus], dim=1)[c:c + self.meta.n_bins]
 
     def _tensor(self, x):
         return self.torch.as_tensor(x.T, dtype=self.torch.float32, device=self.device)[None]
 
-    def forward(self, x, replicate):
-        # `replicate` is 1 to theta["replicates"]; this model has one set of weights, a model with several swaps
-        # that replicate's in first (backend_borzoi.py keeps them as state dicts)
+    # forward in two halves, encode then decode. encode is the part that only reads nearby DNA, so ISM reuses it for
+    # everything a shuffle does not touch; decode is the rest. `replicate` is 1 to theta["replicates"]; this model has
+    # one set of weights, a model with several swaps that replicate's in first (backend_borzoi.py keeps state dicts).
+    def encode(self, x, replicate):
         with self.torch.no_grad():
-            y = self._run(self._tensor(x)).double().cpu().numpy()
+            return self._encode(self._tensor(x))
+
+    def decode(self, z, replicate):
+        with self.torch.no_grad():
+            y = self._decode(z).double().cpu().numpy()
         # the engine reads rows by bin without checking, so a wrong crop would score silently
         assert y.shape == (self.meta.n_bins, 2), y.shape
         return y
+
+    def forward(self, x, replicate):
+        return self.decode(self.encode(x, replicate), replicate)
 
     def scalar_gradient(self, x, replicate, scalar_fn):
         """d scalar_fn(forward(x)) / dx, (seq_len, 4), all four channels: the engine reads the reference base's,
@@ -87,7 +99,7 @@ class ExampleBackend(S.Backend):
         the gene scalar on the readout's sub-block (backend_borzoi.py)."""
         torch = self.torch
         t = self._tensor(x).requires_grad_(True)
-        y = self._run(t)
+        y = self._decode(self._encode(t))
         y64 = y.detach().double().cpu().numpy()
         self._last_u, self._last_T = float(scalar_fn(y64)), float(scalar_fn.linear(y64))  # the frame gate reads them
         dudy = S.SyntheticBackend._dscalar_dy(y64, scalar_fn)      # central differences on scalar_fn.bins x .tracks
@@ -245,6 +257,10 @@ def main():
             def forward(self, x, replicate):
                 return self.inner.forward(x, replicate)
 
+        class WrongDecode(ExampleBackend):                  # encode and decode give another prediction than forward
+            def forward(self, x, replicate):
+                return 1.05 * ExampleBackend.forward(self, x, replicate)
+
         gene = genes["G0"]
         w = S.anchor_windows(None, gene, grad, rho, backend)[0]
         x = S.one_hot(w, gene, backend)
@@ -262,7 +278,9 @@ def main():
                  ForwardOnlyReplicates(EXAMPLE_META), "replicates:"),
                 ("a backend without the Backend base and no gradient", grad, Plain(ExampleBackend(EXAMPLE_META)),
                  "capabilities: method=gradient is served"),
-                ("a backend left in training mode", grad, Dropout(EXAMPLE_META), "forward: the same twice")):
+                ("a backend left in training mode", grad, Dropout(EXAMPLE_META), "forward: the same twice"),
+                ("an encode and decode that give another prediction than forward", grad, WrongDecode(EXAMPLE_META),
+                 "cached ISM:")):
             failed = cb.check_adapter(theta, bad, gene, w, enhancers, x, cb.Report(lambda line: None))
             check(f"scripts/check_backend.py fails {name}", any(f.startswith(expect) for f in failed), "; ".join(failed))
         failed = cb.check_adapter(grad, RoundOff(EXAMPLE_META), gene, w, enhancers, x, cb.Report(lambda line: None))

@@ -219,6 +219,7 @@ with `Backend`'s; set `IMPLEMENTS` if a method is overridden only to raise) and 
 | `forward(x, replicate)` | `ism`, `tss_major` | `x`: float64 one-hot, shape (seq_len, 4), columns A C G T, an all-zero row for N, already augmented (shifted, reverse-complemented) and, for ISM, perturbed by the engine: never augment again. `replicate`: 1 to `replicates`, passed by keyword by the major-TSS search; refuse a value the model lacks (the metadata has no fold count, so the engine cannot). Return (n_bins, n_tracks): row `b` is input bases `(crop_bins + b) * bin_size` to `(crop_bins + b + 1) * bin_size`; the columns of the run's readout and major-TSS sets are filled (others may be NaN). Assert the shape: the engine indexes rows by bin without checking. The array may be a buffer the backend reuses on its next call (Borzoi's): a caller copies it to keep it |
 | `scalar_gradient(x, replicate, scalar_fn)` | `gradient` | the gradient of `scalar_fn(forward(x))` with respect to `x`, shape (seq_len, 4), raw (the engine reads the reference base). `scalar_fn` is numpy and reads only `scalar_fn.bins` × `scalar_fn.tracks` of `y`: form dU/dy there in float64, then one vector–Jacobian product. Set `self._last_u = scalar_fn(y)` and `self._last_T = scalar_fn.linear(y)` on every call: the frame agreement gate reads `_last_T` and checks nothing without it |
 | `attention(x, replicate, how)` | `attention` | square attention over the input in steps of `bin_size` (Enformer's tokens): the engine reads row `b + crop_bins` for output bin `b` |
+| `encode(x, replicate)` and `decode(z, replicate)` | `ism`, faster | optional: `forward` in two halves (below) |
 | `provenance()` | manifest | optional: a dict recorded under `runtime` |
 
 In torch (`backend_mymodel.py` imports `torch` and `score_eg as S`; the registration imports it only in `build`):
@@ -244,6 +245,32 @@ learns which window `x` is by wrapping `one_hot` in its registration (`addons/nt
 inputs that are not that window (`backend_ntv3.py`): such a model serves no method that differentiates at other
 inputs.
 
+**Make ISM faster.** Write `forward` as two methods, and E2GScore does the caching:
+
+```python
+def encode(self, x, replicate):             # the part that only reads nearby DNA: convolutions and pooling
+    with torch.no_grad():
+        return self.net.encoder(self.tensor(x))
+
+def decode(self, z, replicate):             # everything after it: transformer, output head
+    with torch.no_grad():
+        return self.net.rest(z).cpu().numpy()
+
+def forward(self, x, replicate):
+    return self.decode(self.encode(x, replicate), replicate)
+```
+
+ISM then runs `encode` once per gene window, and for each shuffle again only on the stretch that changed, plus a
+margin. `decode` runs in full every time. `encode` must also take a shorter stretch than the whole window (a multiple
+of 2,048 bp where `seq_len` allows). It returns one array, or a list, tuple or dict of arrays (PyTorch, JAX or NumPy),
+with the positions on the last axis. A U-Net also returns its skip connections.
+
+E2GScore checks the split as it runs: `encode` must give the same values for a stretch wherever it lies, and `decode`
+must give `forward`'s prediction. If either fails, that model's ISM runs a whole forward pass for every shuffle, as it
+would without `encode`, and says why (the manifest records it as `runtime.ism_fast.full_loop_because`).
+`scripts/check_backend.py` tests the split before you score anything; `tests/test_ism_fast_split.py` has examples that
+hold and examples that do not.
+
 **Environment.** Name the packages in `requirements-<model>.txt` (the engine's install hint names that file) and
 install them in an environment of their own. The engine checks `--device` with torch where torch is installed, so a
 JAX or TensorFlow adapter, which picks its own accelerator, runs with `--device cpu` where that torch has no GPU.
@@ -262,9 +289,9 @@ JAX or TensorFlow adapter, which picks its own accelerator, runs with `--device 
   [the self-test](scoring.md#correctness-guards) nor the frame probe that opens every run checks that the declared
   geometry describes the model.
 
-In-silico mutagenesis runs a model without a cached session (`SESSIONS` in `addons/ism_fast.py`) through the full
-loop, and the manifest counts it under `runtime.ism_fast.stats.fallback`. The `data/anchors/` tables were computed per
-model: a new model's anchored configs need anchors of its own. Outputs under a model's licence terms get a
+In-silico mutagenesis runs a model without `encode` and `decode` (or a session of its own, `SESSIONS` in
+`addons/ism_fast.py`) through the full loop, and the manifest counts it under `runtime.ism_fast.stats.fallback`.
+The `data/anchors/` tables were computed per model: a new model's anchored configs need anchors of its own. Outputs under a model's licence terms get a
 `NOTICE-<model>.md`, as AlphaGenome and NTv3 have. E2GMap runs AlphaGenome only (see
 [the map](../e2gmap/README.md#change-the-map)).
 

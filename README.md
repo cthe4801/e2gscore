@@ -157,13 +157,14 @@ The published map is browsable at [e2gscore.com](https://e2gscore.com).
 
 ## Extend it
 
-New CRISPRi screens, cell types, models, implementations of a model and attribution methods are add-ons: modules
-that register with the engine through `addons/registry.py` and load with `python3 score.py --addon <module>`, so
+New CRISPRi screens, cell types, models, implementations of a model and attribution methods are add-ons: modules that
+register with the engine through `addons/registry.py` and load with `python3 score.py --addon <module>`, so
 `score_eg.py` does not change. A model is an adapter, `backend_<model>.py`, and a registration in `addons/`. The
 shipped add-ons are the worked examples: `addons/tss_rules.py` (screens), `addons/astrocytes.py` (a screen in a new
-cell type), `addons/ntv3_register.py` (a model) and `addons/backend_alphagenome_lean.py` (a second implementation of
-a model). See [docs/extending.md](docs/extending.md), and [e2gmap/README.md](e2gmap/README.md#change-the-map) for
-the map's genes, elements and readouts.
+cell type), `addons/ntv3_register.py` (a model) and `addons/backend_alphagenome_lean.py` (a second implementation of a
+model). A model whose `forward` is split into `encode` and `decode` gets cached ISM too. See
+[docs/extending.md](docs/extending.md), and [e2gmap/README.md](e2gmap/README.md#change-the-map) for the map's genes,
+elements and readouts.
 
 ## What is where
 

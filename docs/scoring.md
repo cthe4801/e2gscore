@@ -77,7 +77,8 @@ input gradients through the API and scores each element with DeepMind's own `sco
 ## Cached in-silico mutagenesis, and lean AlphaGenome gradients
 
 `score.py` caches in-silico mutagenesis: it encodes the wild type once, and each shuffle re-runs only the part of the
-model it can change. The other option, `--lean-alphagenome`, is off by default.
+model it can change. A model you add is cached too if its backend defines `encode` and `decode`
+([extending.md](extending.md#add-a-model)). The other option, `--lean-alphagenome`, is off by default.
 
 | option | what it changes | measured |
 |---|---|---|

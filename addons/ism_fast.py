@@ -28,8 +28,9 @@ So, per (gene window, replicate, augmentation):
   4. Borzoi/Flashzoi and AlphaGenome decode and run the head only over the readout's span (+ halo) and
      tracks, which the full forward computes everywhere and then discards.
 
-NTv3 and Cerberus have their own sessions (ism_fast_ntv3.py, ism_fast_cerberus.py). A backend without a
-session class, or a multi-assay readout, falls back to the original loop unchanged. HALO_BP, RF_BP and
+NTv3 and Cerberus have their own sessions (ism_fast_ntv3.py, ism_fast_cerberus.py). Any other model needs none:
+one whose backend defines `encode` and `decode` is cached by SplitSession, below, and one that does not, or a
+multi-assay readout, runs the original loop unchanged. HALO_BP, RF_BP and
 DEC_HALO_BP can be raised through SCORE_EG_ISM_* (a model with a wider field; raise SCORE_EG_ISM_HALO_BP with
 SCORE_EG_ISM_RF_BP). Sizes that would splice or decode inexact values are refused when a run first uses them:
 an RF_BP below the measured 640 bp, a HALO_BP whose margin beyond the spliced one is under RF_BP, a DEC_HALO_BP
@@ -37,7 +38,9 @@ under 128 bp (Borzoi's decoder reads 96 bp past its span).
 """
 from __future__ import annotations
 
+import math
 import os
+import sys
 from typing import Any, Dict, List, Tuple
 
 import numpy as np
@@ -85,15 +88,18 @@ def _up(v: int, m: int = ALIGN) -> int:
     return -(-v // m) * m
 
 
-def patch_spans(p: int, q: int, L: int) -> Tuple[Tuple[int, int], Tuple[int, int]]:
-    """(input span to re-encode, output span to splice), both 128-aligned window coordinates.
+def patch_spans(p: int, q: int, L: int, halo: int = 0, rf: int = 0,
+                align: int = ALIGN) -> Tuple[Tuple[int, int], Tuple[int, int]]:
+    """(input span to re-encode, output span to splice), both `align`-aligned window coordinates.
 
     The spliced span covers every position the edit [p, q) can change ([p - RF, q + RF)), and lies at
     least RF inside the re-encoded span except where that span meets the real window edge (where the
-    patch's zero padding IS the full forward's), so every spliced value is exact."""
-    u, v = max(0, _down(p - HALO_BP)), min(L, _up(q + HALO_BP))
-    a, b = max(0, _down(p - RF_BP)), min(L, _up(q + RF_BP))
-    if not ((u == 0 or a - u >= RF_BP) and (v == L or v - b >= RF_BP)):
+    patch's zero padding IS the full forward's), so every spliced value is exact. `halo` and `rf` default to
+    HALO_BP and RF_BP."""
+    halo, rf = halo or HALO_BP, rf or RF_BP
+    u, v = max(0, _down(p - halo, align)), min(L, _up(q + halo, align))
+    a, b = max(0, _down(p - rf, align)), min(L, _up(q + rf, align))
+    if not ((u == 0 or a - u >= rf) and (v == L or v - b >= rf)):
         raise AssertionError(f"patch geometry: splice [{a},{b}) not RF inside encode [{u},{v})")
     return (u, v), (a, b)
 
@@ -138,13 +144,31 @@ def _run_batched(fn, items: List[Any], size: int) -> List[Any]:
 
 # ============================================================================== the loop (mirror)
 
+def session_class(backend):
+    """What caches this backend's ISM: its own session, or SplitSession where it defines encode and decode; None runs
+    the full loop."""
+    cls = SESSIONS.get(type(backend).__name__)
+    if cls is None and not getattr(backend, "_full_loop_because", None) and \
+            all(callable(getattr(backend, name, None)) for name in ("encode", "decode")):
+        cls = SplitSession
+    return cls
+
+
 def _ism_map_in_frame_fast(gene, enhancers, w, r, a, theta, rho, backend):
     """`score_eg._ism_map_in_frame`, with the P forwards of each enhancer served by a session."""
-    sess_cls = SESSIONS.get(type(backend).__name__)
-    if sess_cls is None or theta["assay"] == "multi":
-        STATS["fallback"] += 1
-        return _ORIG(gene, enhancers, w, r, a, theta, rho, backend)
-    check_sizes()
+    sess_cls = session_class(backend)
+    if sess_cls is not None and theta["assay"] != "multi":
+        check_sizes()
+        try:
+            return _cached(gene, enhancers, w, r, a, theta, rho, backend, sess_cls)
+        except NotLocal as exc:                                       # only SplitSession raises it
+            backend._full_loop_because = str(exc)
+            print(f"note: ISM runs the whole model for every shuffle: {exc}", file=sys.stderr)
+    STATS["fallback"] += 1
+    return _ORIG(gene, enhancers, w, r, a, theta, rho, backend)
+
+
+def _cached(gene, enhancers, w, r, a, theta, rho, backend, sess_cls):
     x = S.augment(S.one_hot(w, gene, backend), a)
     per_track = theta["track_abs_order"] == "before"                  # A.3 1b
     scalar = S.gene_scalar_fn(gene, w, theta, rho, per_track=per_track, aug=a)
@@ -177,10 +201,9 @@ def _ism_map_in_frame_fast(gene, enhancers, w, r, a, theta, rho, backend):
             rng = np.random.RandomState(
                 S.stable_seed(theta["seed"], gene.gid, e.eid, r, a.shift, a.rc))
             xs = [S.perturb(x, p, q, theta["ism_mode"], rng) for _ in range(P)]   # A.3 8, same RNG order
-            ys = sess.variants(xs, p, q)
             d = np.empty((P,) + np.shape(u_wt), dtype=np.float64)
-            for j in range(P):                                        # A.3 9-10
-                d[j] = u_wt - scalar(ys[j])
+            for j, y in enumerate(sess.variants(xs, p, q)):           # A.3 9-10
+                d[j] = u_wt - scalar(y)
             STATS["variants"] += P
             D[e.eid] = d
         return D, u_wt                                                # A.3 11
@@ -196,10 +219,12 @@ def _record_path(b) -> None:
             d = dict(_prov())
             if not any(STATS.values()):                               # a run without ISM records nothing
                 return d
-            d["ism_fast"] = {"session": getattr(SESSIONS.get(type(b).__name__), "__name__", None),
+            d["ism_fast"] = {"session": getattr(session_class(b), "__name__", None),
                              "halo_bp": HALO_BP, "rf_bp": RF_BP, "dec_halo_bp": DEC_HALO_BP,
                              "batch_env": os.environ.get("SCORE_EG_ISM_BATCH"),
                              "stats": dict(STATS)}
+            if getattr(b, "_full_loop_because", None):
+                d["ism_fast"]["full_loop_because"] = b._full_loop_because
             return d
         b.provenance = provenance
 
@@ -470,6 +495,134 @@ class AlphaGenomeISMSession:
 
     def close(self):
         self.trunk, self.inter = None, None
+
+
+# ============================================================================== any model of your own
+
+class NotLocal(Exception):
+    """This model's encode and decode cannot be cached; the message says why. Its ISM then runs the full loop."""
+
+
+#: backend class -> how far a change reaches through its encode, in bp, as found so far (RF_BP unless it needed more)
+REACH: Dict[type, int] = {}
+#: the largest relative difference two computations of the same values may show: fp32 round-off is about 1e-6
+AGREE = 1e-4
+
+
+def _map(fn, *zs):
+    """fn on each array of one or more equal structures: an array, or a list, tuple or dict of arrays."""
+    z = zs[0]
+    if isinstance(z, dict):
+        return {k: _map(fn, *(t[k] for t in zs)) for k in z}
+    if isinstance(z, (list, tuple)):
+        return type(z)(_map(fn, *ts) for ts in zip(*zs))
+    return fn(*zs)
+
+
+def _leaves(z) -> List[Any]:
+    if isinstance(z, dict):
+        z = list(z.values())
+    return [a for part in z for a in _leaves(part)] if isinstance(z, (list, tuple)) else [z]
+
+
+def _spliced(base, patch, lo: int, hi: int, off: int):
+    """A copy of `base` with its positions [lo, hi) taken from `patch`, whose first position is base's position `off`."""
+    part = patch[..., lo - off:hi - off]
+    if hasattr(base, "at"):                                           # JAX, whose arrays cannot be written to
+        return base.at[..., lo:hi].set(part)
+    out = base.clone() if hasattr(base, "clone") else np.array(base)  # PyTorch; NumPy
+    out[..., lo:hi] = part
+    return out
+
+
+class SplitSession:
+    """Cached ISM for a backend that defines encode and decode (docs/extending.md): `decode(encode(x, replicate),
+    replicate)` is `forward(x, replicate)`, and encode is the part that only reads nearby DNA.
+
+    encode's output is cached for the wild type, and each shuffle re-encodes only the stretch it changes, with a margin.
+    Nothing is declared about the model; what it returns is checked instead, and a model that fails runs the full loop:
+      * the re-encoded stretch is longer than the part that is used, and in what is left over it must equal the wild
+        type's encoding (to AGREE): otherwise a change reaches further than the margin allows for, which then doubles,
+        or encode depends on the whole sequence, or on where in it a stretch lies;
+      * the readout of one shuffle is compared with that of forward itself, for each replicate."""
+
+    def __init__(self, backend, x, r, scalar):
+        self.b, self.r, self.x, self.L, self.scalar = backend, r, x, int(x.shape[0]), scalar
+        self.z = self._call(backend.encode, x)
+        self.bp = _map(self._bp_per_position, self.z)
+        self.scale = _map(lambda a: float(abs(a).max()) or 1.0, self.z)
+        self.step = min(self.L & -self.L, 2048)                       # the grid patches start on: a model's own pooling
+        for bp in _leaves(self.bp):                                   # stays aligned to it
+            self.step = self.step * bp // math.gcd(self.step, bp)
+        if self.L % self.step:
+            raise NotLocal(f"a {self.L} bp input has no grid that fits encode's positions ({_leaves(self.bp)} bp each)")
+        self.rf = REACH.get(type(backend), RF_BP)
+
+    def _call(self, fn, *args):
+        """encode, decode or forward. An error is the model's own; it sends its ISM to the full loop, which may show it."""
+        try:
+            return fn(*args, self.r)
+        except Exception as exc:                                      # noqa: BLE001
+            if type(exc).__name__ == "OutOfMemoryError":
+                raise
+            raise NotLocal(f"{fn.__name__} failed: {type(exc).__name__}: {exc}") from exc
+
+    def _bp_per_position(self, a) -> int:
+        n = int(a.shape[-1])
+        if n == 0 or self.L % n:
+            raise NotLocal(f"encode returns {n} positions for {self.L} bp: positions must be the last axis and each "
+                           "must cover the same number of bases")
+        return self.L // n
+
+    def _agrees(self, patch, u: int, bands) -> bool:
+        """Whether the stretches `bands` of the window could be compared, and equal the wild type's encoding."""
+        seen, same = False, True
+        for z, pt, bp, scale in zip(*(map(_leaves, (self.z, patch, self.bp, self.scale)))):
+            for lo, hi in bands:
+                i, j = -(-lo // bp), hi // bp
+                if j > i:
+                    seen = True
+                    same &= float(abs(z[..., i:j] - pt[..., i - u // bp:j - u // bp]).max()) <= AGREE * scale
+        return seen and same
+
+    def _encoding(self, xj, p: int, q: int):
+        """The shuffled window's encoding."""
+        while True:
+            rf = self.rf
+            (u, v), (a, b) = patch_spans(p, q, self.L, 4 * max(rf, self.step), rf, self.step)
+            patch = self._call(self.b.encode, xj[u:v])
+            if (u, v) == (0, self.L):                                 # a short window: nothing to splice
+                return patch
+            for pt, bp in zip(_leaves(patch), _leaves(self.bp)):
+                if int(pt.shape[-1]) * bp != v - u:
+                    raise NotLocal(f"encode returns {int(pt.shape[-1])} positions for {v - u} bp, and {self.L // bp} for "
+                                   f"{self.L} bp")
+            # the two stretches outside the spliced part, away from the patch's own edges (which are not the window's)
+            if self._agrees(patch, u, ((u + (rf if u else 0), a), (b, v - (rf if v < self.L else 0)))):
+                return _map(lambda z, pt, bp: _spliced(z, pt, a // bp, b // bp, u // bp), self.z, patch, self.bp)
+            if rf * 2 > self.L // 16:
+                raise NotLocal(f"encode's output changes more than {rf} bp from a changed base, or depends on the whole "
+                               "sequence")
+            self.rf = REACH[type(self.b)] = rf * 2
+
+    def wt(self):
+        return self._call(self.b.decode, self.z)
+
+    def variants(self, xs, p, q):
+        _check_edit(self.x, xs, p, q)
+        for xj in xs:
+            y = self._call(self.b.decode, self._encoding(xj, p, q))
+            checked = getattr(self.b, "_split_checked", frozenset())
+            if self.r not in checked:                                  # a replicate's weights are its own
+                y = np.array(y)                                       # forward may reuse the buffer decode returned
+                got, want = self.scalar(y), self.scalar(self._call(self.b.forward, xj))
+                if np.max(np.abs(np.subtract(got, want))) > AGREE * max(0.1, float(np.max(np.abs(want)))):
+                    raise NotLocal(f"decode(encode(x)) does not give the prediction that forward gives (replicate {self.r})")
+                self.b._split_checked = checked | {self.r}
+            yield y
+
+    def close(self):
+        self.z = None
 
 
 SESSIONS = {"EnformerBackend": EnformerISMSession,
